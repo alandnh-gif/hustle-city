@@ -47,10 +47,12 @@ export function onRoad(x, z) {
   return dz < RH && hasX(Math.floor(u), nj);
 }
 export const landAt = (x, z) => LAND.find(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+/* Meeresboden vor dem Strand laeuft sanft aus */
+export const tiefY = z => z < BEACH.z1 ? beachY(z) : Math.max(-6, beachY(BEACH.z1) - (z - BEACH.z1) * .1);
 export function floorAt(x, z, y) {
   if (inWest(x)) return westFloor(x, z, y);
   if (onRoad(x, z)) return 0; if (landAt(x, z)) return .15;
-  if (z >= BEACH.z0 && x > BEACH.x0 && x < BEACH.x1 && z < BEACH.z1) return beachY(z);
+  if (z >= BEACH.z0 && x > BEACH.x0 && x < BEACH.x1) return tiefY(z);
   return -6;
 }
 export function zoneAt(x, z) { if (inWest(x)) { const q = nearSample(x, z, 11); if (q && (q.e.kind === 'mw' || q.e.kind === 'br')) return q.e.kind === 'mw' ? WZ.bahn : { id: 'wasser', name: 'Westbrücke' }; if (x > -318 && floorAt(x, z) < -1) return { id: 'wasser', name: 'Wasser' }; return Math.hypot(x - VILLA.x, z - VILLA.z) < 200 && z < -150 ? WZ.villa : z < -150 ? WZ.wald : z > 95 || x < -620 ? WZ.dorf : WZ.alt; }

@@ -3,18 +3,23 @@ import { clamp, rnd } from './util.js';
 export class Sound {
   constructor() { this.on = true; }
   start() {
-    if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(); c.resume(); this.m = c.createGain(); this.m.gain.value = .8; const k = c.createDynamicsCompressor(); this.m.connect(k); k.connect(c.destination);
+    if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(); c.resume(); this.m = c.createGain(); this.m.gain.value = .8; const k = c.createDynamicsCompressor(); const lp = this.lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; this.m.connect(lp); lp.connect(k); k.connect(c.destination);
     const n = this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   async music(b64) { if (!this.c) return; const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); try { const b = await this.c.decodeAudioData(u.buffer); this.mus = this.c.createBufferSource(); this.mus.buffer = b; this.musG = this.c.createGain(); this.musG.gain.value = .95; this.mus.connect(this.musG); this.musG.connect(this.m); this.mus.start(); } catch (e) { console.warn('Musik', e); } }
   stopMusic() { if (!this.mus) return; const t = this.c.currentTime; this.musG.gain.setTargetAtTime(0, t, .06); const m = this.mus; this.mus = null; setTimeout(() => { try { m.stop(); } catch { } }, 350); }
   setOn(v) { this.on = v; if (this.m) this.m.gain.setTargetAtTime(v ? .8 : 0, this.c.currentTime, .05); }
+  tauch(v) { if (this.lp && this.tv !== v) { this.tv = v; this.lp.frequency.setTargetAtTime(v ? 520 : 20000, this.c.currentTime, .06); } }
   pause(v) { this.world && this.world.gain.setTargetAtTime(v ? 0 : 1, this.c.currentTime, .08); }
   noise(dur, freq, vol, type = 'bandpass', q = 1, to) { if (!this.c || !this.on) return; const c = this.c, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; s.loop = true; f.type = type; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur); f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f); f.connect(g); g.connect(this.m); s.start(t, rnd(1.5)); s.stop(t + dur + .02); }
   tone(f, dur, vol, type = 'sine', to, at = 0) { if (!this.c || !this.on) return; const c = this.c, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g); g.connect(this.m); o.start(t); o.stop(t + dur + .03); }
   play(k, v = 1) { const N = this.noise.bind(this), T = this.tone.bind(this);
     switch (k) {
       case 'step': N(.07, rnd(260, 420), .1 * v, 'bandpass', .8); break;
+      case 'moewe': { const f = rnd(900, 1250), n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { T(f * 1.5, .2, .035 * v, 'sawtooth', f * .85, i * .24 + rnd(.03)); T(f * 3, .18, .018 * v, 'triangle', f * 1.8, i * .24); } break; }
+      case 'ball': T(190, .09, .4 * v, 'sine', 95); N(.05, 850, .35 * v, 'bandpass', 1.2); break;
+      case 'blubb': for (let i = 0; i < 4; i++) T(rnd(260, 520), .07, .09 * v, 'sine', rnd(600, 950), i * rnd(.05, .1)); break;
+      case 'atem': N(.5, 900, .3 * v, 'bandpass', .8, 2200); break;
       case 'swing': N(.16, 700, .13, 'bandpass', 1.2, 1900); break;
       case 'punch': N(.1, 320, .7 * v, 'lowpass'); T(150, .13, .5 * v, 'sine', 55); N(.03, 2400, .16); break;
       case 'block': N(.07, 900, .3, 'bandpass', 2); T(210, .08, .2, 'triangle', 120); break;

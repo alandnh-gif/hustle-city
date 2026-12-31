@@ -106,7 +106,7 @@ export const SPH = new THREE.SphereGeometry(1, 12, 9);
 const cylC = new Map();
 export function cylG(r1, r2, h, seg) { const k = [r1, r2, h, seg].join(); if (!cylC.has(k)) cylC.set(k, new THREE.CylinderGeometry(r2, r1, h, seg)); return cylC.get(k); }
 export function mat4(x, y, z, sx = 1, sy = 1, sz = 1, r) {
-  const q = new THREE.Quaternion(); if (r) q.setFromEuler(new THREE.Euler(r[0], r[1], r[2]));
+  const q = new THREE.Quaternion(); if (r) q.setFromEuler(new THREE.Euler(r[0], r[1], r[2], r[3] || "XYZ"));
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
 }
 export function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
