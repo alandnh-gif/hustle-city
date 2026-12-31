@@ -27,7 +27,7 @@ function follow(c, dt) { // liefert Zielpunkt [x,z,Tempo]
 function ahead(c, range, lat) { let f = 1e9, o = null; const t = (x, z, r, obj) => { const dx = x - c.x, dz = z - c.z, a = dx * c.fx + dz * c.fz, b = Math.abs(dx * -c.fz + dz * c.fx); if (a > 0 && a < range && b < lat + r && a < f) { f = a; o = obj; } }; for (const q of G.cars) if (q !== c) for (const p of q.circles()) t(p[0], p[1], .5, q); return [f, o, t]; }
 export function driveAI(c, dt) {
   const a = c.ai, P = G.player, W = G.wanted, v = c.vf || 0; let tx, tz, want = 0; c.hand = 0;
-  if (a.mode === 'race') return raceAI(c, dt); if (a.mode === 'park') { c.throttle = 0; c.brake = 1; c.steerIn = 0; return; }
+  c.hold = a.mode === 'park'; if (a.mode === 'race') return raceAI(c, dt); if (c.hold) { c.throttle = 0; c.brake = 1; c.steerIn = 0; return; }
   if (c.shock) { c.shock = 0; a.wait = Math.max(a.wait || 0, a.mode === 'traffic' ? 1.6 : 0); a.lost = true; }
   if (a.mode === 'police') { const T = W.seen ? { x: P.x, z: P.z } : { x: W.x + (a.ox || 0), z: W.z + (a.oz || 0) }, D = hyp(T.x - c.x, T.z - c.z); a.goal = T; const los = D < 42 && G.world.sees(c.x, 1, c.z, T.x, 1, T.z);
     if (W.seen) a.ox = a.oz = 0; else if (D < 17 || (a.oT = (a.oT || 0) + dt) > 14) { a.oT = 0; const r = W.r * .75; a.ox = rnd(-r, r); a.oz = rnd(-r, r); }

@@ -122,7 +122,7 @@ export class Car {
     const d = this.d, W = G.world, fx = this.fx, fz = this.fz, rx = -fz, rz = fx;
     let vf = this.vx * fx + this.vz * fz, vl = this.vx * rx + this.vz * rz;
     const wear = this.own ? clamp(1 - this.health / 100, 0, 1) : 0, pw = d.power * (1 + this.tune.motor * .28) * (1 - wear * .35), mx = d.max * (1 + this.tune.motor * .17) * (1 - wear * .3), on = this.on && this.health > 0;
-    if (on) { if (this.throttle > 0) vf += this.throttle * pw * dt * clamp(1.12 - Math.max(0, vf) / mx, 0, 1); if (this.brake > 0) vf > .4 ? vf -= Math.min(vf, this.brake * 17 * dt) : vf > -6.5 && (vf -= this.brake * 6 * dt); }
+    if (on) { if (this.throttle > 0) vf += this.throttle * pw * dt * clamp(1.12 - Math.max(0, vf) / mx, 0, 1); if (this.brake > 0) vf > .4 ? vf -= Math.min(vf, this.brake * 17 * dt) : this.hold ? vf = Math.abs(vf) < .4 ? 0 : vf * .8 : vf > -6.5 && (vf -= this.brake * 6 * dt); }
     else if (this.brake > 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 14 * dt);
     vf -= vf * (.12 + (this.throttle ? 0 : .35)) * dt + Math.sign(vf) * Math.min(Math.abs(vf), .5 * dt);
     if (this.hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 6.5 * dt);
