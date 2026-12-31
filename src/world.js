@@ -10,7 +10,7 @@ import { railPush } from './net.js';
 import { Models } from './models.js';
 import { shopRoom, isShop } from './shops.js';
 export const PLACES = {};
-const NOCAST = new Set(['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'mark', 'decal', 'spur', 'bord', 'glass', 'neon', 'far', 'pool', 'sand', 'nsign', 'inn', 'floorT', 'floorW', 'waren', 'innlamp', 'shopfar']);
+const NOCAST = new Set(['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'mark', 'decal', 'spur', 'bord', 'glass', 'neon', 'far', 'rand', 'pool', 'sand', 'nsign', 'inn', 'floorT', 'floorW', 'waren', 'innlamp', 'shopfar']);
 const MIRROR = new Set(['brick', 'plaster', 'panel', 'tower', 'grid', 'nsign', 'shop', 'sign', 'lamp', 'neon', 'far', 'metal', 'concrete', 'sockel']);
 const FARM = new Set(['far', 'tower', 'grid', 'nsign']), NEAR = new Set(['prop', 'decal', 'spur', 'mark', 'glass', 'shop', 'lamp', 'gloss']), INN = new Set(['inn', 'floorT', 'floorW', 'waren', 'innlamp']);
 const free = function () { this.array = null; }, CH = 100;
@@ -75,7 +75,7 @@ export class World {
   /* Bild auf eine Wand: h = Blickrichtung der Flaeche */
   pic(m, x, y, z, w, h, a, u, c = '#fff') { const rx = Math.cos(a) * w / 2, rz = -Math.sin(a) * w / 2, H = h / 2; this.B.quad(m, [x - rx, y - H, z - rz], [x + rx, y - H, z + rz], [x + rx, y + H, z + rz], [x - rx, y + H, z - rz], [Math.sin(a), 0, Math.cos(a)], [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]], c); }
   sign(x, y, z, w, a, name, frame = true) { const i = SIGNS.indexOf(name), u = i % 2 / 2, v = 1 - ((i >> 1) + 1) / 18; this.pic('sign', x + Math.sin(a) * .07, y, z + Math.cos(a) * .07, w, w / 4, a, [u, v, u + .5, v + 1 / 18]); if (frame) { const s = Math.abs(Math.sin(a)) > .5; this.p(x, y, z, s ? .12 : w + .12, w / 4 + .12, s ? w + .12 : .12, '#1d2023'); } }
-  neon(x, y, z, w, a, name) { const i = NEONS.indexOf(name), u = i % 2 / 2, v = 1 - ((i >> 1) + 1) / 8; this.pic('nsign', x + Math.sin(a) * .09, y, z + Math.cos(a) * .09, w, w / 4, a, [u, v, u + .5, v + .125]); const s = Math.abs(Math.sin(a)) > .5; this.p(x, y, z, s ? .1 : w + .1, w / 4 + .1, s ? w + .1 : .1, '#0d0f14'); }
+  neon(x, y, z, w, a, name) { (this.neons ||= []).push([x, y, z, w, a, name]); const i = NEONS.indexOf(name), u = i % 2 / 2, v = 1 - ((i >> 1) + 1) / 8; this.pic('nsign', x + Math.sin(a) * .09, y, z + Math.cos(a) * .09, w, w / 4, a, [u, v, u + .5, v + .125]); const s = Math.abs(Math.sin(a)) > .5; this.p(x, y, z, s ? .1 : w + .1, w / 4 + .1, s ? w + .1 : .1, '#0d0f14'); }
   decal(i, x, y, z, w, h, a) { const u = i % 4 / 4, v = 1 - ((i >> 2) + 1) / 4; this.pic('decal', x + Math.sin(a) * .02, y, z + Math.cos(a) * .02, w, h, a, [u, v, u + .25, v + .25]); }
   stain(i, x, z, s, y) { const u = i % 4 / 4, v = 1 - ((i >> 2) + 1) / 4, X = s / 2; this.B.quad('decal', [x - X, y, z + X], [x + X, y, z + X], [x + X, y, z - X], [x - X, y, z - X], [0, 1, 0], [u, v, u + .25, v, u + .25, v + .25, u, v + .25], '#fff'); }
 

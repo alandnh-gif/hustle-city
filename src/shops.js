@@ -10,6 +10,7 @@ const STIL = {
   'BARBER BROS': ['friseur', '#2f3a40', '#7a1d1a', 'floorT', '#c8c4ba', '#23282c', '#fff2dc', '#3a2418', '#c89a5a'], 'BOUTIQUE NOVA': ['mode', '#f0e8e2', '#d8b8b0', 'floorW', '#efdcc4', '#f4efe9', '#fff8ec', '#efe6da', '#d8b45a'], WASCHSALON: ['wasch', '#cfe4ec', '#3f8fb8', 'floorT', '#d8e4e8', '#e4eaec', '#f0faff', '#3f8fb8', '#e8f0f2'],
   'WAFFEN BRANDT': ['waffen', '#8a7a60', '#5a4128', 'floorW', '#c8a478', '#6a5d4c', '#ffeaca', '#5a4128', '#a87c50'], 'HANDY-KLINIK': ['handy', '#eef2f4', '#dfe6ea', 'floorT', '#dfe4e6', '#f2f5f6', '#f4fbff', '#ffffff', '#e8cfa8'], 'MUSIKHAUS KLANG': ['musik', '#3f3a4a', '#5a2f3a', 'floorW', '#8a6248', '#3a3640', '#ffd8a8', '#23202a', '#a87a4a'], SPIELHALLE: ['spiel', '#1f1438', '#ff3d8f', 'floorT', '#3a2a5a', '#120c22', '#b8a0ff', '#2a1a50', '#4ff0e0'], AUTOWERK: ['werk', '#c9cdc8', '#3f5a72', 'floorT', '#9a9c9a', '#8f9492', '#f0f8ff', '#3f4a54', '#8a9094'],
 };
+export const ladenLicht = n => STIL[n]?.[6] || '#ffe2b8';
 export const isShop = n => !!KIND[n];
 
 export function initInn(W) {
