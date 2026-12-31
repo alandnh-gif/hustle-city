@@ -38,7 +38,7 @@ export function humanGeo(o) {
   }
   g.loft([{ p: [0, hy(1.618), .1 * k], a: .0145, b: .014, col: skin, w: HEAD }, { p: [0, hy(1.626), .102 * k], a: .014, b: .013, col: skin, w: HEAD }, { p: [0, hy(1.665), .088 * k], a: .007, b: .008, col: skin, w: HEAD }], { seg: 8 });
   { const lip = new THREE.Color(o.lip || skin).lerp(new THREE.Color('#a03a3a'), o.lip ? .1 : .42), up = lip.clone().multiplyScalar(.82); g.sph(0, hy(1.5925), .0815 * k, .0175, .0062, .0075, '#2a0f0e', HEAD); g.box(0, hy(1.5955), .0868 * k, .015, .003, .003, '#f2ece2', HEAD); g.sph(0, hy(1.5965), .0855 * k, .0185, .0034, .0062, up, HEAD); g.sph(0, hy(1.5885), .085 * k, .0165, .0042, .0068, lip, LIP); for (const s of [-1, 1]) g.sph(s * .0185 * k, hy(1.5925), .0805 * k, .0058, .0034, .0055, up, s > 0 ? MCL : MCR); }
-  if (beard) g.loft([H(1.527, .03, .034, .036, hair, 0, .005), H(1.545, .046, .058, .024, hair, 0, .005), H(1.575, .06, .077, .012, hair, 0, .004), H(1.592, .063, .081, .01, hair, -.012, .003)], { seg: 16 });
+  if (beard) { g.loft([H(1.527, .03, .03, .04, hair, 0, .005), H(1.545, .046, .048, .036, hair, 0, .005), H(1.572, .061, .062, .029, hair, 0, .003), H(1.588, .064, .064, .026, hair, -.03, .002)], { seg: 16 }); g.loft([{ p: [-.024, hy(1.601), .083 * k], a: .003, b: .003, col: hair, w: HEAD }, { p: [0, hy(1.6055), .0905 * k], a: .0055, b: .005, col: hair, w: HEAD }, { p: [.024, hy(1.601), .083 * k], a: .003, b: .003, col: hair, w: HEAD }], { seg: 6 }); for (const s of [-1, 1]) g.box(s * .0675 * k, hy(1.625), .018, .01, .062, .03, hair, HEAD, [-.25, 0, s * .05]); }
   // Haare
   if (!cap && mask !== 'sturm') {
     const T = -.045, S = (y, a, b, z, e, t) => H(y, a, b, z, hair, -t, e);

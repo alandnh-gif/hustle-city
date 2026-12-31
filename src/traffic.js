@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G } from './state.js';
 import { Car } from './vehicles.js';
 import { Npc, inView } from './npc.js';
+import { raceAI } from './jobs.js';
 import { clamp, damp, lerp, wrap, hyp, rnd, pick, Geo, TAU, dampAng } from './util.js';
 import { P as PITCH, RH, roadC, blockC, BH, PLACES, DIRS, EDGES, CELLS, edge, isBridge, signal, nearEdge, distMap } from './world.js';
 const LANE = 2.35;
@@ -26,7 +27,7 @@ function follow(c, dt) { // liefert Zielpunkt [x,z,Tempo]
 function ahead(c, range, lat) { let f = 1e9, o = null; const t = (x, z, r, obj) => { const dx = x - c.x, dz = z - c.z, a = dx * c.fx + dz * c.fz, b = Math.abs(dx * -c.fz + dz * c.fx); if (a > 0 && a < range && b < lat + r && a < f) { f = a; o = obj; } }; for (const q of G.cars) if (q !== c) for (const p of q.circles()) t(p[0], p[1], .5, q); return [f, o, t]; }
 export function driveAI(c, dt) {
   const a = c.ai, P = G.player, W = G.wanted, v = c.vf || 0; let tx, tz, want = 0; c.hand = 0;
-  if (a.mode === 'park') { c.throttle = 0; c.brake = 1; c.steerIn = 0; return; }
+  if (a.mode === 'race') return raceAI(c, dt); if (a.mode === 'park') { c.throttle = 0; c.brake = 1; c.steerIn = 0; return; }
   if (c.shock) { c.shock = 0; a.wait = Math.max(a.wait || 0, a.mode === 'traffic' ? 1.6 : 0); a.lost = true; }
   if (a.mode === 'police') { const T = W.seen ? { x: P.x, z: P.z } : { x: W.x + (a.ox || 0), z: W.z + (a.oz || 0) }, D = hyp(T.x - c.x, T.z - c.z); a.goal = T; const los = D < 42 && G.world.sees(c.x, 1, c.z, T.x, 1, T.z);
     if (W.seen) a.ox = a.oz = 0; else if (D < 17 || (a.oT = (a.oT || 0) + dt) > 14) { a.oT = 0; const r = W.r * .75; a.ox = rnd(-r, r); a.oz = rnd(-r, r); }
@@ -46,7 +47,7 @@ const freeAt = (x, z, r = 6) => !G.cars.some(c => hyp(c.x - x, c.z - z) < r);
 function spot(min, max, view = true) { const P = G.player; const E = EDGES.filter(e => Math.abs(roadC(e[0]) - P.x) < max + 40 && Math.abs(roadC(e[1]) - P.z) < max + 40); if (!E.length) return null; for (let k = 0; k < 24; k++) { const e = pick(E), f = Math.random() < .5, d = e[2] ? [0, f ? 1 : -1] : [f ? 1 : -1, 0], i = e[0] + (f || e[2] ? 0 : 1), j = e[1] + (f || !e[2] ? 0 : 1), s = rnd(13, PITCH - 18), r = right(d), x = roadC(i) + d[0] * s + r[0] * LANE, z = roadC(j) + d[1] * s + r[1] * LANE, l = hyp(x - P.x, z - P.z); if (l < min || l > max || !freeAt(x, z, 8) || (view && inView(x, z, 30))) continue; return [i, j, d, s]; } return null; }
 export function parkCars() { const r = G.world.r, all = G.world.parks, L = all.filter(() => r() < (G.quality > 1 ? 62 : 44) / all.length); for (const [x, z, h] of L) { if (hyp(x - PLACES.car.x, z - PLACES.car.z) < 9) continue; const t = r.pick(['limo', 'kombi', 'kombi', 'limo', 'van', 'sport', 'rost']); const c = new Car(t, r.pick(COLORS), x, z, h, t === 'rost' ? { wear: .35 } : {}); c.parked = true; c.vf = 0; } for (const [x, z, h] of PLACES.taxiCars) { const c = new Car('limo', '#e8c34a', x, z, h, { taxi: true }); c.parked = true; c.vf = 0; c.lot = true; } for (const [x, z, h] of PLACES.parkCars) { const c = new Car(r.pick(['sport', 'limo', 'kombi']), r.pick(COLORS), x, z, h); c.parked = true; c.vf = 0; } for (const [x, z] of PLACES.wacheCars) { const c = new Car('limo', '#e9edef', x, z, 0, { police: true }); c.parked = true; c.empty = true; c.vf = 0; } }
 export function trafficTick(dt) {
-  const P = G.player, W = G.wanted; tT -= dt; if (tT > 0 || G.noSpawn) return; tT = .45; let n = 0, pol = 0; for (const c of [...G.cars]) { if (!c.ai || c.ai.mode !== 'traffic') continue; const l = hyp(c.x - P.x, c.z - P.z); if (c.o.police) pol++; else n++; if (l > 190 && !inView(c.x, c.z)) c.remove(); }
+  const P = G.player, W = G.wanted; tT -= dt; if (tT > 0 || G.noSpawn) return; tT = .45; let n = 0, pol = 0; for (const c of [...G.cars]) { if (!c.ai || c.ai.mode !== 'traffic') continue; const l = hyp(c.x - P.x, c.z - P.z); if (c.o.police) pol++; else n++; if (l > 190 && !c.keep && !inView(c.x, c.z)) c.remove(); }
   const max = G.quality > 1 ? 13 : 9; if (n < max) { const s = spot(G.t < 2 ? 18 : 60, 180, G.t > 2); if (s) { const t = pick(['limo', 'kombi', 'limo', 'van', 'kombi', 'sport']), tx = Math.random() < .14; spawnCar(tx ? 'limo' : t, tx ? '#e8c34a' : randColor(), ...s, { taxi: tx }); } }
   if (!pol && !W.level) { const s = spot(70, 180); if (s) spawnCar('limo', '#e9edef', ...s, { police: true }); }
 }
