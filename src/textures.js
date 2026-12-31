@@ -1,7 +1,7 @@
 /* Alle Oberflaechen werden beim Start gemalt, es gibt keine Bilddateien. */
 import * as THREE from 'three';
 import { nearFade } from './gfx.js';
-import { boden, asphaltTex, bordTex, spurTex } from './road.js';
+import { boden, asphaltTex, bordTex, sockelTex, spurTex } from './road.js';
 import { canvas, tex, normalFrom, rng } from './util.js';
 
 const r = rng(77);
@@ -10,7 +10,7 @@ const blob = (x, px, py, rad, c) => { const g = x.createRadialGradient(px, py, 0
 const S = 1024, BAY = 128, lit = Array.from({ length: 64 }, () => r() < .42 ? r.pick(['#ffd08a', '#ffc070', '#ffe2b0', '#f7b765', '#bcd8ff', '#ffcf9a']) : null);
 
 function facade(style) {
-  const [c, x] = canvas(S), [hc, hx] = canvas(S), [ec, ex] = canvas(512); ex.fillStyle = '#000'; ex.fillRect(0, 0, 512, 512);
+  const [c, x] = canvas(S), [hc, hx] = canvas(S), [ec, ex] = canvas(512), [rc, rx] = canvas(512); rx.fillStyle = 'rgb(255,255,0)'; rx.fillRect(0, 0, 512, 512); ex.fillStyle = '#000'; ex.fillRect(0, 0, 512, 512);
   if (style === 'brick') {
     x.fillStyle = '#a89c92'; x.fillRect(0, 0, S, S); hx.fillStyle = '#555'; hx.fillRect(0, 0, S, S);
     for (let j = 0, y = 0; y < S; y += 8, j++) for (let i = -1; i < 41; i++) { const v = 190 + r() * 55 | 0, X = i * 25.6 + (j % 2) * 12.8; x.fillStyle = `rgb(${v},${v * .97 | 0},${v * .93 | 0})`; x.fillRect(X, y, 24, 6.6); const q = 165 + r() * 40 | 0; hx.fillStyle = `rgb(${q},${q},${q})`; hx.fillRect(X, y, 24, 6.4); }
@@ -27,11 +27,12 @@ function facade(style) {
     x.fillStyle = '#e9e4d8'; x.fillRect(X, Y, w, h); hx.fillStyle = '#111'; hx.fillRect(X - 1, Y - 1, w + 2, h + 2); hx.fillStyle = '#555'; hx.fillRect(X + 2, Y + 2, w - 4, h - 4);
     const g = x.createLinearGradient(X, Y, X + w * .6, Y + h); g.addColorStop(0, '#5d7484'); g.addColorStop(.45, '#26343f'); g.addColorStop(1, '#151d24'); x.fillStyle = g; x.fillRect(X + 4, Y + 4, w - 8, h - 8);
     const cur = r(); if (cur < .45) { x.fillStyle = r.pick(['rgba(214,203,184,.6)', 'rgba(160,96,80,.55)', 'rgba(120,140,150,.55)']); const cw = 8 + r() * 12; x.fillRect(X + 4, Y + 4, cw, h - 8); x.fillRect(X + w - 4 - cw, Y + 4, cw, h - 8); } else if (cur < .65) { x.fillStyle = 'rgba(205,200,186,.75)'; x.fillRect(X + 4, Y + 4, w - 8, h * r.r(.2, .6)); }
+    rx.fillStyle = cur >= .65 ? 'rgb(255,14,170)' : 'rgb(255,30,90)'; rx.fillRect((X + 4) / 2, (Y + 4) / 2, w / 2 - 4, h / 2 - 4); rx.fillStyle = 'rgb(255,150,0)'; rx.fillRect((X + w / 2 - 2) / 2, Y / 2, 2, h / 2);
     if (L) { ex.fillStyle = L; ex.globalAlpha = r.r(.55, 1); ex.fillRect((X + 4) / 2, (Y + 4) / 2, (w - 8) / 2, (h - 8) / 2); ex.globalAlpha = 1; ex.fillStyle = 'rgba(60,30,10,.45)'; if (cur < .45) { ex.fillRect((X + 4) / 2, (Y + 4) / 2, 6, h / 2 - 4); ex.fillRect((X + w) / 2 - 8, (Y + 4) / 2, 6, h / 2 - 4); } }
     x.fillStyle = '#e9e4d8'; x.fillRect(X + w / 2 - 2, Y, 4, h); if (style !== 'panel') x.fillRect(X, Y + h * .34, w, 3); ex.fillStyle = '#000'; ex.fillRect((X + w / 2 - 2) / 2, Y / 2, 2, h / 2);
     x.fillStyle = '#d8d0c2'; x.fillRect(X - 6, Y + h, w + 12, 7); x.fillStyle = 'rgba(20,16,14,.35)'; x.fillRect(X - 6, Y + h + 7, w + 12, 5); hx.fillStyle = '#fff'; hx.fillRect(X - 6, Y + h, w + 12, 7);
   }
-  return { map: tex(c), normalMap: normalFrom(hc, 1.6), emissiveMap: tex(ec) };
+  return { map: tex(c), normalMap: normalFrom(hc, 1.6), emissiveMap: tex(ec), roughnessMap: tex(rc, { srgb: false }), metalnessMap: null };
 }
 function tower(kind) { // Glas- und Rasterfassaden der Innenstadt: 16 Felder x 16 Etagen
   const [c, x] = canvas(S), [ec, ex] = canvas(512), [hc, hx] = canvas(512), q = 64; x.fillStyle = kind ? '#d8d3c9' : '#7a868e'; x.fillRect(0, 0, S, S); ex.fillStyle = '#000'; ex.fillRect(0, 0, 512, 512); hx.fillStyle = '#ccc'; hx.fillRect(0, 0, 512, 512);
@@ -84,14 +85,14 @@ function corrugated() { const [c, x] = canvas(256), [hc, hx] = canvas(256); x.fi
 
 export async function makeMaterials(tick) {
   const M = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, envMapIntensity: .55, ...o }), fac = {};
-  for (const s of ['brick', 'plaster', 'panel']) { const t = facade(s); await tick(1); fac[s] = M({ ...t, emissive: '#fff', emissiveIntensity: 0, roughness: .82, normalScale: new THREE.Vector2(1, 1) }); }
+  for (const s of ['brick', 'plaster', 'panel']) { const t = facade(s); await tick(1); t.metalnessMap = t.roughnessMap; fac[s] = M({ ...t, emissive: '#fff', emissiveIntensity: 0, roughness: .88, metalness: 1, envMapIntensity: .8, normalScale: new THREE.Vector2(1, 1) }); }
   const sh = shops(), sg = signs(), ns = neons(); await tick(1); const t0 = tower(0); await tick(1); const t1 = tower(1); await tick(1); const gr = {}; for (const k of ['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'sand']) { gr[k] = k === 'asphalt' ? asphaltTex() : ground(k); await tick(1); }
   return {
     ...fac,
     shop: M({ ...sh, emissive: '#fff', emissiveIntensity: 0, roughness: .6 }),
     sign: M({ map: sg, emissiveMap: sg, emissive: '#fff', emissiveIntensity: .1, roughness: .5 }),
     decal: M({ map: decals(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-    asphalt: boden(M({ ...gr.asphalt, roughness: .93 }), 'asphalt'), paving: boden(M(gr.paving), 'platten'), grass: boden(M({ ...gr.grass, roughness: 1 }), 'gras'), dirt: boden(M(gr.dirt), 'erde'), concrete: boden(M(gr.concrete), 'beton'), bord: boden(M({ ...bordTex(), roughness: .8 }), 'bord'),
+    asphalt: boden(M({ ...gr.asphalt, roughness: .93 }), 'asphalt'), paving: boden(M(gr.paving), 'platten'), grass: boden(M({ ...gr.grass, roughness: 1 }), 'gras'), dirt: boden(M(gr.dirt), 'erde'), concrete: boden(M(gr.concrete), 'beton'), sockel: boden(M({ ...sockelTex(), roughness: .86 }), 'beton'), bord: boden(M({ ...bordTex(), roughness: .8 }), 'bord'),
     spur: M({ map: spurTex(), transparent: true, depthWrite: false, roughness: .85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
     metal: M({ ...corrugated(), roughness: .55, metalness: .3 }),
     prop: nearFade(M({ roughness: .72 })), gloss: M({ roughness: .28, metalness: .5, envMapIntensity: 1 }),

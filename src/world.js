@@ -11,7 +11,7 @@ import { Models } from './models.js';
 import { shopRoom, isShop } from './shops.js';
 export const PLACES = {};
 const NOCAST = new Set(['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'mark', 'decal', 'spur', 'bord', 'glass', 'neon', 'far', 'pool', 'sand', 'nsign', 'inn', 'floorT', 'floorW', 'waren', 'innlamp', 'shopfar']);
-const MIRROR = new Set(['brick', 'plaster', 'panel', 'tower', 'grid', 'nsign', 'shop', 'sign', 'lamp', 'neon', 'far', 'metal', 'concrete']);
+const MIRROR = new Set(['brick', 'plaster', 'panel', 'tower', 'grid', 'nsign', 'shop', 'sign', 'lamp', 'neon', 'far', 'metal', 'concrete', 'sockel']);
 const FARM = new Set(['far', 'tower', 'grid', 'nsign']), NEAR = new Set(['prop', 'decal', 'spur', 'mark', 'glass', 'shop', 'lamp', 'gloss']), INN = new Set(['inn', 'floorT', 'floorW', 'waren', 'innlamp']);
 const free = function () { this.array = null; }, CH = 100;
 
@@ -105,7 +105,7 @@ export class World {
     const tint = o.tint || (st === 'brick' ? r.pick(['#b4614a', '#c07a58', '#97503f', '#a8785f', '#8a5d52']) : st === 'panel' ? r.pick(['#cfc8ba', '#b9c0be', '#d8bf9c', '#a9b7b9']) : r.pick(['#d9b27c', '#c99a86', '#a9b89a', '#d8c9ab', '#8fa9ad', '#c98a63', '#d4a9a0']));
     const shop = o.shop, dk = '#7a736a', ou = r.i(0, 7) / 8, ov = r.i(0, 7) / 8, top = y0 + g + H;
     const all = 'nsew';
-    this.box('concrete', x, y0, z, sx, g, sz, shop ? '#8c857a' : '#a39a8e', { faces: shop ? all.replace(face, '') : all });
+    this.box('sockel', x, y0, z, sx, g, sz, ['#d8cbb8', '#c9b49a', '#bfc4c0', '#d6b894', '#b9ab9c', '#b4beb9'][Math.abs(Math.round(x * 3 + z * 7)) % 6], { faces: shop ? all.replace(face, '') : all, uv: [4, g] });
     const wide = face === 'n' || face === 's' ? sx : sz, deep = face === 'n' || face === 's' ? sz : sx, inn = shop && isShop(shop) && wide >= 6.4 && deep >= 6 && !o.solid;
     if (shop) { const w = face === 'n' || face === 's' ? sx : sz; this.box(inn ? 'shopfar' : 'shop', x, y0, z, sx, g, sz, '#fff', { faces: face, uv: [24, g], ou: r.i(0, 3) / 4 }); const A = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 }[face], dx = Math.sin(A), dz = Math.cos(A), X = x + dx * sx / 2, Z = z + dz * sz / 2, W = Math.min(w - 1.5, 5.6);
       this.sign(X + dx * .1, 3.35, Z + dz * .1, W, A, shop); if (inn) shopRoom(this, shop, X, y0, Z, A, wide, deep, tint); this.reg(shop, X + dx * 1.7, Z + dz * 1.7, A); const ac = r.pick(['#c24a38', '#2f6f63', '#d9a03c', '#3d5a80']); if (r() < .7) for (let i = 0; i < 7; i++) this.p(X + dx * .65 + (dx ? 0 : (i - 3) * W / 7), 2.62, Z + dz * .65 + (dz ? 0 : (i - 3) * W / 7), dx ? 1.25 : W / 7, .05, dz ? 1.25 : W / 7, i % 2 ? '#e9e2d2' : ac, dx ? [0, 0, -dx * .3] : [dz * .3, 0, 0]); }
