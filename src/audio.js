@@ -24,6 +24,12 @@ export class Sound {
       case 'crank': for (let i = 0; i < 6; i++) T(78 + (i % 2) * 14, .1, .22, 'sawtooth', 60, i * .13); break;
       case 'startup': N(.5, 160, .5, 'lowpass', 1, 420); T(60, .5, .3, 'sawtooth', 110); break;
       case 'crash': N(.35, 900, .75 * v, 'lowpass', 1, 180); N(.22, 3200, .22 * v, 'highpass'); T(90, .25, .4 * v, 'square', 40); break;
+      case 'blech': N(.12, 1900, .5 * v, 'bandpass', 2.2, 700); [312, 487, 731, 1190].forEach((f, i) => T(f * rnd(.96, 1.05), .5 - i * .07, .17 * v, 'triangle', f * .97, i * .006)); T(74, .2, .4 * v, 'sine', 38); break;
+      case 'tonne': N(.3, 420, .7 * v, 'bandpass', 1.4, 190); [128, 203, 341].forEach((f, i) => T(f * rnd(.95, 1.05), .32, .2 * v, 'square', f * .8, i * .01)); N(.18, 2600, .16 * v, 'highpass'); break;
+      case 'holz': N(.06, 1500, .6 * v, 'bandpass', 1.1); N(.16, 700, .55 * v, 'bandpass', 1.6, 260); T(170, .07, .3 * v, 'square', 80); for (let i = 1; i < 4; i++) setTimeout(() => N(.05, rnd(900, 2100), .3 * v, 'bandpass', 2), i * rnd(25, 60)); break;
+      case 'zaun': for (let i = 0; i < 7; i++) setTimeout(() => { N(.05, rnd(1800, 3800), .24 * v, 'bandpass', 5); T(rnd(620, 1500), .16, .06 * v, 'triangle'); }, i * rnd(18, 42)); N(.25, 600, .4 * v, 'bandpass', 1, 200); break;
+      case 'plop': N(.06, 260, .3 * v, 'lowpass'); break;
+      case 'dose': T(rnd(1500, 2300), .07, .1 * v, 'triangle', 1200); N(.03, 3600, .1 * v, 'bandpass', 3); break;
       case 'star': T(440, .16, .16, 'square', 0); T(660, .22, .16, 'square', 0, .13); break;
       case 'clear': [523, 659, 784].forEach((f, i) => T(f, .3, .13, 'triangle', 0, i * .1)); break;
       case 'quest': [392, 523, 659, 784].forEach((f, i) => T(f, .34, .13, 'triangle', 0, i * .09)); break;

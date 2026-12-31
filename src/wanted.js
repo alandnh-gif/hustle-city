@@ -3,7 +3,7 @@ import { G } from './state.js';
 import { hyp, clamp, wrap } from './util.js';
 import { PLACES } from './world.js';
 const TH = [0, 1, 4, 8, 13, 19, 26];
-export const CRIMES = { punch: [1, 'Schlägerei'], ko: [1, 'Körperverletzung'], theft: [1, 'Diebstahl'], carjack: [2, 'Autoklau'], runover: [3, 'Unfallflucht'], cop: [3, 'Angriff auf Police'], ram: [1, 'Gefährliches Fahren'], ramcop: [2, 'Streifenwagen gerammt'], shoot: [3, 'Schüsse'], kill: [5, 'Tötung'], robbery: [6, 'Überfall'] };
+export const CRIMES = { punch: [1, 'Schlägerei'], ko: [1, 'Körperverletzung'], theft: [1, 'Diebstahl'], carjack: [2, 'Autoklau'], runover: [3, 'Unfallflucht'], cop: [3, 'Angriff auf Police'], ram: [1, 'Gefährliches Fahren'], ramcop: [2, 'Streifenwagen gerammt'], shoot: [3, 'Schüsse'], kill: [5, 'Tötung'], robbery: [6, 'Überfall'], vandal: [1, 'Sachbeschädigung'] };
 export class Wanted {
   constructor() { this.reset(); }
   reset() { this.level = 0; this.heat = 0; this.x = 0; this.z = 0; this.seen = false; this.evade = 0; this.scan = 0; this.unseen = 0; this.known = { face: false, outfit: null, mask: null, car: null }; this.stare = 0; }
@@ -23,6 +23,7 @@ export class Wanted {
     const d = this.desc(), [pts] = CRIMES[kind]; let cop = false;
     for (const c of G.cops) if (c.state !== 'down' && hyp(c.h.pos.x - x, c.h.pos.z - z) < 38 && G.world.sees(c.h.pos.x, 1.6, c.h.pos.z, x, 1.2, z)) cop = true;
     if (!cop) for (const c of G.cars) if (c.o.police && c.ai && hyp(c.x - x, c.z - z) < 34 && G.world.sees(c.x, 1.4, c.z, x, 1.2, z)) cop = true;
+    if (kind === 'vandal') { if (cop && !this.level) this.report(kind, d, x, z); return; }
     if (cop || kind === 'cop' || kind === 'ramcop') return this.report(kind, d, x, z);
     for (const [cx, cy, cz] of G.world.cams) if (hyp(cx - x, cz - z) < 17 && G.world.sees(cx, cy, cz, x, 1.3, z)) { G.later(1.4, () => { G.ui.toast('Eine Kamera hat dich gefilmt'); this.report(kind, d, x, z); }); return; }
     let n = 0; for (const p of G.peds) { if (n > 1 || p.fixed || ['down', 'call', 'fight'].includes(p.state)) continue; const q = p.h.pos, l = hyp(q.x - x, q.z - z); if (l > 24 || (p !== victim && !G.world.sees(q.x, 1.6, q.z, x, 1.2, z))) continue; if (p === victim && Math.random() < .35) continue; p.setCall(kind, d); n++; }

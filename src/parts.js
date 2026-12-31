@@ -1,0 +1,48 @@
+/* Kleine Bauteile aus dem Rechner: Zaunfelder, Hydranten, Verkehrsschilder, Leitkegel, Bretter. */
+import * as THREE from 'three';
+import { canvas, col, mat4, BOX, SPH, cylG } from './util.js';
+
+/* Sammelt Grundformen in EINE Geometrie mit Eckfarben; uv zeigt auf das weisse Feld des Schilderbildes */
+export class Bau {
+  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; }
+  add(g, m, c, uv) { const k = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m), C = col(c); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(C.r, C.g, C.b); uv ? this.u.push(uv[0] + U.getX(i) * uv[2], uv[1] + U.getY(i) * uv[3]) : this.u.push(.985, .985); } if (g.index) for (let i = 0; i < g.index.count; i++) this.i.push(k + g.index.getX(i)); else for (let i = 0; i < P.count; i++) this.i.push(k + i); return this; }
+  box(x, y, z, a, b, c, f, r) { return this.add(BOX, mat4(x, y, z, a, b, c, r), f); }
+  cyl(x, y, z, r1, h, f, r2 = r1, seg = 10, rot) { return this.add(cylG(r1, r2, h, seg), mat4(x, y, z, 1, 1, 1, rot), f); }
+  ball(x, y, z, a, b, c, f) { return this.add(SPH, mat4(x, y, z, a, b, c), f); }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i); return g; }
+}
+
+/* ---------- Verkehrsschilder: 4x4 Felder ---------- */
+const q = 256; export const SCHILD = ['stop', 'vor', '30', '50', '70', 'park', 'halt', 'kreis', 'kurve', 'fuss', 'bau', 'strasse', 'rein', 'wild', 'ins', 'weiss'];
+let sm; export function schildMat() {
+  if (sm) return sm; const [c, x] = canvas(q * 4); x.clearRect(0, 0, q * 4, q * 4); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const at = (i, f) => { x.save(); x.translate(i % 4 * q + q / 2, (i >> 2) * q + q / 2); f(); x.restore(); }, font = s => x.font = `${s}px Anton,Impact,sans-serif`, disc = (r, f) => { x.fillStyle = f; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); }, poly = (P, f) => { x.fillStyle = f; x.beginPath(); P.forEach(([a, b], k) => k ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); }, oct = r => Array.from({ length: 8 }, (_, k) => { const a = (k + .5) * Math.PI / 4; return [Math.cos(a) * r, Math.sin(a) * r]; }), tri = r => [[0, -r], [r * .98, r * .74], [-r * .98, r * .74]], warn = f => { poly(tri(118), '#c8261f'); poly(tri(82).map(([a, b]) => [a, b + 6]), '#f7f4ec'); x.fillStyle = x.strokeStyle = '#17181a'; f(); };
+  at(0, () => { poly(oct(122), '#f7f4ec'); poly(oct(112), '#c4221c'); x.fillStyle = '#fff'; font(82); x.fillText('STOP', 0, 6); });
+  at(1, () => { x.rotate(Math.PI); poly(tri(118), '#c8261f'); poly(tri(80).map(([a, b]) => [a, b + 6]), '#f7f4ec'); });
+  [30, 50, 70].forEach((n, k) => at(2 + k, () => { disc(118, '#c8261f'); disc(88, '#f7f4ec'); x.fillStyle = '#17181a'; font(112); x.fillText(n, 0, 8); }));
+  at(5, () => { x.fillStyle = '#f7f4ec'; x.fillRect(-112, -112, 224, 224); x.fillStyle = '#1b56a8'; x.fillRect(-102, -102, 204, 204); x.fillStyle = '#fff'; font(170); x.fillText('P', 0, 10); });
+  at(6, () => { disc(118, '#c8261f'); disc(92, '#1b56a8'); x.save(); x.rotate(Math.PI / 4); x.fillStyle = '#c8261f'; x.fillRect(-98, -13, 196, 26); x.fillRect(-13, -98, 26, 196); x.restore(); });
+  at(7, () => { disc(118, '#f7f4ec'); disc(110, '#1b56a8'); x.strokeStyle = '#fff'; x.lineWidth = 20; for (let k = 0; k < 3; k++) { x.save(); x.rotate(k * 2.094); x.beginPath(); x.arc(0, 0, 60, .35, 1.75); x.stroke(); poly([[60 * Math.cos(.35) - 26, 60 * Math.sin(.35) + 8], [60 * Math.cos(.35) + 26, 60 * Math.sin(.35) + 8], [60 * Math.cos(.35) + 6, 60 * Math.sin(.35) - 32]], '#fff'); x.restore(); } });
+  at(8, () => warn(() => { x.lineWidth = 17; x.lineJoin = 'round'; x.beginPath(); x.moveTo(12, 62); x.lineTo(12, 26); x.lineTo(-14, 2); x.lineTo(-14, -28); x.stroke(); poly([[-34, -26], [6, -26], [-14, -56]], '#17181a'); }));
+  at(9, () => { x.fillStyle = '#f7f4ec'; x.fillRect(-114, -114, 228, 228); x.fillStyle = '#1b56a8'; x.fillRect(-106, -106, 212, 212); poly(tri(92).map(([a, b]) => [a, b + 10]), '#f7f4ec'); x.fillStyle = '#17181a'; x.beginPath(); x.arc(0, -26, 11, 0, 7); x.fill(); x.lineWidth = 11; x.lineCap = 'round'; x.strokeStyle = '#17181a'; for (const l of [[0, -12, 0, 24], [0, 24, -18, 58], [0, 24, 18, 58], [0, -4, -20, 14], [0, -4, 20, 14]]) { x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(l[2], l[3]); x.stroke(); } });
+  at(10, () => warn(() => { x.beginPath(); x.arc(-14, -24, 11, 0, 7); x.fill(); x.lineWidth = 11; x.lineCap = 'round'; for (const l of [[-12, -12, -4, 22], [-4, 22, -24, 56], [-4, 22, 14, 56], [-10, -4, 22, 14], [22, 14, 36, 44]]) { x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(l[2], l[3]); x.stroke(); } poly([[24, 58], [66, 58], [46, 34]], '#17181a'); }));
+  at(11, () => { x.fillStyle = '#f0c419'; x.fillRect(-118, -118, 236, 236); x.fillStyle = '#17181a'; for (const [y, t] of [[-58, 'HAFEN'], [58, 'ZENTRUM']]) { font(74); x.fillText(t, 0, y + 4); } x.fillRect(-118, -4, 236, 6); });
+  at(12, () => { disc(118, '#f7f4ec'); disc(112, '#c4221c'); x.fillStyle = '#f7f4ec'; x.fillRect(-84, -20, 168, 40); });
+  at(13, () => warn(() => { x.beginPath(); x.ellipse(4, 14, 34, 15, -.3, 0, 7); x.fill(); x.lineWidth = 8; for (const l of [[-22, 22, -40, 56], [-14, 26, -20, 58], [26, 16, 40, 48], [18, 20, 12, 54], [30, 2, 44, -24], [44, -24, 36, -46], [44, -24, 56, -42]]) { x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(l[2], l[3]); x.stroke(); } }));
+  at(14, () => { x.fillStyle = '#1b56a8'; x.fillRect(-118, -118, 236, 236); x.fillStyle = '#fff'; font(60); x.fillText('STRAND', 0, -44); x.fillRect(-70, 34, 110, 16); poly([[34, 10], [34, 74], [84, 42]], '#fff'); });
+  x.fillStyle = '#fff'; x.fillRect(q * 3, q * 3, q, q);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sm = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: .5, roughness: .42, metalness: .15, envMapIntensity: .9 });
+}
+function schild(n) { // Rohrpfosten mit 1 oder 2 Tafeln, Rueckseite grau
+  const b = new Bau(), L = { 0: [0, 5], 1: [1, 9], 2: [2, 6], 3: [3], 4: [4, 8], 5: [5], 6: [7, 1], 7: [8], 8: [10, 2], 9: [11], 10: [13, 4], 11: [14], 12: [12] }[n]; b.cyl(0, 1.3, 0, .032, 2.6, '#8d9396', .032, 8); b.cyl(0, .05, 0, .07, .1, '#6e7376', .05, 8); L.forEach((k, i) => { const y = 2.28 - i * .72, s = k === 5 || k === 9 ? .56 : .68; b.add(new THREE.PlaneGeometry(s, s), mat4(0, y, .05, 1, 1, 1), '#fff', [k % 4 / 4 + .004, 1 - ((k >> 2) + 1) / 4 + .004, .242, .242]); const sh = [0].includes(k) ? [.32, 8, .3927] : [1, 8, 10, 13].includes(k) ? [.3, 3, k === 1 ? -1.5708 : 1.5708] : [5, 9, 11, 14].includes(k) ? [s * .66, 4, .7854] : [.31, 24, 0]; b.add(new THREE.CircleGeometry(sh[0], sh[1], sh[2]), mat4(0, y - (sh[1] === 3 ? .02 * (k === 1 ? -1 : 1) : 0), .046, 1, 1, 1, [0, Math.PI, 0]), '#7d8487'); for (const e of [-.14, .14]) b.box(0, y + e, .035, .3, .03, .02, '#7b8184'); });
+  return b.geo();
+}
+const F = {
+  gitter() { const b = new Bau(); for (const s of [-1, 1]) { b.cyl(s * 1.1, .5, 0, .036, 1.02, '#5b6462', .036, 8); b.ball(s * 1.1, 1.02, 0, .045, .022, .045, '#6a7371'); } for (const y of [.055, .5, 1]) b.box(0, y, 0, 2.2, .022, .04, '#6a7371'); for (let i = 1; i < 9; i++) b.cyl(-1.1 + i * 2.2 / 9, .53, 0, .0105, 1.06, '#7d8683', .0105, 5); return b.geo(); },
+  hydrant() { const b = new Bau(), r = '#b8301f', d = '#8f2417', m = '#a9adae'; b.cyl(0, .04, 0, .17, .08, '#5d6162', .17, 14); b.cyl(0, .34, 0, .115, .52, r, .105, 14); b.cyl(0, .13, 0, .145, .05, d, .145, 14); b.cyl(0, .6, 0, .15, .05, d, .15, 14); b.ball(0, .63, 0, .115, .12, .115, r); b.cyl(0, .78, 0, .03, .07, m, .03, 5); for (const s of [-1, 1]) { b.cyl(s * .15, .46, 0, .05, .12, r, .05, 10, [0, 0, Math.PI / 2]); b.cyl(s * .215, .46, 0, .06, .035, m, .06, 6, [0, 0, Math.PI / 2]); } b.cyl(0, .4, .15, .065, .12, r, .065, 10, [Math.PI / 2, 0, 0]); b.cyl(0, .4, .215, .075, .035, m, .075, 6, [Math.PI / 2, 0, 0]); return b.geo(); },
+  kegel() { const b = new Bau(); b.box(0, .02, 0, .36, .04, .36, '#23262a'); const Z = [[.04, .14, .13, '#e8521c'], [.17, .13, .108, '#e8521c'], [.27, .108, .088, '#f2efe8'], [.37, .088, .066, '#e8521c'], [.47, .066, .046, '#f2efe8'], [.57, .046, .026, '#e8521c']]; for (const [y, a, c, f] of Z) b.cyl(0, y + .05, 0, a, .1, f, c, 12); return b.geo(); },
+  sperre() { const b = new Bau(); for (const s of [-1, 1]) { b.box(s * .85, .5, 0, .06, 1, .06, '#c9c6bc'); b.box(s * .85, .03, 0, .08, .06, .62, '#6b6f70'); } for (let i = 0; i < 9; i++) for (const y of [.86, .5]) b.box(-.88 + i * .22, y, 0, .22, .17, .035, i % 2 ? '#c8261f' : '#f2efe8'); return b.geo(); },
+  brett() { return new Bau().box(0, 0, 0, .8, .1, .025, '#a27c4e').geo(); }, latte() { return new Bau().box(0, 0, 0, .6, .07, .05, '#7f5f3a').geo(); }, blech() { return new Bau().box(0, 0, 0, .3, .02, .2, '#8d9396').geo(); }, papier() { return new Bau().box(0, 0, 0, .22, .008, .16, '#e6e2d6').geo(); }, dose() { return new Bau().cyl(0, 0, 0, .033, .12, '#c0392b', .033, 9).geo(); }, beutel() { return new Bau().ball(0, 0, 0, .2, .15, .17, '#2b3036').geo(); }, scherbe() { return new Bau().box(0, 0, 0, .09, .012, .07, '#cfe0e4').geo(); },
+};
+for (let i = 0; i < 13; i++) F['schild' + i] = () => schild(i);
+export const part = k => F[k] ? F[k]() : null;

@@ -4,7 +4,7 @@ import { rooms } from './rooms.js';
 import { initInn } from './shops.js';
 import { buildWest, initSigns } from './west.js';
 import { World, P, RH, HALF, BH, SEA, LAND, BEACH, BOUNDS, BRIDGES, EDGES, NODES, CELLS, RAIL_X, RAIL0, RAIL1, roadC, blockC, isCell, isBridge, degree, signal, floorAt, onRoad, beachY, PLACES } from './world.js';
-import { mat4, lerp, TAU, cylG, Geo, hyp, noise3 } from './util.js';
+import { rng, mat4, lerp, TAU, cylG, Geo, hyp, noise3 } from './util.js';
 import { CITY, HARBOR, BEACHROW, beach, quay, palm } from './city.js';
 import { makeMaterials } from './textures.js';
 import { G } from './state.js';
@@ -33,7 +33,7 @@ async function streets(W, tick) {
   const r = W.r;
   for (const [i, j] of CELLS) { const x = blockC(i), z = blockC(j); W.box('concrete', x, 0, z, BH * 2, .148, BH * 2, '#b7b1a6', { faces: 'nsewt', uv: [3, 3] }); W.flat('paving', x, z, BH * 2 - .5, BH * 2 - .5, .152, '#c9c2b6', 4); }
   for (const [i, j] of NODES) W.flat('asphalt', roadC(i), roadC(j), RH * 2, RH * 2, 0, '#b3b3b6', 7);
-  let n = 0; for (const [i, j, a] of EDGES) { // a=1: laeuft entlang z
+  const rs = rng(4711); let n = 0; for (const [i, j, a] of EDGES) { // a=1: laeuft entlang z
     const c = a ? roadC(i) : roadC(j), m = (a ? roadC(j) : roadC(i)) + P / 2, br = isBridge(i, j, a), F = (k, u, t, su, st, y, cl, q) => a ? W.flat(k, c + u, m + t, su, st, y, cl, q) : W.flat(k, m + t, c + u, st, su, y, cl, q), S = (k, u, t, s, y) => a ? W.stain(k, c + u, m + t, s, y) : W.stain(k, m + t, c + u, s, y), at = (u, t) => a ? [c + u, m + t] : [m + t, c + u];
     F('asphalt', 0, 0, RH * 2, P - RH * 2, 0, '#b3b3b6', 7);
     for (let s = -27; s < 28; s += 6) F('mark', 0, s + 1.2, .13, 2.6, .012, '#d9d5c8'); if (br) { for (const s of [-1, 1]) F('mark', s * 5.9, 0, .12, P - 14, .012, '#c4c0b4'); continue; }
@@ -44,15 +44,18 @@ async function streets(W, tick) {
       // Pfuetzen am Bordstein
       if (r() < .5) { const [x, z] = at(s * 6.35, r.r(-20, 20)), l = r.r(3, 8); W.puddles.push([x, z, a ? 1.5 : l, a ? l : 1.5, 0]); } }
     if (r() < .75) S(14, r.r(-3, 3), r.r(-20, 20), .95, .014); for (let k = 0; k < 3; k++) S(r.pick([12, 13, 15]), r.r(-5, 5), r.r(-24, 24), r.r(1.5, 3.6), .013);
+    // Verkehrsschilder und kleine Baustellen
+    for (const s of [-1, 1]) { const h = a ? (s > 0 ? 0 : PI) : (s > 0 ? -PI / 2 : PI / 2), dv = a ? -s : s, sg = signal(a ? i : i + (dv > 0 ? 1 : 0), a ? j + (dv > 0 ? 1 : 0) : j); if (rs() < .8) { const [x, z] = at(s * 7.7, dv * 18.6); W.ding('schild' + (sg ? rs.pick([1, 2, 5, 12]) : rs.pick([0, 0, 1])), x, .15, z, h, .06, 2.5); } if (rs() < .55) { const [x, z] = at(s * 7.7, dv * -17.2); W.ding('schild' + rs.pick([2, 3, 5, 9, 11]), x, .15, z, h, .06, 2.5); } }
+    if (rs() < .1) { const s = rs() < .5 ? 1 : -1, t0 = rs.r(-12, 8); for (let q = 0; q < 5; q++) { const [x, z] = at(s * (6.2 - q * .32), t0 + q * 1.5); W.ding('kegel', x, 0, z, rs() * 6, .12, .5); } { const [x, z] = at(s * 5.1, t0 + 8.2); W.ding('sperre', x, 0, z, a ? 0 : PI / 2, .3, 1); } { const [x, z] = at(s * 7.7, t0 - 3); W.ding('schild8', x, .15, z, a ? (s > 0 ? 0 : PI) : (s > 0 ? -PI / 2 : PI / 2), .06, 2.5); } }
     // Flicken und Schlagloecher
     if (r() < .6) F('mark', r.r(-3.5, 3.5), r.r(-18, 18), r.r(1.4, 3), r.r(2, 6), .011, '#4c4d50'); const old = i > 6 || (j >= 0 && j < 5), nh = old ? r.i(0, 3) : r.i(0, 1); for (let k = 0; k < nh; k++) { const [x, z] = at(r.r(-4.6, 4.6), r.r(-22, 22)), q = r.r(1, 2.1); W.stain(12, x, z, q * 1.7, .0135); W.stain(15, x, z, q * 1.9, .014); W.puddles.push([x, z, q * 1.2, q, 1]); }
     if (++n % 24 === 0) await tick();
   }
-  W.signals = []; for (const [i, j] of NODES) if (signal(i, j)) for (const [sx, sz, h] of [[1, 1, 0], [-1, -1, PI], [1, -1, PI / 2], [-1, 1, -PI / 2]]) { const x = roadC(i) + sx * 7.8, z = roadC(j) + sz * 7.8; W.mod.add('ampel', x, .15, z, h); W.mod.add('ampel', x, .15, z, h + PI); W.solid(x - .1, 0, z - .1, x + .1, 3.8, z + .1, { cam: false }); W.signals.push([x, z, h, Math.abs(h) === PI / 2 ? 1 : 0]); }
+  W.signals = []; for (const [i, j] of NODES) if (signal(i, j)) for (const [sx, sz, h] of [[1, 1, 0], [-1, -1, PI], [1, -1, PI / 2], [-1, 1, -PI / 2]]) { const x = roadC(i) + sx * 7.8, z = roadC(j) + sz * 7.8; const n0 = W.boxes.length, E = [W.mod.add('ampel', x, .15, z, h), W.mod.add('ampel', x, .15, z, h + PI)]; W.solid(x - .1, 0, z - .1, x + .1, 3.8, z + .1, { cam: false }); W.signals.push([x, z, h, Math.abs(h) === PI / 2 ? 1 : 0]); W.brich('ampel', E, n0, { sig: W.signals.length - 1 }); }
 }
 const spot = (W, x, z, n = 1, s = 1.2) => { for (let i = 0; i < n; i++) W.spawns.push([x + W.r.r(-s, s), z + W.r.r(-s, s)]); };
 function furnish(W, x, z) { // Gehwegmoebel
-  const r = W.r, e = BH - 1; for (const [dx, dz, ax] of [[0, 1, 0], [0, -1, 0], [1, 0, 1], [-1, 0, 1]]) { const at = t => [x + dx * e + (ax ? 0 : t), z + dz * e + (ax ? t : 0)]; let [X, Z] = at(r.r(-3, 1)); W.bin(X, Z); [X, Z] = at(r.pick([-22, 17]) + r.r(-1, 1)); const a = Math.atan2(dx, dz); if (r() < .5) W.bench(X - dx * .3, Z - dz * .3, a); else { W.c(X, .5, Z, .13, .7, '#b23b2c', null, 10, .11); W.s(X, .88, Z, .14, .12, .14, '#c94a38'); W.solid(X - .15, 0, Z - .15, X + .15, .9, Z + .15, { cam: false }); } if (r() < .6) { [X, Z] = at(r.pick([-8, 4.5])); W.flat('dirt', X, Z, 1.3, 1.3, .156, '#8a7660'); W.tree(X, Z, r.r(.85, 1.1)); } spot(W, ...at(r.r(-18, 18)), 1, .5); }
+  const r = W.r, e = BH - 1; for (const [dx, dz, ax] of [[0, 1, 0], [0, -1, 0], [1, 0, 1], [-1, 0, 1]]) { const at = t => [x + dx * e + (ax ? 0 : t), z + dz * e + (ax ? t : 0)]; let [X, Z] = at(r.r(-3, 1)); W.bin(X, Z); [X, Z] = at(r.pick([-22, 17]) + r.r(-1, 1)); const a = Math.atan2(dx, dz); if (r() < .5) W.bench(X - dx * .3, Z - dz * .3, a); else W.ding('hydrant', X, .15, Z, a, .15, .8); if (r() < .6) { [X, Z] = at(r.pick([-8, 4.5])); W.flat('dirt', X, Z, 1.3, 1.3, .156, '#8a7660'); W.tree(X, Z, r.r(.85, 1.1)); } spot(W, ...at(r.r(-18, 18)), 1, .5); }
 }
 /* Blockrand aus Haeusern, Innenhof frei */
 function row(W, x, z, side, o = {}) {
