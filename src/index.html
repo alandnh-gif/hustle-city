@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hustle City</title>
+<meta name="claude:search" content="Hustle City ist ein 3D-Open-World-Spiel im Browser für iPad und PC, ähnlich wie GTA. Man startet mit 5 Euro, Schlafsack und Schrottauto, sammelt Pfand, fährt Auto, kämpft, flieht vor der Polizei mit sechs Sternen und kauft eine Garage.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12181c">
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body class="tap">
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="tl"><div id="mapbox"><canvas id="map" width="400" height="400"></canvas><span id="north">N</span></div>
+    <div id="bars"><span class="hp"><i id="bHp"></i></span><span class="st"><i id="bSt"></i></span><span class="fo"><i id="bFo"></i></span><span class="en"><i id="bEn"></i></span></div></div>
+  <div id="task"><b id="qT"></b><small id="qD"></small><em id="qP"></em></div>
+  <div id="tr"><div id="stars">/*STARS*/</div><div id="known" hidden><b id="wS"></b><span id="kF">Gesicht</span><span id="kO">Kleidung</span><span id="kC">Auto</span></div><div id="money">5 €</div><div id="delta"></div><div id="sub"><span id="pf"></span><span id="clock"></span></div></div>
+  <button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <div id="toasts" aria-live="polite"></div><div id="pop"></div>
+  <div id="say"></div><div id="prompt"><kbd>E</kbd><span id="prT"></span></div>
+  <div id="work"><i id="workB"></i></div><div id="arrest"><b>Festnahme! Weich aus oder renn!</b><span><i id="arB"></i></span></div>
+  <div id="speed" hidden><b id="kmh">0</b><span>km/h</span><small id="carS"></small></div>
+  <div id="big"><b id="bigA"></b><span id="bigB"></span></div><div id="pain"></div>
+  <div id="stick"><i id="knob"></i></div>
+  <div id="pad">
+    <button data-k="punch" class="foot xl"><svg viewBox="0 0 24 24"><path d="M5 9.5C5 7.6 6.400 6 8.300 6H16c2.200 0 4 1.800 4 4v3.500c0 2.500-2 4.500-4.500 4.500H15v2H8v-3c-1.800-.8-3-2.200-3-4.300zM9 8v3.500M12 8v3.500M15 8v3.500" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg>Schlagen</button>
+    <button data-k="jump" class="foot">Springen</button><button data-k="sprint" class="foot">Sprinten</button><button data-k="crouch" class="foot"><span id="crT">Ducken</span></button><button data-k="block" class="foot">Blocken</button>
+    <button data-k="mask">Maske</button><button data-k="use"><span id="useT">Aktion</span></button>
+    <button data-k="gas" class="car xl">Gas</button><button data-k="brake" class="car">Bremse</button><button data-k="hand" class="car">Hand&shy;bremse</button><button data-k="horn" class="car">Hupe</button>
+  </div>
+</div>
+<div id="menu"></div>
+<div id="fade"><b id="fadeT"></b><span id="fadeS"></span></div>
+<div id="boot"><div id="slides">/*SLIDES*/</div><div class="shade"></div>
+  <h1 id="logo"><span>Hustle</span><b>City</b></h1>
+  <p id="tapT">Tippen zum Starten</p>
+  <div id="lbar"><p id="tip"></p><span><i id="lb"></i></span></div><p id="err" hidden></p>
+</div>
+<script>window.SONG="/*SONG*/"</script>
+<script>/*GAME*/</script>
+</body>
+</html>
