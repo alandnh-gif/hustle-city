@@ -1,6 +1,7 @@
 /* Alle Oberflaechen werden beim Start gemalt, es gibt keine Bilddateien. */
 import * as THREE from 'three';
 import { nearFade } from './gfx.js';
+import { boden, asphaltTex, bordTex, spurTex } from './road.js';
 import { canvas, tex, normalFrom, rng } from './util.js';
 
 const r = rng(77);
@@ -84,16 +85,17 @@ function corrugated() { const [c, x] = canvas(256), [hc, hx] = canvas(256); x.fi
 export async function makeMaterials(tick) {
   const M = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, envMapIntensity: .55, ...o }), fac = {};
   for (const s of ['brick', 'plaster', 'panel']) { const t = facade(s); await tick(1); fac[s] = M({ ...t, emissive: '#fff', emissiveIntensity: 0, roughness: .82, normalScale: new THREE.Vector2(1, 1) }); }
-  const sh = shops(), sg = signs(), ns = neons(); await tick(1); const t0 = tower(0); await tick(1); const t1 = tower(1); await tick(1); const gr = {}; for (const k of ['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'sand']) { gr[k] = ground(k); await tick(1); }
+  const sh = shops(), sg = signs(), ns = neons(); await tick(1); const t0 = tower(0); await tick(1); const t1 = tower(1); await tick(1); const gr = {}; for (const k of ['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'sand']) { gr[k] = k === 'asphalt' ? asphaltTex() : ground(k); await tick(1); }
   return {
     ...fac,
     shop: M({ ...sh, emissive: '#fff', emissiveIntensity: 0, roughness: .6 }),
     sign: M({ map: sg, emissiveMap: sg, emissive: '#fff', emissiveIntensity: .1, roughness: .5 }),
     decal: M({ map: decals(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-    asphalt: M({ ...gr.asphalt, roughness: .93 }), paving: M(gr.paving), grass: M(gr.grass), dirt: M(gr.dirt), concrete: M(gr.concrete),
+    asphalt: boden(M({ ...gr.asphalt, roughness: .93 }), 'asphalt'), paving: boden(M(gr.paving), 'platten'), grass: boden(M({ ...gr.grass, roughness: 1 }), 'gras'), dirt: boden(M(gr.dirt), 'erde'), concrete: boden(M(gr.concrete), 'beton'), bord: boden(M({ ...bordTex(), roughness: .8 }), 'bord'),
+    spur: M({ map: spurTex(), transparent: true, depthWrite: false, roughness: .85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
     metal: M({ ...corrugated(), roughness: .55, metalness: .3 }),
     prop: nearFade(M({ roughness: .72 })), gloss: M({ roughness: .28, metalness: .5, envMapIntensity: 1 }),
-    mark: M({ roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    mark: boden(M({ map: gr.concrete.map, normalMap: gr.asphalt.normalMap, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'mark'),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf8f', emissiveIntensity: 0, roughness: .5 }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true }),
     tower: M({ ...t0, emissive: '#fff', emissiveIntensity: 0, roughness: .16, metalness: .28, envMapIntensity: 1.6 }), grid: M({ ...t1, emissive: '#fff', emissiveIntensity: 0, roughness: .7 }), sand: sandM(M({ ...gr.sand, roughness: 1 })), nsign: new THREE.MeshBasicMaterial({ vertexColors: true, map: ns }),

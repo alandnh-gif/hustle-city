@@ -1,6 +1,7 @@
 /* Rostviertel: 5x5 Bloecke auf einer Halbinsel, dazu Skyline, Villenhuegel, Himmel und Kollision. */
 import * as THREE from 'three';
 import { SIGNS, NEONS } from './textures.js';
+import { SPUR } from './road.js';
 import { col, rng, mat4, BOX, SPH, cylG, clamp, lerp, hyp, TAU, noise3 } from './util.js';
 
 export * from './layout.js';
@@ -9,9 +10,9 @@ import { railPush } from './net.js';
 import { Models } from './models.js';
 import { shopRoom, isShop } from './shops.js';
 export const PLACES = {};
-const NOCAST = new Set(['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'mark', 'decal', 'glass', 'neon', 'far', 'pool', 'sand', 'nsign', 'inn', 'floorT', 'floorW', 'waren', 'innlamp', 'shopfar']);
+const NOCAST = new Set(['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'mark', 'decal', 'spur', 'bord', 'glass', 'neon', 'far', 'pool', 'sand', 'nsign', 'inn', 'floorT', 'floorW', 'waren', 'innlamp', 'shopfar']);
 const MIRROR = new Set(['brick', 'plaster', 'panel', 'tower', 'grid', 'nsign', 'shop', 'sign', 'lamp', 'neon', 'far', 'metal', 'concrete']);
-const FARM = new Set(['far', 'tower', 'grid', 'nsign']), NEAR = new Set(['prop', 'decal', 'mark', 'glass', 'shop', 'lamp', 'gloss']), INN = new Set(['inn', 'floorT', 'floorW', 'waren', 'innlamp']);
+const FARM = new Set(['far', 'tower', 'grid', 'nsign']), NEAR = new Set(['prop', 'decal', 'spur', 'mark', 'glass', 'shop', 'lamp', 'gloss']), INN = new Set(['inn', 'floorT', 'floorW', 'waren', 'innlamp']);
 const free = function () { this.array = null; }, CH = 100;
 
 class Batch {
@@ -19,9 +20,9 @@ class Batch {
   buf(m, x, z, y = 0) { const k = `${m}|${Math.floor(x / CH)}|${Math.floor(z / CH)}|${y > 200 ? 1 : 0}`; let b = this.b.get(k); if (!b) this.b.set(k, b = { m, p: [], n: [], c: [], u: [], i: [] }); return b; }
   quad(m, a, b, c, d, n, uv, cl) { const q = this.buf(m, a[0], a[2], a[1]), k = q.p.length / 3, C = col(cl); q.p.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) { q.n.push(...n); q.c.push(C.r, C.g, C.b); } q.u.push(...uv); q.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
   geo(m, g, mx, c, x, z) { const q = this.buf(m, x, z, mx.elements[13]), k = q.p.length / 3, P = g.attributes.position, NN = g.attributes.normal, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(mx), f = typeof c === 'function' ? c : null, C = f || col(c); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mx); q.p.push(v.x, v.y, v.z); const cc = f ? f(v) : C; v.fromBufferAttribute(NN, i).applyMatrix3(nm).normalize(); q.n.push(v.x, v.y, v.z); q.c.push(cc.r, cc.g, cc.b); q.u.push(0, 0); } if (g.index) for (let i = 0; i < g.index.count; i++) q.i.push(k + g.index.getX(i)); else for (let i = 0; i < P.count; i++) q.i.push(k + i); }
-  async build(scene, M, list, tick) { for (const [key, q] of this.b) { this.b.delete(key); await tick(); const g = new THREE.BufferGeometry(), n8 = new Int8Array(q.p.length / 3 * 4), c8 = new Uint8Array(q.p.length / 3 * 4), P = q.p.length / 3; for (let i = 0; i < P; i++) for (let k = 0; k < 3; k++) { n8[i * 4 + k] = Math.round(q.n[i * 3 + k] * 127); c8[i * 4 + k] = Math.min(255, Math.round(q.c[i * 3 + k] * 255)); }
+  async build(scene, M, list, tick) { for (const [key, q] of this.b) { this.b.delete(key); await tick(); const g = new THREE.BufferGeometry(), n8 = new Int8Array(q.p.length / 3 * 4), c8 = new Uint8Array(q.p.length / 3 * 4), P = q.p.length / 3; for (let i = 0; i < P; i++) c8[i * 4 + 3] = 255; for (let i = 0; i < P; i++) for (let k = 0; k < 3; k++) { n8[i * 4 + k] = Math.round(q.n[i * 3 + k] * 127); c8[i * 4 + k] = Math.min(255, Math.round(q.c[i * 3 + k] * 255)); }
       g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c8, 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setIndex(q.i); g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(free); g.index.onUpload(free);
-      const m = new THREE.Mesh(g, M[q.m]); m.receiveShadow = q.m !== 'neon' && q.m !== 'nsign'; m.castShadow = !NOCAST.has(q.m); m.matrixAutoUpdate = false; if (MIRROR.has(q.m)) m.layers.enable(1); if (q.m === 'decal') m.renderOrder = 1; if (q.m === 'glass') m.renderOrder = 2; scene.add(m); list.push({ m, k: q.m, cx: (+key.split('|')[1] + .5) * CH, cz: (+key.split('|')[2] + .5) * CH, high: key.endsWith('|1'), x: g.boundingSphere.center.x, z: g.boundingSphere.center.z, r: g.boundingSphere.radius }); } }
+      const m = new THREE.Mesh(g, M[q.m]); m.receiveShadow = q.m !== 'neon' && q.m !== 'nsign'; m.castShadow = !NOCAST.has(q.m); m.matrixAutoUpdate = false; if (MIRROR.has(q.m)) m.layers.enable(1); if (q.m === 'decal' || q.m === 'spur') m.renderOrder = 1; if (q.m === 'glass') m.renderOrder = 2; scene.add(m); list.push({ m, k: q.m, cx: (+key.split('|')[1] + .5) * CH, cz: (+key.split('|')[2] + .5) * CH, high: key.endsWith('|1'), x: g.boundingSphere.center.x, z: g.boundingSphere.center.z, r: g.boundingSphere.radius }); } }
 }
 
 export class World {
@@ -78,6 +79,17 @@ export class World {
   decal(i, x, y, z, w, h, a) { const u = i % 4 / 4, v = 1 - ((i >> 2) + 1) / 4; this.pic('decal', x + Math.sin(a) * .02, y, z + Math.cos(a) * .02, w, h, a, [u, v, u + .25, v + .25]); }
   stain(i, x, z, s, y) { const u = i % 4 / 4, v = 1 - ((i >> 2) + 1) / 4, X = s / 2; this.B.quad('decal', [x - X, y, z + X], [x + X, y, z + X], [x + X, y, z - X], [x - X, y, z - X], [0, 1, 0], [u, v, u + .25, v, u + .25, v + .25, u, v + .25], '#fff'); }
 
+  /* Bild auf dem Boden: Feld, Mitte, Breite, Laenge, Drehung */
+  spur(k, x, z, w, l, a = 0, y = .016, c = '#fff') { const i = SPUR[k], u = i % 4 / 4 + .002, v = 1 - ((i >> 2) + 1) / 4 + .002, e = .246, S = Math.sin(a), C = Math.cos(a), P = (p, q) => [x + p * C + q * S, y, z - p * S + q * C], X = w / 2, Z = l / 2; this.B.quad('spur', P(-X, Z), P(X, Z), P(X, -Z), P(-X, -Z), [0, 1, 0], [u, v, u + e, v, u + e, v + e, u, v + e], c); }
+  /* Gehwegplatte mit runden Ecken: Bordstein aussen, Platten innen; rund[sx+1][sz+1] */
+  platte(x, z, H, y, eck, rund) {
+    const ring = (h, R) => { const o = []; for (const [sx, sz, a0] of [[1, 1, 0], [1, -1, Math.PI / 2], [-1, -1, Math.PI], [-1, 1, Math.PI * 1.5]]) { if (!rund(sx, sz)) { o.push([sx * h, sz * h, sx, sz]); continue; } const n = 7; for (let i = 0; i <= n; i++) { const a = a0 + i / n * Math.PI / 2; o.push([sx * (h - R) + Math.sin(a) * R, sz * (h - R) + Math.cos(a) * R, Math.sin(a), Math.cos(a)]); } } return o; };
+    const A = ring(H, eck), I = ring(H - .3, eck - .3), n = A.length, U = [0, 1, 0], UV = p => [(x + p[0]) / 4, -(z + p[1]) / 4]; let s = 0;
+    for (let i = 0; i < n; i++) { const a = A[i], b = A[(i + 1) % n], c = I[i], d = I[(i + 1) % n], L = hyp(b[0] - a[0], b[1] - a[1]), t = s, e = s + L; s = e; const m = Math.max(1, Math.ceil(L / 90)); void m; const nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L, sg = nx * (a[0] + b[0]) + nz * (a[1] + b[1]) > 0 ? 1 : -1;
+      const p = [x + a[0], z + a[1]], q = [x + b[0], z + b[1]], ci = [x + c[0], z + c[1]], di = [x + d[0], z + d[1]], uv = [t, 0, e, 0, e, .5, t, .5];
+      this.B.quad('bord', [p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], y - .012, q[1]], [p[0], y - .012, p[1]], [nx * sg, 0, nz * sg], uv, '#d2cdc3'); this.B.quad('bord', [p[0], y - .012, p[1]], [q[0], y - .012, q[1]], [di[0], y, di[1]], [ci[0], y, ci[1]], U, [t, .5, e, .5, e, .95, t, .95], '#dcd7cd');
+      this.B.quad('paving', [ci[0], y, ci[1]], [di[0], y, di[1]], [x, y, z], [x, y, z], U, [...UV(c), ...UV(d), x / 4, -z / 4, x / 4, -z / 4], '#c9c2b6'); }
+  }
   lamp(x, z, dx, dz, old) { const L = 1.7, n0 = this.boxes.length, e = this.mod.add(old ? 'altlaterne' : 'laterne', x, .15, z, Math.atan2(dx, dz)); this.solid(x - .1, 0, z - .1, x + .1, 6, z + .1, { cam: false }); this.lamps.push(old ? [x, z, 3.4] : [x + dx * L, z + dz * L]); this.brich('laterne', [e], n0, { lamp: this.lamps.length - 1 }); }
   tree(x, z, s = 1, y) { const r = this.r, k = r.i(0, 2), h = r() * TAU, q = s * r.r(.85, 1.15) * .82; if (y === undefined) y = Math.max(.1, this.floor(x, z)); this.mod.add('baum' + k, x, y, z, h, q); this.mod.add('laub' + k, x, y, z, h, q, r.pick(['#ffffff', '#f3f0c8', '#dfeccb', '#cfe0c0', '#ffe9b0'])); this.solid(x - .2, y, z - .2, x + .2, y + 2.3, z + .2, { cam: false }); }
   bin(x, z, a = 0) { const n0 = this.boxes.length, e = this.mod.add('eimer', x, .15, z, this.r() * 6); this.solid(x - .3, 0, z - .3, x + .3, 1.1, z + .3, { cam: false }); this.uses.push({ x, z, r: 1.5, bin: true, full: 1 + Math.floor(this.r() * 3), label: 'Mülleimer durchsuchen' }); this.brich('eimer', [e], n0, { use: this.uses[this.uses.length - 1] }); }
