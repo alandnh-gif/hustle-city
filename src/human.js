@@ -117,7 +117,7 @@ export function randomLook(r, o0 = {}) {
   if (r() < .16) { o.cap = r.pick(['#9c2f2f', '#26304a', '#d7d2c4', '#3a4a3a', '#22242a']); o.beanie = r() < .45; } if (fem && r() < .22 && o.u !== 6) o.skirt = r.pick(['#7a2f3a', '#30465e', '#a5875a', '#2b2b30']); if (r() < .14 && !o.suit) o.pack = r.pick(['#5c4633', '#2f4858', '#7d2f2f', '#23262c']);
   return o;
 }
-export const beachLook = r => { const o = randomLook(r); return { ...o, u: -1, vest: null, suit: false, skirt: null, cap: r() < .2 ? '#e8dcc0' : null, pack: null, ...(o.fem ? { beach: 1, suit1: r.pick(['#c0392b', '#1f7a8c', '#e0a030', '#22242a', '#d0508a']) } : { beach: 1 }), pants: r.pick(['#c0392b', '#1f7a8c', '#e0a030', '#2b3a55', '#3f8f5a']) }; };
+export const beachLook = r => { const o = randomLook(r); return { ...o, u: -1, vest: null, suit: false, skirt: null, cap: r() < .2 ? '#e8dcc0' : null, pack: null, beach: 1, pants: r.pick(['#c0392b', '#1f7a8c', '#e0a030', '#2b3a55', '#3f8f5a']), suit1: r.pick(['#c0392b', '#1f7a8c', '#e0a030', '#22242a', '#7a3a6a']) }; };
 
 /* Die festen Figuren der Geschichte */
 export const CAST = {
