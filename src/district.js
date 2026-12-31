@@ -1,5 +1,7 @@
 /* Fuellt das Rostviertel Block fuer Block. */
 import * as THREE from 'three';
+import { rooms } from './rooms.js';
+import { initInn } from './shops.js';
 import { buildWest, initSigns } from './west.js';
 import { World, P, RH, HALF, BH, SEA, LAND, BEACH, BOUNDS, BRIDGES, EDGES, NODES, CELLS, RAIL_X, RAIL0, RAIL1, roadC, blockC, isCell, isBridge, degree, signal, floorAt, onRoad, beachY, PLACES } from './world.js';
 import { mat4, lerp, TAU, cylG, Geo, hyp, noise3 } from './util.js';
@@ -20,10 +22,10 @@ const CPLAN = [['tower', 'tower', 'hotel', 'tower', 'park'], ['tower', 'kino', '
 const HPLAN = [['container', 'werft', 'container'], ['amt', 'container', 'depot'], ['werft', 'start', 'container'], ['container', 'turm', 'werft']];
 const BPLAN = ['bunt', 'promenade', 'hotel', 'wasch', 'promenade'];
 export async function buildWorld(tick) {
-  const W = G.world = new World(), M = W.M = await makeMaterials(tick); await tick(1);
+  const W = G.world = new World(), M = W.M = await makeMaterials(tick); initInn(W); M.shopfar = M.shop; await tick(1);
   await streets(W, tick);
   for (const [i, j] of CELLS) { const x = blockC(i), z = blockC(j); if (j < 0 && i < 5) CITY[CPLAN[j + 6][i]](W, x, z, i, j); else if (i > 6) HARBOR[HPLAN[j][i - 7]](W, x, z, i, j); else if (j === 5) BEACHROW[BPLAN[i]](W, x, z, i, j); else BLOCK[PLAN[j][i]](W, x, z, i, j); await tick(); }
-  rail(W); await tick(); margins(W); await tick(); bridges(W); initSigns(W); await tick(); await buildWest(W, tick); quay(W); await tick(); beach(W); await tick(); far(W); await tick(1);
+  rail(W); await tick(); margins(W); await tick(); bridges(W); initSigns(W); await tick(); await buildWest(W, tick); quay(W); await tick(); beach(W); await tick(); far(W); rooms(W); await tick(1);
   await W.B.build(G.scene, M, W.meshes, tick); W.mod.build(G.scene); await flowInit(W, tick); return W;
 }
 
@@ -62,7 +64,7 @@ function court(W, x, z, kind) { const r = W.r; W.flat(kind || r.pick(['grass', '
 
 const BLOCK = {
   wohn(W, x, z) { const r = W.r, st = r() < .35 ? 'panel' : undefined, g = r.i(1, 2); row(W, x, z, 's', { gap: g, style: st }); row(W, x, z, 'n', { gap: r() < .5 ? 1 : -1, style: st }); row(W, x, z, 'e', { gap: r() < .5 ? 1 : -1 }); row(W, x, z, 'w', { gap: r() < .6 ? 0 : -1 }); court(W, x, z); furnish(W, x, z); },
-  laden(W, x, z) { const S = [['DÖNER PALAST', 'WASCHSALON', 'PFANDHAUS', 'HANDY-KLINIK', 'BARBER BROS'], ['BÄCKEREI KRUME', 'HOTEL MONTAG', 'GYM EISENHERZ', 'KIOSK OSTKIND', 'BARBER BROS']]; row(W, x, z, 's', { shops: S[0], fl: [2, 4] }); row(W, x, z, 'n', { shops: S[1], fl: [2, 4] }); row(W, x, z, 'e', { shops: S[1].slice(2), gap: 1 }); row(W, x, z, 'w', { gap: 0, shops: [, 'WASCHSALON', 'PFANDHAUS'] }); court(W, x, z, 'concrete'); furnish(W, x, z); W.cams.push([x, 4, z + 26]); },
+  laden(W, x, z) { const S = [['DÖNER PALAST', 'WASCHSALON', 'WAFFEN BRANDT', 'HANDY-KLINIK', 'BARBER BROS'], ['BÄCKEREI KRUME', 'KLINIKUM', 'GYM EISENHERZ', 'KIOSK OSTKIND', 'BARBER BROS']]; row(W, x, z, 's', { shops: S[0], fl: [2, 4] }); row(W, x, z, 'n', { shops: S[1], fl: [2, 4] }); row(W, x, z, 'e', { shops: S[1].slice(2), gap: 1 }); row(W, x, z, 'w', { gap: 0, shops: [, 'WASCHSALON', 'WAFFEN BRANDT'] }); court(W, x, z, 'concrete'); furnish(W, x, z); W.cams.push([x, 4, z + 26]); },
   spaeti(W, x, z) {
     // Suedwest-Ecke: begehbarer Spaeti. Raum 11 x 9.5, Eingang nach Sueden
     const cx = x - 20, cz = z + 20.7, w = 11, d = 9.6, y = .15, h = 3.3, X0 = cx - w / 2, X1 = cx + w / 2, Z0 = cz - d / 2, Z1 = cz + d / 2, wl = '#d9cdb6';
@@ -83,7 +85,7 @@ const BLOCK = {
     const px = cx + 4.9 + 1.7, pz = Z1 - .3; W.house(cx + w / 2 + 4.6, cz, 9, d, 2, { face: 's', shop: 'KIOSK OSTKIND', style: 'plaster' }); const ax = cx - 5.0 + .4; W.p(ax, 1.15, Z1 + .5, 1.15, 2, .7, '#23805f'); W.p(ax, 1.55, Z1 + .86, .8, .7, .04, '#cfeee0', null, 'neon'); W.c(ax, .95, Z1 + .86, .16, .06, '#101312', [PI / 2, 0, 0], 16); W.sign(ax, 2.35, Z1 + .75, 1.5, 0, 'PFANDAUTOMAT'); W.solid(ax - .6, .15, Z1 + .1, ax + .6, 2.2, Z1 + .85, { cam: false });
     PLACES.pfand = { x: ax, z: Z1 + 1.6 }; PLACES.shop = { x: X1 - 3.6, z: cz + .6, out: [cx, Z1 + 2] }; PLACES.shopNpc = { x: X1 - 1.5, z: cz + .6, h: -PI / 2 }; PLACES.shopBox = [X0, Z0, X1, Z1]; W.cams.push([cx, 3.6, Z1 + .5]); W.p(cx + 4.6, 2.9, Z1 + .4, .14, .14, .4, '#e6e6e2');
     W.icons.push(['S', cx, cz, '#e8543f']);
-    row(W, x + 0, z, 'n', { shops: ['BARBER BROS', , 'GYM EISENHERZ', 'HOTEL MONTAG'], fl: [2, 4] }); row(W, x, z, 'e', { shops: [, 'HANDY-KLINIK'], gap: 0 }); W.house(x - 20.2, z - 2, 10.5, 12, 4, { face: 'w' }); W.house(x - 20.2, z - 11.5, 10.5, 7, 3, { face: 'w' }); W.fence(x - 25, z + 4, x - 25, z + 15.8, 1.9);
+    row(W, x + 0, z, 'n', { shops: ['BARBER BROS', , 'GYM EISENHERZ', 'KLINIKUM'], fl: [2, 4] }); row(W, x, z, 'e', { shops: [, 'HANDY-KLINIK'], gap: 0 }); W.house(x - 20.2, z - 2, 10.5, 12, 4, { face: 'w' }); W.house(x - 20.2, z - 11.5, 10.5, 7, 3, { face: 'w' }); W.fence(x - 25, z + 4, x - 25, z + 15.8, 1.9);
     W.house(x + 19.5, z + 20.25, 12, 10.5, 3, { face: 's', shop: 'DÖNER PALAST' }); W.wall(x + 1, z + 24.5, x + 13.4, z + 24.5, 1.5, '#b98a72', 5); court(W, x, z, 'concrete'); furnish(W, x, z); W.bench(cx + 3, Z1 + 1.1, 0);
   },
   camp(W, x, z) {

@@ -39,6 +39,16 @@ export class Sound {
       case 'go': T(1320, .5, .18, 'square'); break;
       case 'msg': T(980, .1, .1, 'triangle'); T(1470, .16, .1, 'triangle', 0, .11); break;
       case 'chapter': [196, 294, 392, 587].forEach((f, i) => { this.pluck(f, .22, i * .16); }); T(65, 1.6, .35, 'sine', 40); break;
+      case 'shot_pistole': N(.16, 1700, .75 * v, 'lowpass', .8, 260); N(.05, 4200, .4 * v, 'highpass'); T(170, .11, .5 * v, 'triangle', 48); N(.7, 520, .1 * v, 'lowpass', .5, 120); break;
+      case 'shot_schrot': N(.3, 1200, 1.1 * v, 'lowpass', .8, 130); N(.07, 3600, .4 * v, 'highpass'); T(110, .22, .7 * v, 'triangle', 34); N(1.1, 380, .16 * v, 'lowpass', .5, 90); break;
+      case 'shot_gewehr': N(.12, 2100, .7 * v, 'lowpass', .9, 300); N(.04, 5000, .4 * v, 'highpass'); T(200, .09, .45 * v, 'triangle', 60); N(.6, 600, .09 * v, 'lowpass', .5, 140); break;
+      case 'cock': N(.035, 2600, .28, 'bandpass', 2); T(900, .03, .06, 'square'); setTimeout(() => this.noise(.045, 1900, .3, 'bandpass', 2), 90); break;
+      case 'reload': N(.05, 1500, .26, 'bandpass', 2); setTimeout(() => this.noise(.05, 1100, .3, 'bandpass', 2), 420); setTimeout(() => this.noise(.05, 2400, .32, 'bandpass', 2), 850); break;
+      case 'dry': N(.03, 2800, .2, 'bandpass', 3); break;
+      case 'ping': T(rnd(1500, 2300), .13, .13 * v, 'triangle', 900); N(.05, 3500, .2 * v, 'bandpass', 2); break;
+      case 'thud': N(.09, 260, .5 * v, 'lowpass'); break;
+      case 'bell': T(880, .5, .12, 'triangle'); T(698, .7, .12, 'triangle', 0, .28); break;
+      case 'alarm': T(1180, .15, .11 * v, 'square', 1180); T(820, .15, .11 * v, 'square', 820, .16); break;
       case 'jump': N(.1, 400, .1, 'bandpass', .7, 800); break;
       case 'cloth': N(.25, 1500, .12, 'bandpass', .6, 700); break;
       case 'spray': N(.9, 5200, .16, 'highpass'); break;

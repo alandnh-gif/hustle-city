@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { canvas, rng } from './util.js';
 const { sin, cos, PI, min, max } = Math;
-export const KIND = { 'SPÄTI 24': 'markt', 'KIOSK OSTKIND': 'markt', 'PFANDHAUS': 'markt', 'WESTTANK': 'markt', 'BÄCKEREI KRUME': 'back', 'DÖNER PALAST': 'essen', 'NUDELBAR': 'essen', 'EISDIELE GELATO': 'essen', 'CAFÉ LICHT': 'essen', 'BARBER BROS': 'friseur', 'BOUTIQUE NOVA': 'mode', 'WASCHSALON': 'wasch', 'WAFFEN BRANDT': 'waffen', 'HANDY-KLINIK': 'technik', 'MUSIKHAUS KLANG': 'technik', 'SPIELHALLE': 'technik' };
+export const KIND = { 'SPÄTI 24': 'markt', 'KIOSK OSTKIND': 'markt', 'WESTTANK': 'markt', 'BÄCKEREI KRUME': 'back', 'DÖNER PALAST': 'essen', 'NUDELBAR': 'essen', 'EISDIELE GELATO': 'essen', 'CAFÉ LICHT': 'essen', 'BARBER BROS': 'friseur', 'BOUTIQUE NOVA': 'mode', 'WASCHSALON': 'wasch', 'WAFFEN BRANDT': 'waffen', 'HANDY-KLINIK': 'technik', 'MUSIKHAUS KLANG': 'technik', 'SPIELHALLE': 'technik' };
 export const isShop = n => !!KIND[n];
 
 export function initInn(W) {
@@ -36,7 +36,7 @@ const stuhl = (F, u, v, r, c = '#a33b2e') => { F.b(u, .46, v, .42, .06, .42, c, 
 const sofa = (F, u, v, r, c = '#3f5a66', w = 2.1) => { const q = (du, h, dv, su, sh, sv, k = c) => F.b(u + cos(r) * du + sin(r) * dv, h, v - sin(r) * du + cos(r) * dv, su, sh, sv, k, undefined, r); q(0, .24, 0, w, .32, .9); q(0, .62, -.36, w, .62, .22); for (const s of [-1, 1]) { q(s * (w / 2 - .1), .45, 0, .22, .5, .9); q(s * w * .22, .46, .06, w * .4, .16, .68, '#50707c'); } const H = Math.abs(cos(r)) > .5; F.s(u - (H ? w / 2 : .45), 0, v - (H ? .45 : w / 2), u + (H ? w / 2 : .45), .5, v + (H ? .45 : w / 2), { cam: false }); };
 const bett = (F, u, v, r, c = '#5c7f8c', w = 1.5) => { const q = (du, h, dv, su, sh, sv, k) => F.b(u + cos(r) * du + sin(r) * dv, h, v - sin(r) * du + cos(r) * dv, su, sh, sv, k, undefined, r); q(0, .2, 0, w, .3, 2.1, '#5b4030'); q(0, .43, 0, w - .06, .2, 2.04, '#ece6da'); q(0, .5, .25, w - .02, .12, 1.5, c); q(0, .6, -.8, w * .8, .13, .42, '#f6f2ea'); q(0, .6, -1.07, w + .06, .8, .08, '#4a3224'); const H = Math.abs(cos(r)) > .5; F.s(u - (H ? w / 2 : 1.05), 0, v - (H ? 1.05 : w / 2), u + (H ? w / 2 : 1.05), .5, v + (H ? 1.05 : w / 2), { cam: false }); };
 const bild = (F, u, h, v, r, w, H, c) => { F.b(u, h, v, w + .1, H + .1, .04, '#22252a', undefined, r); F.b(u + sin(r) * .025, h, v + cos(r) * .025, w, H, .02, c, undefined, r); F.b(u + sin(r) * .035 + cos(r) * w * .15, h - H * .1, v + cos(r) * .035 - sin(r) * w * .15, w * .3, H * .5, .02, '#e9d9a8', undefined, r); };
-const pflanze = (F, u, v, s = 1) => { F.c(u, .22 * s, v, .2 * s, .44 * s, '#c9c2b4', .25 * s); F.mod('laub1', u, -1.0 * s + .2, v, u * 3, .34 * s); };
+const pflanze = (F, u, v, s = 1) => { F.c(u, .22 * s, v, .2 * s, .44 * s, '#c9c2b4', .25 * s); F.mod('laub1', u, -.62 * s + .2, v, u * 3, .22 * s); };
 const tv = (F, u, h, v, r, w = 1.7) => { F.b(u, h, v, w, w * .57, .05, '#0b0c0e', undefined, r); F.b(u + sin(r) * .03, h, v + cos(r) * .03, w - .06, w * .57 - .06, .01, '#2b5a86', undefined, r); };
 
 const DECO = {
@@ -57,7 +57,7 @@ export function shopRoom(W, name, x, y, z, a, along, depth, wallC) {
   F.b(0, 1.55, -d - .05, w, 3.1, .1, wc); for (const s of [-1, 1]) { F.b(s * (w / 2 + .05), 1.55, -d / 2, .1, 3.1, d, wc); const L = (along - w) / 2; F.b(s * (w / 2 + L / 2), 1.7, -.12, L, 3.4, .24, wallC, 'concrete'); const g = w / 2 - .95, m = s * (.95 + g / 2); F.b(m, .28, -.1, g, .56, .2, wallC, 'concrete'); F.b(m, .58, -.08, g, .06, .28, '#cfc8ba'); F.b(m, 1.62, -.1, g, 2.06, .02, '#cfe3e8', 'glass'); const n = Math.round(g / 1.5); for (let i = 0; i <= n; i++) F.b(s * (.95 + g * i / n), 1.6, -.1, .06, 2.1, .08, '#23272a'); F.b(m, 2.62, -.1, g, .06, .08, '#23272a'); F.s(s * .82, 0, -.22, s * along / 2, 3.4, .02); }
   F.b(0, 3.0, -.1, w, .8, .2, wallC, 'concrete'); F.b(0, .045, .25, 1.7, .05, .7, '#6d675e'); F.b(-.8, 1.25, -.62, .05, 2.4, 1.0, '#2b3034'); F.b(-.8, 1.25, -.62, .07, 2.0, .7, '#bcd3da', 'glass'); for (const s of [-1, 1]) F.b(s * .86, 1.3, -.1, .1, 2.6, .24, '#2b3034');
   F.s(-along / 2, 3.1, -depth, along / 2, 3.4, 0); F.s(-along / 2, 0, -depth, along / 2, 3.4, -d); for (const s of [-1, 1]) F.s(s * w / 2, 0, -d, s * along / 2, 3.4, 0);
-  const cu = -w / 2 + 1.5; theke(F, -w / 2 + .1, -w / 2 + 2.9, -d + 1.55, { essen: '#a8482e', mode: '#e6ded2', technik: '#e6e8ea', waffen: '#4a3626' }[k]); F.mod('kasse', cu + .5, 1.06, -d + 1.5, 0); DECO[k](F, w, d);
+  const cu = -w / 2 + 1.5; theke(F, -w / 2 + .1, k === 'waffen' ? w / 2 - 1.1 : -w / 2 + 2.9, -d + 1.55, { essen: '#a8482e', mode: '#e6ded2', technik: '#e6e8ea', waffen: '#4a3626' }[k]); F.mod('kasse', cu + .5, 1.06, -d + 1.5, 0); DECO[k](F, w, d);
   for (let v = -1.4; v > -d + .6; v -= 2.2) for (const u of w > 5 ? [-w / 4, w / 4] : [0]) F.b(u, 3.08, v, 1.2, .05, .3, '#fff4dc', 'innlamp');
   const [tx, tz] = F.P(cu + .3, -d + 2.35), [nx, nz] = F.P(cu, -d + .85), [ix, iz] = F.P(0, -d / 2), s = { name, kind: k, x: tx, z: tz, y, h: a + PI, clerk: [nx, nz, a], door: F.P(0, 1.2), mid: [ix, iz], a, w, d, till: [...F.P(cu + .5, -d + 1.5)], closed: 0 }; W.shops.push(s); return s;
 }

@@ -3,7 +3,7 @@ import { G } from './state.js';
 import { hyp, clamp, wrap } from './util.js';
 import { PLACES } from './world.js';
 const TH = [0, 1, 4, 8, 13, 19, 26];
-export const CRIMES = { punch: [1, 'Schlägerei'], ko: [1, 'Körperverletzung'], theft: [1, 'Diebstahl'], carjack: [2, 'Autoklau'], runover: [3, 'Unfallflucht'], cop: [3, 'Angriff auf Police'], ram: [1, 'Gefährliches Fahren'], ramcop: [2, 'Streifenwagen gerammt'] };
+export const CRIMES = { punch: [1, 'Schlägerei'], ko: [1, 'Körperverletzung'], theft: [1, 'Diebstahl'], carjack: [2, 'Autoklau'], runover: [3, 'Unfallflucht'], cop: [3, 'Angriff auf Police'], ram: [1, 'Gefährliches Fahren'], ramcop: [2, 'Streifenwagen gerammt'], shoot: [3, 'Schüsse'], kill: [5, 'Tötung'], robbery: [6, 'Überfall'] };
 export class Wanted {
   constructor() { this.reset(); }
   reset() { this.level = 0; this.heat = 0; this.x = 0; this.z = 0; this.seen = false; this.evade = 0; this.scan = 0; this.unseen = 0; this.known = { face: false, outfit: null, mask: null, car: null }; this.stare = 0; }
@@ -33,7 +33,7 @@ export class Wanted {
   }
   force(l) { this.heat = TH[l]; this.level = l; this.x = G.player.x; this.z = G.player.z; this.learn(this.desc()); this.evade = 0; G.ui.stars(true); }
   look() {
-    if (G.player.hidden && !G.player.spotted) return false; const p = G.player, m = this.match(), px = p.x, pz = p.z, W = G.world, low = !p.car && p.h.a.crouch > .5, py = p.y + (low ? .7 : 1.25), nt = 1 - G.night * .25;
+    if (G.player.hidden && !G.player.spotted || G.room) return false; const p = G.player, m = this.match(), px = p.x, pz = p.z, W = G.world, low = !p.car && p.h.a.crouch > .5, py = p.y + (low ? .7 : 1.25), nt = 1 - G.night * .25;
     const eye = (x, y, z, h, base, fov) => { const l = hyp(px - x, pz - z), R = Math.max(base * m * nt * (low ? .6 : 1), m > .5 ? 7 : 2.6); if (l > R) return false; if (l > 5 && Math.abs(wrap(Math.atan2(px - x, pz - z) - h)) > fov) return false; return W.sees(x, y, z, px, py, pz); };
     for (const c of G.cops) if (c.state !== 'down') { c.sees = eye(c.h.pos.x, c.h.pos.y + 1.65, c.h.pos.z, c.h.h + c.h.cur[10], c.state === 'chase' ? 58 : 44, c.state === 'chase' ? 1.9 : 1.15); if (c.sees) return true; }
     for (const c of G.cars) if (c.o.police && c.ai && !c.empty && eye(c.x, 1.45, c.z, c.h, 46, 1.5)) return true;
@@ -50,6 +50,6 @@ export class Wanted {
     if (!this.level) return; if (p.hidden && p.spotted && G.cops.some(c => c.state !== 'down' && hyp(c.h.pos.x - p.x, c.h.pos.z - p.z) < 2.8)) { this.pull = (this.pull || 0) + dt; if (this.pull > 1) { this.pull = 0; p.unhide(); p.shockT = .8; G.audio.play('hit'); G.ui.toast('Die Police hat dich rausgezogen!', 'bad'); } } this.scan -= dt;
     if (this.scan <= 0) { this.scan = .2; const s = !p.gone && this.look(); if (s && !this.seen) this.unseen = 0; this.seen = s; }
     if (this.seen) { this.x = p.x; this.z = p.z; this.evade = 0; this.unseen = 0; this.learn(this.desc()); if (this.heat < TH[3]) { this.heat += dt * .045; let l = 0; while (l < 6 && this.heat >= TH[l + 1]) l++; if (l > this.level) { this.level = l; G.audio.play('star'); G.ui.stars(true); G.ui.toast('Die Fahndung wird verstärkt', 'bad'); } } }
-    else { this.unseen += dt; const hid = p.hidden && !p.spotted; if (p.hidden && this.unseen > 6) p.spotted = false; this.out = hid || hyp(p.x - this.x, p.z - this.z) > this.r; if (this.out) { this.evade += dt * (p.park ? 1.7 : hid ? .8 : p.alley ? 1.35 : 1); if (this.evade > 7 + this.level) { this.evade = 0; this.level--; this.heat = TH[this.level]; G.ui.stars(true); if (!this.level) { this.remember(); this.reset(); G.audio.play('clear'); G.ui.toast(this.photo ? 'Entkommen! Aber dein Fahndungsfoto hängt noch aus. Tarn dich.' : 'Du bist entkommen. Die Fahndung ist vorbei.', 'good'); G.quest?.on('escape'); G.save.write(); } else G.ui.toast('Ein Stern weniger – bleib unsichtbar', 'good'); } } }
+    else { this.unseen += dt; const hid = p.hidden && !p.spotted || !!G.room; if (p.hidden && this.unseen > 6) p.spotted = false; this.out = hid || hyp(p.x - this.x, p.z - this.z) > this.r; if (this.out) { this.evade += dt * (p.park ? 1.7 : hid ? .8 : p.alley ? 1.35 : 1); if (this.evade > 7 + this.level) { this.evade = 0; this.level--; this.heat = TH[this.level]; G.ui.stars(true); if (!this.level) { this.remember(); this.reset(); G.audio.play('clear'); G.ui.toast(this.photo ? 'Entkommen! Aber dein Fahndungsfoto hängt noch aus. Tarn dich.' : 'Du bist entkommen. Die Fahndung ist vorbei.', 'good'); G.quest?.on('escape'); G.save.write(); } else G.ui.toast('Ein Stern weniger – bleib unsichtbar', 'good'); } } }
   }
 }

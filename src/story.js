@@ -207,6 +207,8 @@ export class Story {
   get q() { return STEPS[this.i]; }
   show(first) { const q = this.q; G.ui.quest(q.t, q.d, q.p?.(), `Kapitel ${q.ch}`); if (first && q.say) G.ui.say(q.say, 7); }
   begin(neu) { if (neu) { G.cine.play(SCENES.intro(), () => { this.show(true); G.save.write(); }); } else { this.show(); if (this.q.id === 'flucht' || this.q.id === 'tasche') this.q.enter(); if (this.q.id === 'ziel') this.i--, this.show(); } }
+  may(k) { return !!(this.q.open?.includes(k) || this.f.open?.[k]); }
+  open(k) { (this.f.open ||= {})[k] = 1; }
   joe() { if (this.q.ev === 'joe') return this.on('joe'); G.audio.play('ui'); G.ui.say(this.i > 16 ? 'Joe: Garage, Partnerin, Hund. Und ich hab dich beim Pfand gesehen, weißt du noch?' : this.q.say?.startsWith('Joe') ? this.q.say : ['Joe: Mach weiter so, Junge.', 'Joe: Wer nachts schläft, spart Energie.', 'Joe: Nie zweimal in dieselbe Tonne. Glaub mir.'][Math.floor(Math.random() * 3)], 6); }
   on(ev, d) { if (!this.busy && ev === this.q.ev) this.next(d); }
   update(dt) { if (this.busy || G.cine.on) return; this.age += dt; if (this.q.ok?.()) return this.next(); const s = this.q.p?.(); if (s !== this.ls) { this.ls = s; this.show(); } }
