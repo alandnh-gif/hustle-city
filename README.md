@@ -1,4 +1,4 @@
-# Hustle City – Version 3
+# Hustle City – Version 4
 
 Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `hustle-city.html`** (etwa 15 MB, läuft ohne Installation und ohne Internet).
 
@@ -10,7 +10,7 @@ Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft di
 
 **iPad:** Eine heruntergeladene HTML-Datei öffnet das iPad meist nur als Vorschau. Besser ist ein Link über GitHub Pages: *Settings → Pages → Branch `main` → Save*. Danach liegt das Spiel unter `https://alandnh-gif.github.io/hustle-city/`. Mit einem kostenlosen GitHub-Konto geht das nur, wenn das Repo öffentlich ist.
 
-Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Gespeichert wird automatisch im Browser. Spielstände aus Version 2 laufen weiter.
+Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser. Spielstände aus Version 2 und 3 laufen weiter.
 
 ## Steuerung
 
@@ -21,7 +21,7 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Gesp
 | Maus | rechts wischen | Kamera |
 | Shift | Sprinten | Sprinten (kostet Ausdauer) |
 | Leertaste | Springen / Handbremse | Springen, Klettern; im Auto Handbremse |
-| C | Ducken | Ducken, im Sprint rutschen |
+| C | Ducken / Tauchen | Ducken, im Sprint rutschen; im Wasser nach unten tauchen (Springen: nach oben) |
 | E | Aktion | Einsteigen, Reden, Aufheben, Verstecken |
 | Linke / rechte Maustaste | Schlagen / Blocken | Kämpfen |
 | Q | – | Ausweichen |
@@ -34,7 +34,17 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Gesp
 
 Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspringen“ für alles.
 
-## Was in Version 3 steckt
+## Neu in Version 4
+
+- **Grafik:** weiche Schatten, Himmel mit ziehenden Wolken, Sonnenauf- und -untergang, Lichtstrahlen, Neon- und Ladenlicht auf dem Gehweg, neue Stufe „Ultra“
+- **Figuren:** Haut, Augen und Haare neu, Stoff mit Falten und Mustern, Passanten in immer anderen Farben, Mimik und Mundbewegung
+- **Zerstörbar:** Mülltonnen, Ampeln, Laternen, Schilder, Zäune, Bänke, Kisten und mehr lassen sich umfahren. Nach einer Weile steht alles wieder. Sieht es die Police, gibt es 1 Stern.
+- **Wasser:** Wellen, Brandung mit Schaum, flaches und tiefes Wasser, Spiegelungen, Bugwellen, nasser Sand und Tauchen
+- **Straßen:** Risse, Flicken, Gullys, Reifenspuren, nasser Glanz bei Regen, saubere Kreuzungen
+- **Strand:** Strandbar, Möwen, Volleyball, Palmen im Wind, Badegäste
+- **Läden:** jede Ladenart mit eigener Einrichtung, neu die Werkstatt „Autowerk“
+
+## Was schon in Version 3 steckte
 
 - **Story:** 10 Kapitel mit Zwischensequenzen, Entscheidungen, drei Enden und 7 Nebenmissionen (Handy → Missionen)
 - **Stimmen:** jede Figur hat eine eigene deutsche Stimme mit Untertiteln. Es sind Computerstimmen, keine Schauspieler.
@@ -46,8 +56,9 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 ## Bekannte Grenzen
 
 - Auf einem echten iPad wurde das Spiel noch nicht getestet, nur in iPad-Größe mit Touch im Browser
-- Spiegelungen der Häuser im Meer gibt es nur auf „Hoch“
-- Tauchen, Flughafen und Mehrspieler gibt es nicht
+- Spiegelungen der Häuser im Meer gibt es nur auf „Hoch“ und „Ultra“
+- Flughafen und Mehrspieler gibt es nicht
+- Die Grafik ist stilisiert und kommt nicht an ein großes Konsolenspiel heran
 
 ## Verwendete Quellen
 
