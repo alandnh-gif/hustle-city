@@ -32,10 +32,10 @@ function bodyGeo(type, color, o = {}) {
   const d = T[type], g = new Geo(), wear = o.wear || 0, paint = new THREE.Color(color), rust = [new THREE.Color('#4f2816'), new THREE.Color('#6b3a20'), new THREE.Color('#351c11')], fade = paint.clone().lerp(new THREE.Color('#8d8878'), .22 * wear);
   const pc = (x, y, z) => { if (!wear) return paint; const q = noise3(x * 2.1 + 5, y * 3.1, z * 1.7 + 9) * .6 + noise3(x * 6, y * 7 + 3, z * 5) * .4, th = .74 - wear * .27 - Math.max(0, .55 - y) * .35 * wear; return q > th ? rust[Math.floor(noise3(x * 13, y * 13, z * 11) * 2.99)] : z > .35 && z < 1.35 && x > .5 && wear > .3 ? new THREE.Color('#52616b') : fade; };
   const st = wear ? refine(d.body, 5) : refine(d.body, 2);
-  g.loft(st.map(([z, a, b0, b1]) => ({ p: [0, (b0 + b1) / 2, z], a, b: (b1 - b0) / 2, n: d.n, col: (t, p) => pc(...p) })), { seg: wear ? 40 : 28, axis: 'z' });
+  g.loft(st.map(([z, a, b0, b1]) => ({ p: [0, (b0 + b1) / 2, z], a, b: (b1 - b0) / 2, n: d.n, col: (t, p) => pc(...p) })), { seg: wear ? 40 : 28, axis: 'z', fill: wear ? 6 : 0 });
   const c = d.cab, glass = new THREE.Color('#0e161c'), ring = (y, f) => { const u = (y - c.y) / (c.h - c.y); return { p: [0, y, (lerp(c.z0, c.t0, u) + lerp(c.z1, c.t1, u)) / 2], a: lerp(c.b0, c.b1, u), b: (lerp(c.z1, c.t1, u) - lerp(c.z0, c.t0, u)) / 2, n: 7, col: f }; };
   const pil = (t, p) => { const q = Math.abs(Math.cos(t)); return q > .32 && q < .93 && Math.abs(Math.sin(t)) > .36 ? pc(...p) : glass; }, P = (t, p) => pc(...p);
-  g.loft([ring(c.y - .05, P), ring(c.y + .015, P), ring(c.y + .015, pil), ring(c.h - .075, pil), ring(c.h - .075, P), ring(c.h - .02, P)].concat([{ ...ring(c.h, P), a: c.b1 * .9, b: (c.t1 - c.t0) / 2 * .94 }]), { seg: 48 });
+  g.loft([ring(c.y - .05, P), ring(c.y + .015, P), ring(c.y + .015, pil), ring(c.h - .075, pil), ring(c.h - .075, P), ring(c.h - .02, P)].concat([{ ...ring(c.h, P), a: c.b1 * .9, b: (c.t1 - c.t0) / 2 * .94 }]), { seg: 48, fill: wear ? 6 : 0 });
   const dark = '#14161a', mid = (c.t0 + c.t1) / 2, hh = c.h - c.y;
   for (const s of [-1, 1]) {
     if (type !== 'van') g.box(s * (c.b0 + c.b1) / 2, c.y + hh * .48, mid - .05, .035, hh * .95, .075, pc(s * .7, 1.1, mid), 0, [0, 0, s * Math.atan2(c.b0 - c.b1, hh)]);

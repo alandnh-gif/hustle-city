@@ -78,7 +78,7 @@ export const SCENES = {
       { cam: ueber('me', 'joe', { side: 1 }), who: 'joe', mood: 'trauer', say: 'Ich hatte mal eine Werkstatt. Und einen Partner. Den gleichen Typ wie deinen Rico.', pose: { joe: null } },
       { cam: nah('joe', { side: -.35, d: 1.15 }), who: 'joe', mood: 'ernst', say: 'Regel Nummer drei: Verlier alles, aber nie dich selbst.' },
       { t: 3.4, cam: auto(() => G.player.own, { a: 1.1, d: 5.6, h: 1.1, turn: .5 }), who: 'joe', say: 'Siehst du die Karre da drüben? Meine letzte. Seit drei Wintern steht sie da.' },
-      { cam: zwei('me', 'joe', { d: 2.7, side: 1 }), who: 'joe', mood: 'froh', say: 'Hier, die Schlüssel. Sie rostet, sie stinkt, und sie gehört jetzt dir.', pose: { joe: 'give', me: null } },
+      { cam: zwei('me', 'joe', { d: 2.9, side: -1 }), who: 'joe', mood: 'froh', say: 'Hier, die Schlüssel. Sie rostet, sie stinkt, und sie gehört jetzt dir.', pose: { joe: 'give', me: null } },
       { cam: nah('me', { side: .3 }), who: 'me', mood: 'staunen', say: 'Joe … das kann ich nicht annehmen.', pose: { joe: null, me: 'give' } },
       { cam: nah('joe', { side: .4 }), who: 'joe', mood: 'lachen', say: 'Kannst du. Weit kommst du damit eh nicht.', pose: { joe: 'laugh', me: null } },
       { t: 4, cam: fahrt([f.x - 3.6, 1.6, f.z + 4], [f.x - 7, 13, f.z + 16], [f.x, 1.1, f.z - .5], [f.x, 6, f.z - 30], 38, 50), title: ['Kapitel 1 geschafft', 'Du hast ein Auto. Fast.'], pose: { joe: 'fire', me: 'fire' } },
@@ -96,11 +96,11 @@ export const SCENES = {
   mia: () => { const m = P.mia, o = G.player.own, X = m.x - 1, Z = m.z - 3.4; Object.assign(o, { x: X - 3.4, z: Z - 1.5, h: .5, vx: 0, vz: 0, vf: 0 }); o.y = .15; o.place(); return {
     pad: 'hoffnung', set(k) { k.use('mia', X + 1.1, Z + .3, -PI / 2 - .4); k.put('me', X - .7, Z, PI / 2); k.look('me', 'mia'); k.look('mia', 'me'); o.on = false; },
     shots: [
-      { t: 3.6, cam: kreis([o.x, .9, o.z], [6, 4.8], [2.4, 1], 1.5, .7, { fov: 40 }), do(k) { for (let i = 0; i < 16; i++) G.fx.smoke(o.x + o.fx * o.d.l * .8, 1, o.z + o.fz * o.d.l * .8, .5, [.2, .2, .2]); } },
+      { t: 3.6, cam: kreis([o.x, .9, o.z], [6, 4.8], [2.2, .9], -.75, -.05, { fov: 40 }), do(k) { for (let i = 0; i < 16; i++) G.fx.smoke(o.x + o.fx * o.d.l * .8, 1, o.z + o.fz * o.d.l * .8, .5, [.2, .2, .2]); } },
       { cam: nah('mia', { side: .4 }), who: 'mia', mood: 'lachen', say: 'Wow. Ist das ein Auto oder ein Hilferuf?', pose: { mia: 'hips' } },
       { cam: nah('me', { side: -.4 }), who: 'me', mood: 'frech', say: 'Beides. Joe schickt mich. Er sagt, du bist die Beste.' },
       { cam: ueber('me', 'mia', { side: 1 }), who: 'mia', mood: 'froh', say: 'Joe? Der alte Kerl hat mir das Schrauben beigebracht. Zeig mal her.', pose: { mia: null } },
-      { cam: k => { const q = k.a.mia.pos; return [q.x - 2.4, 1.25, q.z - 2.6, q.x - 1, 1, q.z - .9, 38, 1]; }, who: 'mia', mood: 'ernst', say: 'Zündspule tot. So eine gibt’s nur noch bei Nadja im Hafen.', do(k) { k.put('mia', o.x + o.fx * (o.d.l + .55), o.z + o.fz * (o.d.l + .55), o.h + PI); k.put('me', o.x + o.fx * (o.d.l + .7) + 1.3, o.z + o.fz * (o.d.l + .7) + .3, -2.2); }, pose: { mia: 'fire' } },
+      { cam: (k, u) => { const q = k.a.mia.pos, r = 2.3 - u * .3; return [q.x + o.fx * .9 - o.fz * r, 1.3, q.z + o.fz * .9 + o.fx * r, q.x - o.fx * .4, 1.05, q.z - o.fz * .4, 40, 1]; }, who: 'mia', mood: 'ernst', say: 'Zündspule tot. So eine gibt’s nur noch bei Nadja im Hafen.', do(k) { k.put('mia', o.x + o.fx * (o.d.l + .55), o.z + o.fz * (o.d.l + .55), o.h + PI); k.put('me', o.x + o.fx * (o.d.l + .7) + 1.3, o.z + o.fz * (o.d.l + .7) + .3, -2.2); }, pose: { mia: 'fire' } },
       { cam: nah('mia', { side: .5 }), who: 'mia', mood: 'frech', say: 'Deal: Du holst das Teil, ich mach ihn flott. Danach reden wir über Lack.', pose: { mia: 'point' } },
       { cam: nah('me', { side: -.3 }), who: 'me', mood: 'froh', say: 'Deal. Über die Brücke nach Osten, richtig?', pose: { mia: null } },
       { t: 3.2, cam: fahrt([385, 26, -150], [398, 20, -120], [470, 6, -60], undefined, 46, 40), who: 'mia', say: 'Immer den Kränen nach. Und fahr vorsichtig, er hält gerade so.' },
@@ -123,9 +123,9 @@ export const SCENES = {
   fertig: () => { const m = P.mia, o = G.player.own, X = m.x - 1, Z = m.z - 3.4; Object.assign(o, { x: X - 3.6, z: Z - 1.6, h: .6, vx: 0, vz: 0, vf: 0, y: .15 }); o.on = false; o.place(); const ex = () => [o.x + o.fx * (o.d.l + .5), o.z + o.fz * (o.d.l + .5)]; return {
     pad: 'hoffnung', set(k) { const e = ex(); k.use('mia', e[0], e[1], o.h + PI); k.put('me', X - .4, Z - .4, -2); },
     shots: [
-      { t: 3.2, cam: k => { const e = ex(); return [e[0] + 1.6, 1.1, e[1] + 1, e[0] - .2, 1, e[1] - .2, 36, 1]; }, pose: { mia: 'fire' }, tick(k, t) { if (Math.random() < .3) { const e = ex(); G.fx.sparks(e[0] - o.fx * .4, 1, e[1] - o.fz * .4, 3); } if (!(t - (k.tt || -1) < .8)) { k.tt = t; G.audio.play('tool'); } } },
+      { t: 3.2, cam: k => { const e = ex(); return [e[0] + o.fx * .7 - o.fz * 2.2, 1.2, e[1] + o.fz * .7 + o.fx * 2.2, e[0] - o.fx * .5, 1, e[1] - o.fz * .5, 40, 1]; }, pose: { mia: 'fire' }, tick(k, t) { if (Math.random() < .3) { const e = ex(); G.fx.sparks(e[0] - o.fx * .4, 1, e[1] - o.fz * .4, 3); } if (!(t - (k.tt || -1) < .8)) { k.tt = t; G.audio.play('tool'); } } },
       { cam: nah('mia', { side: .5 }), who: 'mia', mood: 'ernst', say: 'Halt mal … und jetzt …', pose: { mia: 'fire' } },
-      { t: 3, cam: auto(() => o, { a: .5, d: 4.4, h: .9, turn: .4 }), do() { o.health = 100; G.rewear(); o.on = true; G.audio.play('startup'); for (let i = 0; i < 14; i++) G.fx.smoke(o.x - o.fx * o.d.l, .4, o.z - o.fz * o.d.l, .4); }, moods: { mia: 'froh' }, pose: { mia: null } },
+      { t: 3, cam: auto(() => o, { a: -.75, d: 4.6, h: .9, turn: .4 }), do() { o.health = 100; G.rewear(); o.on = true; G.audio.play('startup'); for (let i = 0; i < 14; i++) G.fx.smoke(o.x - o.fx * o.d.l, .4, o.z - o.fz * o.d.l, .4); }, moods: { mia: 'froh' }, pose: { mia: null } },
       { cam: nah('mia', { side: .4 }), who: 'mia', mood: 'lachen', say: 'Hörst du das? Er schnurrt! Na ja. Er knurrt.', do(k) { k.put('mia', X + .7, Z, -1.9); k.look('mia', 'me'); k.look('me', 'mia'); } },
       { cam: nah('me', { side: -.4 }), who: 'me', mood: 'froh', say: 'Mia, du bist unglaublich. Was schulde ich dir?' },
       { cam: ueber('me', 'mia'), who: 'mia', mood: 'ernst', say: G.quest.f.tasche ? 'Die Wahrheit. Man hat dich mit Ricos Tasche gesehen. Pass auf, der frisst dich.' : 'Nichts. Ali sagt, du arbeitest wie ein Pferd. Solche Leute brauche ich.', pose: { mia: 'cross' } },
@@ -146,7 +146,7 @@ export const SCENES = {
   duell: () => { const r = P.race; const o = G.player.own; return {
     hour: 21.6, rain: 0, pad: 'spannung', set(k) { Object.assign(o, { x: r.x + 4.2, z: r.z + 5, h: PI / 2, vx: 0, vz: 0, vf: 0, y: .15 }); o.place(); k.rc = new Car('sport', '#7a0f2c', r.x - 4.5, r.z + 5.4, PI / 2, { spoiler: true, kit: true, neon: '#ff3d8f', plate: 'HC-RI 1' }); k.rc.keep = true; k.rc.on = true; k.use('rico', r.x - .9, r.z + 1.6, 1.2); k.put('me', r.x + 1, r.z + 1.9, -1.8); k.look('me', 'rico'); k.look('rico', 'me'); k.use('dex', r.x + .2, r.z - .2, 0); },
     shots: [
-      { t: 3.4, cam: fahrt([r.x - 9, .5, r.z + 9.6], [r.x + 1, .6, r.z + 10], [r.x - 2, .8, r.z + 4], [r.x + 1, 1, r.z + 3], 40, 38) },
+      { t: 3.4, cam: fahrt([r.x - 6, 1.5, r.z + 11.5], [r.x + 1.5, 2, r.z + 10.5], [r.x - 1, 1, r.z + 3], [r.x, 1.05, r.z + 2.5], 42, 34) },
       { cam: nah('rico', { side: .4 }), who: 'rico', mood: 'lachen', say: 'Du bist wirklich gekommen! In dem Ding! Fährt das oder schiebst du?', pose: { rico: 'laugh' } },
       { cam: nah('me', { side: -.4 }), who: 'me', mood: 'ernst', say: 'Eine Runde um den Hafen. Wenn ich gewinne, lässt du Mia und mich in Ruhe.', pose: { rico: null } },
       { cam: ueber('me', 'rico'), who: 'rico', mood: 'frech', say: 'Und wenn ich gewinne, weiß ganz Hustle City, wer hier fährt. Und wer läuft.', pose: { rico: 'point' } },
@@ -171,9 +171,9 @@ export const SCENES = {
       { cam: () => [s.x - .2, 1.0 + s.y, s.z + 2.3, s.x, .62 + s.y, s.z, 36, 0], who: 'mia', mood: 'froh', say: 'Vor zwei Wochen hattest du fünf Euro und einen Schlafsack.', gest: false },
       { cam: () => [s.x + .5, .95 + s.y, s.z + 1.7, s.x - .5, .72 + s.y, s.z, 32, 0], who: 'me', mood: 'froh', say: 'Jetzt hab ich ein Auto, eine Garage und einen Hund, der schnarcht.', gest: false },
       { cam: () => [s.x - .5, .95 + s.y, s.z + 1.7, s.x + .5, .72 + s.y, s.z, 32, 0], who: 'mia', mood: 'frech', say: 'Und eine Partnerin.', gest: false },
-      { t: 4.6, cam: () => { const v = P.villa; return [s.x - 20, 7, s.z + 6, v.x, v.y - 2, v.z, 24, 0]; }, who: 'me', say: 'Siehst du das Licht da oben? Eines Tages wohnen wir da.' },
+      { t: 4.6, cam: (k, u) => { const v = P.villa; return [v.x + 150 - u * 26, v.y + 6 + u * 4, v.z + 62 - u * 8, v.x, v.y + 2, v.z, 30, 0]; }, who: 'me', say: 'Siehst du das Licht da oben? Eines Tages wohnen wir da.' },
       { cam: () => [s.x - .5, .95 + s.y, s.z + 1.7, s.x + .5, .72 + s.y, s.z, 30, 0], who: 'mia', mood: 'sorge', say: 'Weißt du, wem die Villa gehört?', gest: false },
-      { t: 3.6, cam: k => { const q = k.rc; return [q.x + 4.4, 1, q.z + 3, q.x, .9, q.z, 36, 0]; }, do(k) { G.hour = 22.3; G.env.update(0, true); const v = P.rico2; k.rc = new Car('sport', '#7a0f2c', v.x, v.z, v.h, { spoiler: true, kit: true, neon: '#ff3d8f', plate: 'HC-RI 1' }); k.rc.keep = true; k.rc.on = true; const n = k.use('rico', v.x + 2, v.z + 1.4, .9); n.pose = 'phone'; G.audio.pad('dunkel'); } },
+      { t: 3.6, cam: k => { const q = k.rc; return [q.x + 5.4, 1.5, q.z + 4.6, q.x + .9, 1.05, q.z + .6, 34, 0]; }, do(k) { G.hour = 22.3; G.env.update(0, true); const v = P.rico2; k.rc = new Car('sport', '#7a0f2c', v.x, v.z, v.h, { spoiler: true, kit: true, neon: '#ff3d8f', plate: 'HC-RI 1' }); k.rc.keep = true; k.rc.on = true; const n = k.use('rico', v.x + 2, v.z + 1.4, .9); n.pose = 'phone'; G.audio.pad('dunkel'); } },
       { cam: nah('rico', { side: .5, d: 1.3 }), who: 'rico', mood: 'ernst', say: 'Ja, ich seh sie. Auto, Garage, Hund. Rührend.', gest: false },
       { cam: nah('rico', { side: -.35, d: 1.1, push: .3 }), who: 'rico', mood: 'frech', say: 'Lass ihn ruhig bauen. Je höher er steigt, desto mehr kann ich ihm nehmen.', gest: false },
       { t: 5, cam: k => { const q = k.rc; return [q.x - 7, 5, q.z - 9, q.x, 3, q.z + 10, 44, 0]; }, title: ['Kapitel 2 geschafft', 'Fortsetzung: Erstes großes Geld'], pose: { rico: null } },

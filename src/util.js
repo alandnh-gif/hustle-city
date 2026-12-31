@@ -59,7 +59,7 @@ export class Geo {
   sph(x, y, z, sx, sy, sz, c, w, r) { return this.add(SPH, mat4(x, y, z, sx, sy, sz, r), c, w); }
   cyl(x, y, z, r, h, c, w, rot, seg = 16, r2 = r) { return this.add(cylG(r, r2, h, seg), mat4(x, y, z, 1, 1, 1, rot), c, w); }
   /* Ringe {p:[x,y,z],a,b,n,col,w,tilt} zu einem glatten Koerper verbinden */
-  loft(rings, { seg = 14, axis = 'y', cap = true } = {}) {
+  loft(rings, { seg = 14, axis = 'y', cap = true, fill = 0 } = {}) { // fill: Zwischenringe in den Deckeln fuer feine Farbmuster
     const g = new THREE.BufferGeometry(), P = [], I = [], C = [], W = [];
     const ax = axis === 'y' ? 1 : 2, up = rings[rings.length - 1].p[ax] >= rings[0].p[ax];
     const ringPts = r => {
@@ -81,7 +81,8 @@ export class Geo {
     }
     if (cap) for (const e of [0, 1]) {
       const r = rings[e ? rings.length - 1 : 0], pts = ringPts(r), m = put([...r.p], r, 0), ids = pts.map((q, j) => put(q, r, j / seg * TAU));
-      for (let j = 0; j < seg; j++) { const k = (j + 1) % seg; e ? tri(m, ids[j], ids[k]) : tri(m, ids[k], ids[j]); }
+      let o = ids; for (let f = fill; f > 0; f--) { const s = f / (fill + 1), n = pts.map((q, j) => put(q.map((v, i) => r.p[i] + (v - r.p[i]) * s), r, j / seg * TAU)); for (let j = 0; j < seg; j++) { const k = (j + 1) % seg; if (e) { tri(o[j], o[k], n[j]); tri(o[k], n[k], n[j]); } else { tri(o[k], o[j], n[j]); tri(o[k], n[j], n[k]); } } o = n; }
+      for (let j = 0; j < seg; j++) { const k = (j + 1) % seg; e ? tri(m, o[j], o[k]) : tri(m, o[k], o[j]); }
     }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
     const base = this.p.length / 3, n = g.attributes.normal.array;
