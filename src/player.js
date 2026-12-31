@@ -75,7 +75,7 @@ export class Player {
   }
   /* Wasser: schwimmen, an der Mauer hochklettern */
   water(dt, ox, oz, m, I) {
-    const h = this.h, p = h.pos, a = h.a, fl = floorAt(p.x, p.z), deep = fl < SEA - 1.05;
+    const h = this.h, p = h.pos, a = h.a, fl = floorAt(p.x, p.z, p.y), deep = fl < SEA - 1.05;
     if (this.swim && fl > p.y + .95) { this.edgeT = (this.edgeT || 0) + dt; p.x = ox; p.z = oz; if (m > .3 && this.edgeT > .35 || I.jumpP) { const dx = Math.sin(h.h), dz = Math.cos(h.h); this.edgeT = 0; this.swim = false; a.swim = 0; this.climb = { t: 0, T: .95, x0: p.x, y0: p.y, z0: p.z, x1: p.x + dx * 1.7, z1: p.z + dz * 1.7, y1: floorAt(p.x + dx * 1.7, p.z + dz * 1.7), top: 1.25, over: true, dx, dz }; return true; } }
     if (!this.swim) { if (!(deep && p.y < SEA - .75)) { a.swim = damp(a.swim || 0, 0, 10, dt); if (p.y < SEA - .15) { h.vx *= Math.exp(-3 * dt); h.vz *= Math.exp(-3 * dt); } return false; } this.swim = true; this.cr = false; G.audio.play('splash'); for (let i = 0; i < 22; i++) G.fx.add(p.x, SEA + .1, p.z, { vy: 2.6, v: 1.6, life: .7, size: .22, a: .7, c: [.8, .9, .95], g: 7 }); if (this.wetHint !== 1) { this.wetHint = 1; G.ui.toast('Schwimm zum Ufer. Deine Ausdauer sinkt.'); } }
     if (!deep && fl > SEA - .95) { this.swim = false; h.ground = true; h.vy = 0; p.y = fl; return false; }

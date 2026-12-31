@@ -1,5 +1,6 @@
 /* Fuellt das Rostviertel Block fuer Block. */
 import * as THREE from 'three';
+import { buildWest, initSigns } from './west.js';
 import { World, P, RH, HALF, BH, SEA, LAND, BEACH, BOUNDS, BRIDGES, EDGES, NODES, CELLS, RAIL_X, RAIL0, RAIL1, roadC, blockC, isCell, isBridge, degree, signal, floorAt, onRoad, beachY, PLACES } from './world.js';
 import { mat4, lerp, TAU, cylG, Geo, hyp, noise3 } from './util.js';
 import { CITY, HARBOR, BEACHROW, beach, quay, palm } from './city.js';
@@ -22,7 +23,7 @@ export async function buildWorld(tick) {
   const W = G.world = new World(), M = W.M = await makeMaterials(tick); await tick(1);
   await streets(W, tick);
   for (const [i, j] of CELLS) { const x = blockC(i), z = blockC(j); if (j < 0 && i < 5) CITY[CPLAN[j + 6][i]](W, x, z, i, j); else if (i > 6) HARBOR[HPLAN[j][i - 7]](W, x, z, i, j); else if (j === 5) BEACHROW[BPLAN[i]](W, x, z, i, j); else BLOCK[PLAN[j][i]](W, x, z, i, j); await tick(); }
-  rail(W); await tick(); margins(W); await tick(); bridges(W); quay(W); await tick(); beach(W); await tick(); far(W); await tick(1);
+  rail(W); await tick(); margins(W); await tick(); bridges(W); initSigns(W); await tick(); await buildWest(W, tick); quay(W); await tick(); beach(W); await tick(); far(W); await tick(1);
   await W.B.build(G.scene, M, W.meshes, tick); W.mod.build(G.scene); await flowInit(W, tick); return W;
 }
 
@@ -147,7 +148,7 @@ function rail(W) { // Hochbahn
 const rail2 = (W, x0, z0, x1, z1, c = '#4d5a5c') => { const hz = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = hz ? Math.abs(x1 - x0) : Math.abs(z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; for (const y of [.6, 1.15]) W.p(cx, y, cz, hz ? L : .06, .06, hz ? .06 : L, c); for (let q = 0; q <= L; q += 2.6) W.p(hz ? Math.min(x0, x1) + q : cx, .65, hz ? cz : Math.min(z0, z1) + q, .07, 1.05, .07, c); W.solid(cx - (hz ? L / 2 : .06), 0, cz - (hz ? .06 : L / 2), cx + (hz ? L / 2 : .06), 1.2, cz + (hz ? .06 : L / 2), { cam: false, thin: true }); };
 /* Uferstreifen rund um jede Landflaeche, Luecken fuer Bruecken */
 function margins(W) {
-  const r = W.r, gaps = { rost: { n: [roadC(3)], e: [roadC(2)] }, city: { s: [roadC(3)], e: [roadC(-3)] }, hafen: { w: [roadC(2)], n: [roadC(7)] } };
+  const r = W.r, gaps = { rost: { n: [roadC(3)], e: [roadC(2)], w: [roadC(2)] }, city: { s: [roadC(3)], e: [roadC(-3)], w: [roadC(-4)] }, hafen: { w: [roadC(2)], n: [roadC(7)] } };
   for (const l of LAND) for (const sd of 'nsew') { const hz = sd === 'n' || sd === 's', sg = sd === 's' || sd === 'e' ? 1 : -1, edge = hz ? (sg > 0 ? l.z1 : l.z0) : (sg > 0 ? l.x1 : l.x0), a0 = hz ? l.x0 : l.z0, a1 = hz ? l.x1 : l.z1, mid = edge - sg * 4.5, G2 = gaps[l.id][sd] || [], cuts = [a0, ...G2.flatMap(g => [g - RH, g + RH]), a1], open = l.id === 'rost' && sd === 's';
     for (let k = 0; k < cuts.length; k += 2) { const A = cuts[k] + (hz || k ? 0 : 9), B = cuts[k + 1] - (hz || k + 2 < cuts.length ? 0 : 9), c = (A + B) / 2, L = B - A, F = (m, y, h, w, o, cl) => hz ? W.box(m, c, y, edge - sg * o, L, h, w, cl, { faces: 'nsewt', uv: [3, 3] }) : W.box(m, edge - sg * o, y, c, w, h, L, cl, { faces: 'nsewt', uv: [3, 3] });
       hz ? W.flat('paving', c, mid, L, 9, .15, l.id === 'hafen' ? '#a39f97' : open ? '#e2d3b8' : '#c2bbb0', 4) : W.flat('paving', mid, c, 9, L, .15, l.id === 'hafen' ? '#a39f97' : '#c2bbb0', 4); F('concrete', 0, .148, .2, 9.1, '#b7b1a6'); if (!open) F('concrete', -6, 6.2, 1, 0, '#8d867b'); const e = edge - sg * .6, dock = l.id === 'hafen';
@@ -169,8 +170,7 @@ function far(W) { // Innenstadt-Skyline im Norden, Villenhuegel im Westen
   for (let i = 0; i < 46; i++) { const x = r.r(860, 1000), z = r.r(-600, 400), h = r.r(12, 40); W.box('far', x, -2, z, r.r(16, 30), h, r.r(16, 30), r.pick(['#a99b8b', '#b08f78', '#8d8f94']), { uv: [24, 25.6], ou: r.i(0, 7) / 8, ov: r.i(0, 7) / 8, fit: true }); } W.box('concrete', 950, -3, -100, 260, 3.6, 1100, '#8d867b');
   // Huegel
   const hill = (cx, cz, R, H, s) => { const g = new THREE.PlaneGeometry(R * 2, R * 2, 40, 40); g.rotateX(-PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = hyp(x, z) / R, k = Math.max(0, 1 - d * d); p.setY(i, H * k * k * (.72 + .28 * Math.sin(x * .031 + s) * Math.cos(z * .027 + s)) - 5); } g.computeVertexNormals(); return [g, mat4(cx, 0, cz)]; };
-  const c1 = new THREE.Color('#5a6238'), c2 = new THREE.Color('#8a7a52'), q = new THREE.Color(); for (const [a, b, R, H, s] of [[-560, 60, 260, 95, 1], [-520, 330, 240, 70, 3], [-560, -230, 240, 60, 5], [-560, -480, 230, 70, 6], [150, 1040, 230, 52, 2], [560, 860, 200, 44, 4]]) { const [g, m] = hill(a, b, R, H, s); W.B.geo('prop', g, m, v => q.copy(c1).lerp(c2, (Math.sin(v.x * .09) * Math.sin(v.z * .08) + 1) / 2), a, b); }
-  villa(W, -385, 37, 60); const V = [[-440, 12, -40], [-445, 13, 170], [-470, 34, 110], [-480, 32, 0]]; for (const [x, y, z] of V) { W.box('concrete', x, y - 8, z, 18, 8, 14, '#8d867b'); W.box('far', x, y, z, 16, 6.4, 11, '#e2d6c2', { uv: [24, 25.6], ou: .125, ov: .25, fit: true }); W.box('concrete', x, y + 6.4, z, 18, .5, 13, '#b9b1a4'); }
+  const c1 = new THREE.Color('#5a6238'), c2 = new THREE.Color('#8a7a52'), q = new THREE.Color(); for (const [a, b, R, H, s] of [[150, 1040, 230, 52, 2], [560, 860, 200, 44, 4]]) { const [g, m] = hill(a, b, R, H, s); W.B.geo('prop', g, m, v => q.copy(c1).lerp(c2, (Math.sin(v.x * .09) * Math.sin(v.z * .08) + 1) / 2), a, b); }
 }
 export function villa(W, x, y, z) { // Traumvilla mit Pool, Blick nach Osten auf die Stadt
   const w = '#efe9dd', q = (a, b, c, sx, sy, sz, cc = w, m = 'prop') => W.p(x + a, y + b, z + c, sx, sy, sz, cc, null, m); W.box('concrete', x + 4, y - 16, z, 46, 16, 44, '#b9a88c'); W.flat('paving', x + 4, z, 46, 44, y + .02, '#efe2cc', 7); W.flat('grass', x + 15, z - 14, 22, 14, y + .05, '#c9d6a0', 6);

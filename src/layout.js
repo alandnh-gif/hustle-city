@@ -1,4 +1,5 @@
 /* Karte: Bezirke, Strassennetz, Bodenhoehe, Wasser und Routen. */
+import { westFloor, westRoad, inWest, nodes as WN, edges as WE, nearSample, project, VILLA } from './net.js';
 export const N = 5, P = 74, RH = 7, HALF = P * N / 2, BH = P / 2 - RH, SEA = -1.4;
 export const roadC = i => -HALF + i * P, blockC = i => -HALF + P / 2 + i * P;
 export const RAIL_X = roadC(1), RAIL0 = -760, RAIL1 = 250;
@@ -8,6 +9,7 @@ export const ZONES = [
   { id: 'city', name: 'Innenstadt', i0: 0, i1: 4, j0: -6, j1: -3 },
   { id: 'hafen', name: 'Hafen', i0: 7, i1: 9, j0: 0, j1: 3 },
 ];
+const WZ = { alt: { id: 'altstadt', name: 'Altstadt' }, dorf: { id: 'dorf', name: 'Talheim' }, villa: { id: 'villen', name: 'Villenhügel' }, wald: { id: 'wald', name: 'Nordwald' }, bahn: { id: 'bahn', name: 'Stadtautobahn' } };
 const M = 16; // Gehweg am Ufer
 export const LAND = [
   { id: 'rost', x0: roadC(0) - M, x1: roadC(5) + M, z0: roadC(0) - M, z1: roadC(6) + M },
@@ -15,7 +17,7 @@ export const LAND = [
   { id: 'hafen', x0: roadC(7) - M, x1: roadC(10) + M, z0: roadC(0) - M, z1: roadC(4) + M },
 ];
 export const BEACH = { x0: LAND[0].x0, x1: LAND[0].x1, z0: LAND[0].z1, z1: LAND[0].z1 + 74 };
-export const BOUNDS = { x0: -300, x1: 660, z0: -705, z1: 405 };
+export const BOUNDS = { x0: -958, x1: 660, z0: -705, z1: 405 };
 export const beachY = z => { const u = Math.min(1, Math.max(0, (z - BEACH.z0) / 74)); return .15 - u * u * 2.1 - u * 2.6; };
 
 const W = 20, O = 4, OJ = 9, id = (i, j) => (i + O) + (j + OJ) * W, ex = new Uint8Array(W * 24), ez = new Uint8Array(W * 24), nd = new Uint8Array(W * 24), cell = new Uint8Array(W * 24);
@@ -36,17 +38,20 @@ export const isBridge = (i, j, a) => BRIDGES.some(b => b[0] === i && b[1] === j 
 export const signal = (i, j) => degree(i, j) === 4;
 
 export function onRoad(x, z) {
+  if (inWest(x)) return westRoad(x, z);
   const u = (x + HALF) / P, v = (z + HALF) / P, ni = Math.round(u), nj = Math.round(v), dx = Math.abs(u - ni) * P, dz = Math.abs(v - nj) * P;
   if (dx < RH && (hasZ(ni, Math.floor(v)) || (dz < RH && isNode(ni, nj)))) return true;
   return dz < RH && hasX(Math.floor(u), nj);
 }
 export const landAt = (x, z) => LAND.find(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
-export function floorAt(x, z) {
+export function floorAt(x, z, y) {
+  if (inWest(x)) return westFloor(x, z, y);
   if (onRoad(x, z)) return 0; if (landAt(x, z)) return .15;
   if (z >= BEACH.z0 && x > BEACH.x0 && x < BEACH.x1 && z < BEACH.z1) return beachY(z);
   return -6;
 }
-export function zoneAt(x, z) { const l = landAt(x, z); if (l) return l.id === 'rost' && z > roadC(5) + 4 ? ZONES[1] : ZONES.find(q => q.id === l.id); if (z >= BEACH.z0 && Math.abs(x) < 215) return ZONES[1]; return { id: 'wasser', name: onRoad(x, z) ? 'Brücke' : 'Wasser' }; }
+export function zoneAt(x, z) { if (inWest(x)) { const q = nearSample(x, z, 11); if (q && (q.e.kind === 'mw' || q.e.kind === 'br')) return q.e.kind === 'mw' ? WZ.bahn : { id: 'wasser', name: 'Westbrücke' }; if (x > -318 && floorAt(x, z) < -1) return { id: 'wasser', name: 'Wasser' }; return Math.hypot(x - VILLA.x, z - VILLA.z) < 200 && z < -150 ? WZ.villa : z < -150 ? WZ.wald : z > 95 || x < -620 ? WZ.dorf : WZ.alt; }
+  const l = landAt(x, z); if (l) return l.id === 'rost' && z > roadC(5) + 4 ? ZONES[1] : ZONES.find(q => q.id === l.id); if (z >= BEACH.z0 && Math.abs(x) < 215) return ZONES[1]; return { id: 'wasser', name: onRoad(x, z) ? 'Brücke' : 'Wasser' }; }
 
 /* ---------- Routen ---------- */
 export function nearEdge(x, z) {
@@ -61,10 +66,20 @@ export function distMap(e) { // Entfernung aller Knoten zum Punkt auf Kante e
   while (q.length) { let m = 0; for (let s = 1; s < q.length; s++) if (q[s][2] < q[m][2]) m = s; const [i, j, d] = q.splice(m, 1)[0]; if (d > D[id(i, j)]) continue; for (const w of DIRS) if (edge(i, j, w)) { const n = id(i + w[0], j + w[1]); if (d + P < D[n]) { D[n] = d + P; q.push([i + w[0], j + w[1], d + P]); } } }
   D.at2 = (i, j) => D[id(i, j)]; cache.set(k, D); return D;
 }
+/* gemeinsamer Wegegraph: Raster und Westufer */
+const GW = { W0: [0, 2], W1: [0, -4] }; let graph;
+const build = () => { graph = new Map(); const add = (a, b, L, m) => { let l = graph.get(a); if (!l) graph.set(a, l = []); l.push([b, L, m]); }, gk = (i, j) => i + ',' + j; for (const [i, j, a] of EDGES) { const k = gk(i, j), n = gk(i + (a ? 0 : 1), j + (a ? 1 : 0)); add(k, n, P, null); add(n, k, P, null); } const wk = n => GW[n] ? gk(...GW[n]) : n; for (const e of WE) { const c = e.len * (13 / Math.max(6, e.v)); add(wk(e.a), wk(e.b), c, [e, 1]); if (!e.one) add(wk(e.b), wk(e.a), c, [e, -1]); } };
+const npos = k => WN[k] ? [WN[k].x, WN[k].z] : k.split(',').map(Number).map(roadC), gkey = (i, j) => i + ',' + j;
+const anchor = (x, z) => { if (inWest(x)) { const q = nearSample(x, z, 60) || nearSample(x, z, 400), e = q.e, p = project(q, x, z), s = Math.min(e.len, Math.max(0, p.s)), wk = n => GW[n] ? gkey(...GW[n]) : n; return { x: q.x, z: q.z, w: e, s, ends: [[wk(e.a), s, e.one ? null : -1], [wk(e.b), e.len - s, 1]] }; } const e = nearEdge(x, z); return { x: e.x, z: e.z, e, ends: [[gkey(e.i, e.j), e.t], [gkey(e.i + (e.a ? 0 : 1), e.j + (e.a ? 1 : 0)), P - e.t]] }; };
+const poly = (e, s0, s1) => { const o = [], a = Math.min(s0, s1), b = Math.max(s0, s1); for (let i = 0; i < e.p.length; i += 3) if (e.p[i].s > a && e.p[i].s < b) o.push([e.p[i].x, e.p[i].z]); return s1 < s0 ? o.reverse() : o; };
 export function route(x0, z0, x1, z1) { // Punkte entlang der Strassen
-  const a = nearEdge(x0, z0), b = nearEdge(x1, z1), pts = [[x0, z0], [a.x, a.z]];
-  if (!(a.i === b.i && a.j === b.j && a.a === b.a)) { const D = distMap(b); let i = a.i, j = a.j; const i2 = a.i + (a.a ? 0 : 1), j2 = a.j + (a.a ? 1 : 0); if (D.at2(i2, j2) + P - a.t < D.at2(i, j) + a.t) { i = i2; j = j2; }
-    for (let k = 0; k < 60; k++) { pts.push([roadC(i), roadC(j)]); if ((i === b.i && j === b.j) || (i === b.i + (b.a ? 0 : 1) && j === b.j + (b.a ? 1 : 0))) break; let best = null, bd = D.at2(i, j); for (const w of DIRS) if (edge(i, j, w) && D.at2(i + w[0], j + w[1]) < bd) { bd = D.at2(i + w[0], j + w[1]); best = w; } if (!best) break; i += best[0]; j += best[1]; } }
+  if (!graph) build(); const a = anchor(x0, z0), b = anchor(x1, z1), pts = [[x0, z0], [a.x, a.z]];
+  const same = a.w ? a.w === b.w && (!a.w.one || b.s >= a.s) : b.e && a.e.i === b.e.i && a.e.j === b.e.j && a.e.a === b.e.a;
+  if (same) { if (a.w) pts.push(...poly(a.w, a.s, b.s)); }
+  else { const D = new Map(), F = new Map(), q = [], done = new Set(); for (const [k, d, w] of a.ends) if (w !== null) { D.set(k, d); q.push(k); }
+    while (q.length) { let m = 0; for (let s = 1; s < q.length; s++) if (D.get(q[s]) < D.get(q[m])) m = s; const k = q.splice(m, 1)[0]; if (done.has(k)) continue; done.add(k); for (const [n, L, e] of graph.get(k) || []) { const d = D.get(k) + L; if (d < (D.get(n) ?? 1e9)) { D.set(n, d); F.set(n, [k, e]); q.push(n); } } }
+    let be = null, bd = 1e9; b.ends.forEach(([k, d], i) => { if (b.w?.one && i === 1) return; const t = (D.get(k) ?? 1e9) + d; if (t < bd) { bd = t; be = [k, i]; } }); if (!be) { pts.push([x1, z1]); return pts; }
+    const seq = []; let k = be[0]; while (F.has(k)) { const [f, e] = F.get(k); seq.push([k, e]); k = f; } if (a.w) pts.push(...poly(a.w, a.s, k === a.ends[0][0] ? 0 : a.w.len)); pts.push(npos(k)); for (const [n, e] of seq.reverse()) { if (e) pts.push(...poly(e[0], e[1] > 0 ? 0 : e[0].len, e[1] > 0 ? e[0].len : 0)); pts.push(npos(n)); } if (b.w) pts.push(...poly(b.w, be[1] ? b.w.len : 0, b.s)); }
   pts.push([b.x, b.z], [x1, z1]); return pts;
 }
 export const pathLen = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };

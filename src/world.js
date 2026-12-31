@@ -5,6 +5,7 @@ import { col, rng, mat4, BOX, SPH, cylG, clamp, lerp, hyp, TAU, noise3 } from '.
 
 export * from './layout.js';
 import { floorAt, BOUNDS, SEA } from './layout.js';
+import { railPush } from './net.js';
 import { Models } from './models.js';
 export const PLACES = {};
 const NOCAST = new Set(['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'mark', 'decal', 'glass', 'neon', 'far', 'pool', 'sand', 'nsign']);
@@ -23,21 +24,22 @@ class Batch {
 }
 
 export class World {
-  constructor() { this.B = new Batch(); this.mod = new Models(); this.boxes = []; this.cells = new Map(); this.lamps = []; this.uses = []; this.spawns = []; this.parks = []; this.cams = []; this.map = []; this.icons = []; this.r = rng(20261); this.lights = []; this.meshes = []; this.pois = []; this.hides = []; this.puddles = []; this.stamp = 0; this.decks = []; this.shopAt = {}; }
+  constructor() { this.B = new Batch(); this.mod = new Models(); this.boxes = []; this.cells = new Map(); this.lamps = []; this.uses = []; this.spawns = []; this.parks = []; this.cams = []; this.map = []; this.map2 = []; this.icons = []; this.r = rng(20261); this.lights = []; this.meshes = []; this.pois = []; this.hides = []; this.puddles = []; this.stamp = 0; this.decks = []; this.shopAt = {}; }
   reg(name, x, z, h) { (this.shopAt[name] = this.shopAt[name] || []).push({ x, z, h }); this.pois.push({ k: 'shop', x: x - Math.sin(h) * .9, z: z - Math.cos(h) * .9, h }); }
-  lod(x, z, q) { this.mod.lod(x, z, q); const near = [95, 150, 215][q], mid = [240, 340, 520][q]; for (const o of this.meshes) { const d = hyp(o.x - x, o.z - z) - o.r; o.m.visible = FARM.has(o.k) ||  (NEAR.has(o.k) ? d < near : d < mid); } }
+  lod(x, z, q) { this.mod.lod(x, z, q); const near = [95, 150, 215][q], mid = [240, 340, 520][q]; for (const o of this.meshes) { const d = hyp(o.x - x, o.z - z) - o.r; o.m.visible = FARM.has(o.k) ||  (NEAR.has(o.k) ? d < near : d < mid); } if (this.terra) for (const o of this.terra) { const d = hyp(o.x - x, o.z - z), n = o.tun || !o.b || d < [130, 170, 230][q]; o.a.visible = n && d < 900; if (o.b) o.b.visible = !n; } }
 
   /* ---------- Kollision ---------- */
   solid(x0, y0, z0, x1, y1, z1, o = {}) { const b = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), cam: o.cam !== false, on: true, thin: o.thin, ghost: o.ghost }; this.boxes.push(b); for (let i = Math.floor(b.x0 / 8); i <= Math.floor(b.x1 / 8); i++) for (let j = Math.floor(b.z0 / 8); j <= Math.floor(b.z1 / 8); j++) { const k = i * 1000 + j; let c = this.cells.get(k); if (!c) this.cells.set(k, c = []); c.push(b); } return b; }
   near(x, z, r) { const o = [], S = ++this.stamp; for (let i = Math.floor((x - r) / 8); i <= Math.floor((x + r) / 8); i++) for (let j = Math.floor((z - r) / 8); j <= Math.floor((z + r) / 8); j++) { const c = this.cells.get(i * 1000 + j); if (c) for (const b of c) if (b.on && b.st !== S) { b.st = S; o.push(b); } } return o; }
   floor(x, z) { return floorAt(x, z); }
   deck(x, z, y) { let g = -99; for (const d of this.decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) { const h = d.y0 + (d.y1 - d.y0) * (x - d.x0) / (d.x1 - d.x0); if (h <= y + .55 && h > g) g = h; } return g; }
-  height(x, z, y) { return Math.max(this.floor(x, z), this.deck(x, z, y)); }
+  height(x, z, y) { return Math.max(floorAt(x, z, y), this.deck(x, z, y)); }
   ground(x, z, y, r = .2) { let g = this.height(x, z, y); for (const b of this.near(x, z, r)) if (b.y1 <= y + .42 && b.y1 > g && !b.ghost && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) g = b.y1; return g; }
   push(x, z, r, y0, y1) { // Kreis aus Kaesten schieben -> Versatz oder null
     let ox = 0, oz = 0, hit = false;
     for (let k = 0; k < 2; k++) for (const b of this.near(x + ox, z + oz, r)) { if (b.y1 <= y0 || b.y0 >= y1 || b.ghost) continue; const X = x + ox, Z = z + oz, cx = clamp(X, b.x0, b.x1), cz = clamp(Z, b.z0, b.z1); let dx = X - cx, dz = Z - cz; const d = dx * dx + dz * dz; if (d >= r * r) continue; hit = true;
       if (d > 1e-7) { const l = Math.sqrt(d), p = (r - l) / l; ox += dx * p; oz += dz * p; } else { const e = [[b.x0 - r - X, 0], [b.x1 + r - X, 0], [0, b.z0 - r - Z], [0, b.z1 + r - Z]].sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]))[0]; ox += e[0]; oz += e[1]; } }
+    const rp = railPush(x + ox, z + oz, r, y0); if (rp) { ox += rp[0]; oz += rp[1]; hit = true; }
     const X = clamp(x + ox, BOUNDS.x0, BOUNDS.x1), Z = clamp(z + oz, BOUNDS.z0, BOUNDS.z1); if (X !== x + ox || Z !== z + oz) { ox = X - x; oz = Z - z; hit = true; }
     return hit ? [ox, oz] : null;
   }
