@@ -166,7 +166,7 @@ export class Human {
     const m = this.mesh; m.rotation.y = this.h;
     let rx = 0, lift = 0;
     if (a.fall > .01) { rx = -this.fallDir * Math.PI / 2 * a.fall; lift = .14 * a.fall; }
-    if (a.lie > .02) { rx = -Math.PI / 2 * a.lie; lift = .16 * a.lie; } if (a.swim > .02) { this.bones[0].rotation.x = 1.12 * a.swim; this.bones[0].position.y += .2 * a.swim; }
+    if (a.lie > .02) { rx = -Math.PI / 2 * a.lie; lift = .16 * a.lie; } if (a.swim > .02) { this.bones[0].rotation.x = 1.28 * a.swim; this.bones[0].position.y += .2 * a.swim; }
     if (a.roll >= 0) { this.bones[0].rotation.x = a.roll * TAU; this.bones[0].position.y = lerp(.5, .55, Math.sin(a.roll * Math.PI)); }
     m.rotation.x = rx; this.lift = lift; this.face(dt);
   }

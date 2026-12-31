@@ -7,6 +7,8 @@ import { SEA, BEACH } from './layout.js';
 /* Alle Materialien teilen sich Sonnenrichtung und Naesse */
 export const SH = { uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uHaze: { value: .5 } };
 THREE.Material.prototype.onBeforeCompile = function (s) { Object.assign(s.uniforms, SH); };
+/* Baeume und Kleinteile direkt vor der Kamera werden durchsichtig (Punktmuster), damit sie die Sicht nicht versperren */
+export const nearFade = m => { m.onBeforeCompile = s => { Object.assign(s.uniforms, SH); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'float nf = length(vViewPosition); if (nf < 3.5) { vec2 nq = floor(gl_FragCoord.xy); if (smoothstep(1.8, 3.5, nf) < fract(52.9829189 * fract(dot(nq, vec2(.06711056, .00583715)))) + .02) discard; }\n#include <map_fragment>'); }; m.customProgramCacheKey = () => 'nf'; return m; };
 const C = THREE.ShaderChunk;
 C.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogV;\n#endif';
 C.fog_vertex = '#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogV=transpose(mat3(viewMatrix))*mvPosition.xyz;\n#endif';

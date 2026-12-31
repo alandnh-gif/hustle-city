@@ -1,5 +1,6 @@
 /* Alle Oberflaechen werden beim Start gemalt, es gibt keine Bilddateien. */
 import * as THREE from 'three';
+import { nearFade } from './gfx.js';
 import { canvas, tex, normalFrom, rng } from './util.js';
 
 const r = rng(77);
@@ -91,7 +92,7 @@ export async function makeMaterials(tick) {
     decal: M({ map: decals(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
     asphalt: M({ ...gr.asphalt, roughness: .93 }), paving: M(gr.paving), grass: M(gr.grass), dirt: M(gr.dirt), concrete: M(gr.concrete),
     metal: M({ ...corrugated(), roughness: .55, metalness: .3 }),
-    prop: M({ roughness: .72 }), gloss: M({ roughness: .28, metalness: .5, envMapIntensity: 1 }),
+    prop: nearFade(M({ roughness: .72 })), gloss: M({ roughness: .28, metalness: .5, envMapIntensity: 1 }),
     mark: M({ roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf8f', emissiveIntensity: 0, roughness: .5 }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true }),
