@@ -96,9 +96,14 @@ export async function makeMaterials(tick) {
     mark: M({ roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf8f', emissiveIntensity: 0, roughness: .5 }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true }),
-    tower: M({ ...t0, emissive: '#fff', emissiveIntensity: 0, roughness: .16, metalness: .28, envMapIntensity: 1.6 }), grid: M({ ...t1, emissive: '#fff', emissiveIntensity: 0, roughness: .7 }), sand: M({ ...gr.sand, roughness: 1 }), nsign: new THREE.MeshBasicMaterial({ vertexColors: true, map: ns }),
+    tower: M({ ...t0, emissive: '#fff', emissiveIntensity: 0, roughness: .16, metalness: .28, envMapIntensity: 1.6 }), grid: M({ ...t1, emissive: '#fff', emissiveIntensity: 0, roughness: .7 }), sand: sandM(M({ ...gr.sand, roughness: 1 })), nsign: new THREE.MeshBasicMaterial({ vertexColors: true, map: ns }),
     pool: M({ roughness: .06, metalness: .1, envMapIntensity: 1.4, emissive: '#0a8fa8', emissiveIntensity: .55 }),
     glass: new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: .28, roughness: .08, metalness: .4, side: THREE.DoubleSide }),
     far: M({ emissive: '#fff', emissiveIntensity: 0, map: fac.panel.map, emissiveMap: fac.panel.emissiveMap }),
   };
 }
+
+/* Strandsand: trocken hell, am Wasser dunkel und glaenzend, dazu feine Riffel und Koerner */
+function sandM(m) { m.onBeforeCompile = function (q) { THREE.Material.prototype.onBeforeCompile.call(this, q); q.vertexShader = 'varying vec3 vSa;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSa=(modelMatrix*vec4(position,1.)).xyz;'); q.fragmentShader = `varying vec3 vSa;float sa(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float sn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sa(i),sa(i+vec2(1,0)),f.x),mix(sa(i+vec2(0,1)),sa(i+vec2(1,1)),f.x),f.y);}\n` + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+float sd=length(vSa-cameraPosition),sL=sn2(vSa.xz*.12)*.6+sn2(vSa.xz*.5)*.4,sWet=smoothstep(-.62,-1.18,vSa.y+(sn2(vSa.xz*.16)-.5)*.42);float gr=sa(floor(vSa.xz*170.)),rp=sin(vSa.z*13.+sn2(vSa.xz*.8)*7.+sn2(vSa.xz*.17)*9.)*.5+.5;
+diffuseColor.rgb*=mix(.86,1.08,sL)*mix(1.,.9+.2*gr,smoothstep(9.,2.,sd))*mix(1.,.92+.12*rp,(1.-sWet)*smoothstep(26.,7.,sd));diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.47,.42),sWet);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.28,sWet);'); }; m.customProgramCacheKey = () => 'sand'; return m; }
