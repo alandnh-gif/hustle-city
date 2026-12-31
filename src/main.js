@@ -44,8 +44,8 @@ G.save = {
 function initGl() {
   const r = G.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false; G.post = new Post(); G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(58, 1, .12, 1400); size(); addEventListener('resize', size);
 }
-function size() { const w = innerWidth, h = innerHeight, r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio || 1, [.8, 1.35, 2][G.quality]) * (G.scale || 1)); r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); const d = r.domElement; G.post.size(d.width, d.height); G.env?.puddles.size(d.width, d.height); if (G.fx) G.fx.m.uniforms.h.value = r.domElement.height / 2 / Math.tan(G.camera.fov * Math.PI / 360); }
-G.setQuality = q => { G.quality = q; G.scale = 1; size(); if (G.env) { G.env.fitShadow(); G.env.sun.castShadow = q > 0; swapPaint(); } };
+function size() { const w = innerWidth, h = innerHeight, r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio || 1, [.8, 1.35, 1.75, 2.5][G.quality]) * (G.scale || 1)); r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); const d = r.domElement; G.post.size(d.width, d.height); G.env?.puddles.size(d.width, d.height); if (G.fx) G.fx.m.uniforms.h.value = r.domElement.height / 2 / Math.tan(G.camera.fov * Math.PI / 360); }
+G.setQuality = q => { G.quality = q; G.scale = 1; size(); if (G.env) { G.env.fitShadow(); G.env.sun.castShadow = q > 0; G.env.envT = 0; swapPaint(); } };
 
 async function build() {
   let ly = performance.now(); const bar = f => { const n = performance.now(); if (!f && n - ly < 16) return; return new Promise(r => setTimeout(() => { ly = performance.now(); r(); }, 0)); }; await document.fonts.load('60px Anton').catch(() => { }); await document.fonts.load('60px "Sedgwick Ave Display"').catch(() => { }); await document.fonts.load('700 40px "Barlow Condensed"').catch(() => { });

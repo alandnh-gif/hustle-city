@@ -9,7 +9,7 @@ import { clamp, damp, dampAng, wrap, hyp, rnd, pick, rng } from './util.js';
 import { blockC, BH, P as PITCH, HALF, CELLS, isCell, landAt, BEACH, PLACES } from './world.js';
 
 let GEOS, COP, SWAT, BEACHG; const RING = BH - 2.1;
-export async function initGeos(tick = () => { }) { const r = rng(91); GEOS = []; const n = [12, 18, 26][G.quality]; for (let i = 0; i < n; i++) { GEOS.push(humanGeo(randomLook(r, { fem: i % 2 === 1 }))); await tick(); } BEACHG = []; for (let i = 0; i < [5, 7, 10][G.quality]; i++) { BEACHG.push(humanGeo(beachLook(r))); await tick(); } const cop = { police: true, skin: '#d9a07a', pants: '#1a2233', shoes: '#15171a', hair: '#2a1c14', cap: '#141c30', brim: '#0b0f18', badge: '#d8b45a', gloves: '#15171a' }; COP = [humanGeo({ ...cop, body: 'm6', beard: 'stoppel' }), humanGeo({ ...cop, body: 'm5', skin: '#7a4c30' }), humanGeo({ ...cop, body: 'f5', fem: true, skin: '#e6b795', hair: '#6b4423', hairStyle: 'zopf' }), humanGeo({ ...cop, body: 'm1', mix: ['m7', .4], skin: '#e2b28f' })]; SWAT = [humanGeo({ ...cop, body: 'm5', cap: null, skin: '#d9a07a', pants: '#1d2225', shoes: '#0f1112', helmet: '#1a1f22', mask: 'sturm' })]; await tick(); G.geos = GEOS; setDrivers(GEOS.slice(0, 8)); }
+export async function initGeos(tick = () => { }) { const r = rng(91); GEOS = []; const n = [12, 18, 26, 30][G.quality]; for (let i = 0; i < n; i++) { GEOS.push(humanGeo(randomLook(r, { fem: i % 2 === 1 }))); await tick(); } BEACHG = []; for (let i = 0; i < [5, 7, 10, 12][G.quality]; i++) { BEACHG.push(humanGeo(beachLook(r))); await tick(); } const cop = { police: true, skin: '#d9a07a', pants: '#1a2233', shoes: '#15171a', hair: '#2a1c14', cap: '#141c30', brim: '#0b0f18', badge: '#d8b45a', gloves: '#15171a' }; COP = [humanGeo({ ...cop, body: 'm6', beard: 'stoppel' }), humanGeo({ ...cop, body: 'm5', skin: '#7a4c30' }), humanGeo({ ...cop, body: 'f5', fem: true, skin: '#e6b795', hair: '#6b4423', hairStyle: 'zopf' }), humanGeo({ ...cop, body: 'm1', mix: ['m7', .4], skin: '#e2b28f' })]; SWAT = [humanGeo({ ...cop, body: 'm5', cap: null, skin: '#d9a07a', pants: '#1d2225', shoes: '#0f1112', helmet: '#1a1f22', mask: 'sturm' })]; await tick(); G.geos = GEOS; setDrivers(GEOS.slice(0, 8)); }
 
 export class Npc {
   constructor(x, z, o = {}) {
@@ -83,7 +83,7 @@ export class Npc {
   remove() { this.release(); if (this.h.spr) G.scene.remove(this.h.spr); this.h.dispose(); const L = this.kind === 'ped' ? G.peds : G.cops, i = L.indexOf(this); if (i >= 0) L.splice(i, 1); this.gone = true; }
 }
 export const inView = (x, z, m = 0) => { const c = G.camera, dx = x - c.position.x, dz = z - c.position.z, l = hyp(dx, dz); return l < 95 + m && (dx * G.cf.x + dz * G.cf.z) / l > .5; };
-export const crowd = () => { const h = G.hour, f = h < 5 ? .3 : h < 7 ? .55 : h < 21 ? 1 : h < 23.5 ? .75 : .5; return Math.round([14, 20, 28][G.quality] * f * (1 - (G.rain || 0) * .45)); };
+export const crowd = () => { const h = G.hour, f = h < 5 ? .3 : h < 7 ? .55 : h < 21 ? 1 : h < 23.5 ? .75 : .5; return Math.round([14, 20, 28, 36][G.quality] * f * (1 - (G.rain || 0) * .45)); };
 export function populate(dt) {
   const n = crowd(), P = G.player; let c = 0; for (const p of [...G.peds]) { if (p.fixed || p.keep) continue; c++; if (p.D > 100 && !p.h.spr?.visible || p.D > 150 || c > n + 3 && p.D > 45 && !inView(p.h.pos.x, p.h.pos.z)) p.remove(); }
   if (c >= n || G.noSpawn) return; const near = CELLS.filter(q => hyp(blockC(q[0]) - P.x, blockC(q[1]) - P.z) < 125), start = G.t < 1;
