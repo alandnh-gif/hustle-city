@@ -23,7 +23,7 @@ export async function buildWorld(tick) {
   await streets(W, tick);
   for (const [i, j] of CELLS) { const x = blockC(i), z = blockC(j); if (j < 0 && i < 5) CITY[CPLAN[j + 6][i]](W, x, z, i, j); else if (i > 6) HARBOR[HPLAN[j][i - 7]](W, x, z, i, j); else if (j === 5) BEACHROW[BPLAN[i]](W, x, z, i, j); else BLOCK[PLAN[j][i]](W, x, z, i, j); await tick(); }
   rail(W); await tick(); margins(W); await tick(); bridges(W); quay(W); await tick(); beach(W); await tick(); far(W); await tick(1);
-  await W.B.build(G.scene, M, W.meshes, tick); await flowInit(W, tick); return W;
+  await W.B.build(G.scene, M, W.meshes, tick); W.mod.build(G.scene); await flowInit(W, tick); return W;
 }
 
 async function streets(W, tick) {
@@ -45,7 +45,7 @@ async function streets(W, tick) {
     if (r() < .6) F('mark', r.r(-3.5, 3.5), r.r(-18, 18), r.r(1.4, 3), r.r(2, 6), .011, '#4c4d50'); const old = i > 6 || (j >= 0 && j < 5), nh = old ? r.i(0, 3) : r.i(0, 1); for (let k = 0; k < nh; k++) { const [x, z] = at(r.r(-4.6, 4.6), r.r(-22, 22)), q = r.r(1, 2.1); W.stain(12, x, z, q * 1.7, .0135); W.stain(15, x, z, q * 1.9, .014); W.puddles.push([x, z, q * 1.2, q, 1]); }
     if (++n % 24 === 0) await tick();
   }
-  W.signals = []; for (const [i, j] of NODES) if (signal(i, j)) for (const [sx, sz, h] of [[1, 1, 0], [-1, -1, PI], [1, -1, PI / 2], [-1, 1, -PI / 2]]) { const x = roadC(i) + sx * 7.8, z = roadC(j) + sz * 7.8; W.c(x, 1.8, z, .07, 3.6, '#33393b', null, 8); W.p(x, 3.4, z, .34, 1.05, .34, '#17191b'); W.solid(x - .1, 0, z - .1, x + .1, 3.8, z + .1, { cam: false }); W.signals.push([x, z, h, Math.abs(h) === PI / 2 ? 1 : 0]); }
+  W.signals = []; for (const [i, j] of NODES) if (signal(i, j)) for (const [sx, sz, h] of [[1, 1, 0], [-1, -1, PI], [1, -1, PI / 2], [-1, 1, -PI / 2]]) { const x = roadC(i) + sx * 7.8, z = roadC(j) + sz * 7.8; W.mod.add('ampel', x, .15, z, h); W.mod.add('ampel', x, .15, z, h + PI); W.solid(x - .1, 0, z - .1, x + .1, 3.8, z + .1, { cam: false }); W.signals.push([x, z, h, Math.abs(h) === PI / 2 ? 1 : 0]); }
 }
 const spot = (W, x, z, n = 1, s = 1.2) => { for (let i = 0; i < n; i++) W.spawns.push([x + W.r.r(-s, s), z + W.r.r(-s, s)]); };
 function furnish(W, x, z) { // Gehwegmoebel

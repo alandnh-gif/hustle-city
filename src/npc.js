@@ -1,11 +1,12 @@
 /* Passanten und Polizisten zu Fuss. */
 import { G } from './state.js';
+import { setDrivers } from './vehicles.js';
 import { Human, humanGeo, randomLook } from './human.js';
 import { clamp, damp, dampAng, wrap, hyp, rnd, pick, rng } from './util.js';
 import { blockC, BH, P as PITCH, HALF, CELLS, isCell, landAt, BEACH, PLACES } from './world.js';
 
 let GEOS, COP, SWAT; const RING = BH - 2.1;
-export async function initGeos(tick = () => { }) { const r = rng(91); GEOS = []; const n = [12, 18, 26][G.quality]; for (let i = 0; i < n; i++) { GEOS.push(humanGeo(randomLook(r, { fem: i % 2 === 1 }))); await tick(); } const cop = { police: true, skin: '#d9a07a', pants: '#1a2233', shoes: '#15171a', hair: '#2a1c14', cap: '#141c30', brim: '#0b0f18', badge: '#d8b45a', gloves: '#15171a' }; COP = [humanGeo({ ...cop, body: 'm6', beard: 'stoppel' }), humanGeo({ ...cop, body: 'm5', skin: '#7a4c30' }), humanGeo({ ...cop, body: 'f5', fem: true, skin: '#e6b795', hair: '#6b4423', hairStyle: 'zopf' }), humanGeo({ ...cop, body: 'm1', mix: ['m7', .4], skin: '#e2b28f' })]; SWAT = [humanGeo({ ...cop, body: 'm5', cap: null, skin: '#d9a07a', pants: '#1d2225', shoes: '#0f1112', helmet: '#1a1f22', mask: 'sturm' })]; await tick(); }
+export async function initGeos(tick = () => { }) { const r = rng(91); GEOS = []; const n = [12, 18, 26][G.quality]; for (let i = 0; i < n; i++) { GEOS.push(humanGeo(randomLook(r, { fem: i % 2 === 1 }))); await tick(); } const cop = { police: true, skin: '#d9a07a', pants: '#1a2233', shoes: '#15171a', hair: '#2a1c14', cap: '#141c30', brim: '#0b0f18', badge: '#d8b45a', gloves: '#15171a' }; COP = [humanGeo({ ...cop, body: 'm6', beard: 'stoppel' }), humanGeo({ ...cop, body: 'm5', skin: '#7a4c30' }), humanGeo({ ...cop, body: 'f5', fem: true, skin: '#e6b795', hair: '#6b4423', hairStyle: 'zopf' }), humanGeo({ ...cop, body: 'm1', mix: ['m7', .4], skin: '#e2b28f' })]; SWAT = [humanGeo({ ...cop, body: 'm5', cap: null, skin: '#d9a07a', pants: '#1d2225', shoes: '#0f1112', helmet: '#1a1f22', mask: 'sturm' })]; await tick(); setDrivers(GEOS.slice(0, 8)); }
 
 export class Npc {
   constructor(x, z, o = {}) {
