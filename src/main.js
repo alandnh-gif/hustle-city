@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { G } from './state.js';
 import { buildWorld } from './district.js';
-import { PLACES, LIM, roadC, RAIL_X } from './world.js';
+import { PLACES, roadC, RAIL_X, SEA, landAt, zoneAt, route } from './world.js';
+import { Post } from './gfx.js';
 import { Env } from './env.js';
 import { Fx } from './fx.js';
 import { Sound } from './audio.js';
@@ -10,7 +11,7 @@ import { Wanted } from './wanted.js';
 import { Player, carHits } from './player.js';
 import { Npc, initGeos, populate } from './npc.js';
 import { humanGeo } from './human.js';
-import { Car, carCollisions, flashPolice } from './vehicles.js';
+import { Car, carCollisions, flashPolice, swapPaint } from './vehicles.js';
 import { driveAI, dispatch, trafficTick, parkCars, clearUnits, Heli, spawnCar } from './traffic.js';
 import { Quest } from './quests.js';
 import { Ui } from './ui.js';
@@ -28,23 +29,23 @@ G.save = {
 };
 
 function initGl() {
-  const r = G.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .92; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(58, 1, .12, 1400); size(); addEventListener('resize', size);
+  const r = G.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false; G.post = new Post(); G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(58, 1, .12, 1400); size(); addEventListener('resize', size);
 }
-function size() { const w = innerWidth, h = innerHeight, r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio || 1, [.8, 1.35, 2][G.quality]) * (G.scale || 1)); r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); if (G.fx) G.fx.m.uniforms.h.value = r.domElement.height / 2 / Math.tan(G.camera.fov * Math.PI / 360); }
-G.setQuality = q => { G.quality = q; G.scale = 1; size(); if (G.env) { G.env.sun.castShadow = q > 0; } };
+function size() { const w = innerWidth, h = innerHeight, r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio || 1, [.8, 1.35, 2][G.quality]) * (G.scale || 1)); r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); const d = r.domElement; G.post.size(d.width, d.height); G.env?.puddles.size(d.width, d.height); if (G.fx) G.fx.m.uniforms.h.value = r.domElement.height / 2 / Math.tan(G.camera.fov * Math.PI / 360); }
+G.setQuality = q => { G.quality = q; G.scale = 1; size(); if (G.env) { G.env.fitShadow(); G.env.sun.castShadow = q > 0; swapPaint(); } };
 
 async function build() {
-  const bar = t => new Promise(r => setTimeout(r, 0)); await document.fonts.load('60px Anton').catch(() => { }); await document.fonts.load('60px "Sedgwick Ave Display"').catch(() => { }); await document.fonts.load('700 40px "Barlow Condensed"').catch(() => { });
-  initGl(); await buildWorld(bar); G.env = new Env(); G.fx = new Fx(); await bar(); initGeos(); G.wanted = new Wanted(); G.ui = new Ui(); G.quest = new Quest(); G.player = new Player(); const p = G.player, s = saved?.v === 1 ? saved : null, C = PLACES.car;
+  let ly = performance.now(); const bar = f => { const n = performance.now(); if (!f && n - ly < 16) return; return new Promise(r => setTimeout(() => { ly = performance.now(); r(); }, 0)); }; await document.fonts.load('60px Anton').catch(() => { }); await document.fonts.load('60px "Sedgwick Ave Display"').catch(() => { }); await document.fonts.load('700 40px "Barlow Condensed"').catch(() => { });
+  initGl(); await buildWorld(bar); G.env = new Env(); size(); G.fx = new Fx(); await bar(); initGeos(); G.wanted = new Wanted(); G.ui = new Ui(); G.quest = new Quest(); G.player = new Player(); const p = G.player, s = saved?.v === 1 ? saved : null, C = PLACES.car;
   p.own = new Car('rost', s?.car.c || '#7c8f86', C.x, C.z, C.h, { wear: 1, plate: s?.car.p || 'HC-RO 57' }); p.own.own = true; p.own.health = 38; p.own.vf = 0; p.tp(PLACES.start.x, PLACES.start.z, 2.85);
-  if (s) { Object.assign(p, { money: s.m, hp: Math.max(20, s.hp), stMax: s.sm, st: s.sm, food: s.f, energy: s.e, outfit: s.o, outfits: s.os, mask: s.k, masks: s.ks, bottles: s.b, bottleVal: s.bv, garage: s.g, earned: s.ea }); p.lastMask = s.k || s.ks[0] || null; G.quest.i = s.q; G.hour = s.h; setSens(s.s || 1); G.audio.on = s.snd !== false; if (s.gq !== undefined) G.setQuality(s.gq); const c = p.own; Object.assign(c, { x: s.car.x, z: s.car.z, h: s.car.h, health: s.car.hp, tune: s.car.t }); c.o.spoiler = s.car.sp; if (Math.abs(s.x) < LIM - 1 && Math.abs(s.z) < LIM - 1) { const q = G.world.push(s.x, s.z, .4, .5, 1.6) || [0, 0]; p.tp(s.x + q[0], s.z + q[1], .5); } }
-  rewear(true); p.dress(); await bar(); parkCars(); folk(); bottles(); beacon(); G.ui.buildMap(); G.rooms = [[PLACES.garage.cx, 2.9, PLACES.garage.cz], [(PLACES.shopBox[0] + PLACES.shopBox[2]) / 2, 2.9, (PLACES.shopBox[1] + PLACES.shopBox[3]) / 2]]; G.focus.set(p.x, 0, p.z); for (let i = 0; i < 26; i++) { populate(0); } G.t = .5; for (let i = 0; i < 12; i++) { trafficTick(1); } G.t = 1; G.env.update(0, true); await bar(); cam(1, true); G.renderer.compile(G.scene, G.camera); await bar(); G.renderer.render(G.scene, G.camera); ready = G.ready = true;
+  if (s) { Object.assign(p, { money: s.m, hp: Math.max(20, s.hp), stMax: s.sm, st: s.sm, food: s.f, energy: s.e, outfit: s.o, outfits: s.os, mask: s.k, masks: s.ks, bottles: s.b, bottleVal: s.bv, garage: s.g, earned: s.ea }); p.lastMask = s.k || s.ks[0] || null; G.quest.i = s.q; G.hour = s.h; setSens(s.s || 1); G.audio.on = s.snd !== false; if (s.gq !== undefined) G.setQuality(s.gq); const c = p.own; Object.assign(c, { x: s.car.x, z: s.car.z, h: s.car.h, health: s.car.hp, tune: s.car.t }); c.o.spoiler = s.car.sp; if (landAt(s.x, s.z)) { const q = G.world.push(s.x, s.z, .4, .5, 1.6) || [0, 0]; p.tp(s.x + q[0], s.z + q[1], .5); } }
+  rewear(true); p.dress(); await bar(); parkCars(); folk(); bottles(); beacon(); G.ui.buildMap(); G.rooms = [[PLACES.garage.cx, 2.9, PLACES.garage.cz], [(PLACES.shopBox[0] + PLACES.shopBox[2]) / 2, 2.9, (PLACES.shopBox[1] + PLACES.shopBox[3]) / 2]]; G.focus.set(p.x, 0, p.z); for (let i = 0; i < 26; i++) { populate(0); } G.t = .5; for (let i = 0; i < 12; i++) { trafficTick(1); } G.t = 1; G.env.update(0, true); await bar(); cam(1, true); await G.renderer.compileAsync(G.scene, G.camera).catch(() => { }); await bar(1); G.post.render(); ready = G.ready = true;
 }
 const rewear = G.rewear = f => { const c = G.player.own, w = clamp(Math.round((1.12 - c.health / 100) * 5) / 5, 0, 1); if (!f && w === c.o.wear) return; c.o.wear = w; c.look(); };
 G.carValue = c => Math.round({ limo: 95, kombi: 80, van: 110, sport: 240, rost: 45 }[c.type] * (c.o.taxi ? .8 : 1) / 5) * 5;
 
 function folk() { // feste Figuren
-  const K = PLACES.kalle, mk = (x, z, h, g, o = {}) => new Npc(x, z, { h, geo: humanGeo(g), fixed: true, ...o }); mk(K.x, K.z, K.h, { skin: '#d9a07a', hair: '#b9b4aa', beard: true, top: '#5a4a35', pants: '#3d3a36', shoes: '#4a3526', hood: true, cap: '#3f5a4a', beanie: true, fat: 1.12 }); mk(PLACES.mara.x, PLACES.mara.z, PLACES.mara.h, { skin: '#c1835c', hair: '#5a2418', hairStyle: 'zopf', top: '#2f5f73', pants: '#2f5f73', accent: '#d9a03c', shoes: '#3a2a20', sleeve: false, gloves: '#4a4a48', fat: .96 }); const s = PLACES.shopNpc; mk(s.x, s.z, s.h, { skin: '#c1835c', hair: '#171717', beard: true, top: '#d8cfc0', vest: '#a83a30', pants: '#23262c', shoes: '#222', fat: 1.08 });
+  const K = PLACES.joe, mk = (x, z, h, g, o = {}) => new Npc(x, z, { h, geo: humanGeo(g), fixed: true, ...o }); mk(K.x, K.z, K.h, { skin: '#d9a07a', hair: '#b9b4aa', beard: true, top: '#5a4a35', pants: '#3d3a36', shoes: '#4a3526', hood: true, cap: '#3f5a4a', beanie: true, fat: 1.12 }); mk(PLACES.mia.x, PLACES.mia.z, PLACES.mia.h, { skin: '#c1835c', hair: '#5a2418', hairStyle: 'zopf', top: '#2f5f73', pants: '#2f5f73', accent: '#d9a03c', shoes: '#3a2a20', sleeve: false, gloves: '#4a4a48', fat: .96 }); const s = PLACES.shopNpc; mk(s.x, s.z, s.h, { skin: '#c1835c', hair: '#171717', beard: true, top: '#d8cfc0', vest: '#a83a30', pants: '#23262c', shoes: '#222', fat: 1.08 });
 }
 /* Pfand */
 let btM; const BN = 60;
@@ -73,12 +74,12 @@ function sim(dt) {
   if (!(dt > 0)) return;
   G.t += dt; G.env.tick(dt); G.hour = (G.hour + dt / 42) % 24; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i][0] -= dt) <= 0) { const f = timers[i][1]; timers.splice(i, 1); f(); }
   const p = G.player, I = G.auto || read(); if (p.gone) { for (const k in I) I[k] = typeof I[k] === 'number' ? 0 : false; } p.update(dt, I); if (!p.car) p.offer = p.find();
-  for (const c of G.cars) { const far = hyp(c.x - p.x, c.z - p.z); if (c.ai) driveAI(c, dt); else if (c !== p.car) { c.throttle = 0; c.brake = 1; c.steerIn = 0; } if (c.ai || c === p.car || hyp(c.vx, c.vz) > .05) c.step(dt); else c.vf = 0; c.g.visible = far < 210; } for (const c of G.cars) { c.pvx = c.vx; c.pvz = c.vz; } carCollisions(); carHits();
+  for (const c of G.cars) { const far = hyp(c.x - p.x, c.z - p.z); if (c.ai) driveAI(c, dt); else if (c !== p.car) { c.throttle = 0; c.brake = 1; c.steerIn = 0; } if (c.ai || c === p.car || hyp(c.vx, c.vz) > .05) c.step(dt); else c.vf = 0; c.g.visible = far < 210; } for (const c of G.cars) { c.pvx = c.vx; c.pvz = c.vz; const v = hyp(c.vx, c.vz); if (v > 3 && c.g.visible && hyp(c.x - p.x, c.z - p.z) < 45) { const spl = (x, z, k) => { for (let i = 0; i < k; i++) G.fx.add(x + rnd(-.2, .2), .12, z + rnd(-.2, .2), { vx: c.vx * .25 + c.fz * rnd(-2.4, 2.4), vz: c.vz * .25 - c.fx * rnd(-2.4, 2.4), vy: 1.2 + v * .11, v: .5, life: .55, size: .3, grow: .7, a: .42, c: [.62, .67, .72], g: 9 }); }; for (const s of [-1, 1]) for (const k of [-1, 1]) { const x = c.x + c.fx * c.d.wb * k + c.fz * s * c.d.w * .8, z = c.z + c.fz * c.d.wb * k - c.fx * s * c.d.w * .8; if (G.env.puddles.hit(x, z)) { spl(x, z, 3); if (c === p.car && k > 0 && !(G.t - (c.splT || 0) < .5)) { c.splT = G.t; G.audio.play('splash', .5); } } else if (G.wet > .4 && k < 0 && Math.random() < dt * v * .5) G.fx.add(x, .15, z, { vx: c.vx * .5, vz: c.vz * .5, vy: .7, v: .3, life: .6, size: .3, grow: 1.3, a: .16 * G.wet, c: [.7, .74, .78] }); } } } carCollisions(); carHits();
   for (const n of [...G.peds]) n.update(dt); for (const n of [...G.cops]) n.update(dt); for (const h of [...G.helis]) h.update(dt); G.wanted.update(dt); dispatch(dt); trafficTick(dt); G.popT = (G.popT || 0) - dt; if (G.popT < 0) { G.popT = .3; populate(.3); }
   // Garagentor
   const d = G.world.door, gx = PLACES.garage, nr = p.garage && hyp(p.x - gx.x, p.z - gx.z + 3) < (p.car ? 13 : 8) && !(G.wanted.level && G.wanted.seen); d.open = damp(d.open, nr ? 1 : 0, 3.2, dt); d.g.position.y = .15 + d.open * 2.62; d.g.scale.y = 1 - d.open * .9; d.box.on = d.open < .55;
   // Hochbahn
-  const T = G.world.train; if (T.wait > 0) T.wait -= dt; else { T.z += T.dir * 17 * dt; if (Math.abs(T.z) > 420) { T.dir *= -1; T.wait = rnd(14, 26); } } T.m.position.z = T.z;
+  const T = G.world.train; if (T.wait > 0) T.wait -= dt; else { T.z += T.dir * 17 * dt; if (T.z > 215 && T.dir > 0 || T.z < -700 && T.dir < 0) { T.dir *= -1; T.wait = rnd(10, 16); } } T.m.position.z = T.z;
   G.fireT = (G.fireT || 0) - dt; const F = PLACES.fire; if (G.fireT < 0 && hyp(F.x - p.x, F.z - p.z) < 70) { G.fireT = .07; G.fx.add(F.x + rnd(-.14, .14), F.y, F.z + rnd(-.14, .14), { vy: 1.5, v: .15, life: .55, size: .42, grow: -.3, a: .75, c: [1.5, .42, .07] }); if (Math.random() < .25) G.fx.smoke(F.x, F.y + .8, F.z, .12); }
   if (Math.random() < dt * 1.2) { const b = pick(G.bottles); if (b.on && hyp(b.x - p.x, b.z - p.z) < 26) G.fx.glint(b.x, b.y + .3, b.z); }
   G.fx.update(dt); G.quest.update(); G.saveT = (G.saveT || 0) + dt; if (G.saveT > 10) { G.saveT = 0; G.save.write(); }
@@ -95,7 +96,7 @@ function view(dt) {
   for (const c of G.cars) if (c.g.visible) c.view(dt); flashPolice(G.t); G.env.update(dt); const p = G.player, c = p.car, H = G.env.head; if (c && c.on && G.night > .3) { H.intensity = 95; H.position.set(c.x + c.fx * c.d.l * .9, .75, c.z + c.fz * c.d.l * .9); H.target.position.set(c.x + c.fx * 14, .1, c.z + c.fz * 14); } else H.intensity = 0;
   const he = G.helis.find(h => h.lock), HL = G.env.heli; if (he) { HL.intensity = lerp(25, 95, G.night); HL.position.set(he.x, he.y - 1, he.z); HL.target.position.set(he.tx, 0, he.tz); } else HL.intensity = 0; let nb = null, nd = 50; for (const k of G.cars) if (k.siren || (k.o.police && k.ai?.mode === 'park')) { const l = hyp(k.x - p.x, k.z - p.z); if (l < nd) { nd = l; nb = k; } } const fl = G.env.flash; if (nb) { fl.position.set(nb.x, 2.4, nb.z); fl.intensity = Math.floor(G.t * 9) % 3 === 0 ? 60 * (.25 + G.night) : 0; } else fl.intensity = 0;
   const q = G.quest.target(); bea.visible = !!q && hyp(q.x - p.x, q.z - p.z) > 1.5; if (q) { bea.position.set(q.x, .16, q.z); bea.scale.set(1, 1 + Math.sin(G.t * 3) * .08, 1); bea.material.opacity = .75; }
-  let sir = 0, hel = 0; for (const k of G.cars) if (k.siren) sir = Math.max(sir, 1 - hyp(k.x - p.x, k.z - p.z) / 120); for (const h of G.helis) hel = Math.max(hel, 1 - hyp(h.x - p.x, h.z - p.z) / 150); const v = c ? Math.abs(c.vf || 0) : 0, gear = v % 9 / 9; G.audio.tick({ eng: c && c.on, rpm: c ? clamp(.12 + v / 45 + gear * .32 + c.throttle * .12, 0, 1) : 0, load: c ? c.throttle : 0, junk: c?.own, siren: sir, skid: c && c.slip > 2.5 ? clamp(c.slip / 9, 0, 1) : 0, train: clamp(1 - hyp(RAIL_X - p.x, G.world.train.z - p.z) / 85, 0, 1) * (G.world.train.wait > 0 ? 0 : 1), wind: clamp(v / 35, 0, 1), heli: clamp(hel, 0, 1) }); G.ui.update(dt); G.renderer.render(G.scene, G.camera);
+  let sir = 0, hel = 0; for (const k of G.cars) if (k.siren) sir = Math.max(sir, 1 - hyp(k.x - p.x, k.z - p.z) / 120); for (const h of G.helis) hel = Math.max(hel, 1 - hyp(h.x - p.x, h.z - p.z) / 150); const v = c ? Math.abs(c.vf || 0) : 0, gear = v % 9 / 9; G.audio.tick({ eng: c && c.on, rpm: c ? clamp(.12 + v / 45 + gear * .32 + c.throttle * .12, 0, 1) : 0, load: c ? c.throttle : 0, junk: c?.own, siren: sir, skid: c && c.slip > 2.5 ? clamp(c.slip / 9, 0, 1) : 0, train: clamp(1 - hyp(RAIL_X - p.x, G.world.train.z - p.z) / 85, 0, 1) * (G.world.train.wait > 0 ? 0 : 1), wind: clamp(v / 35, 0, 1), heli: clamp(hel, 0, 1) }); G.ui.update(dt); G.renderer.info.reset(); G.env.puddles.mirror(); G.post.render();
 }
 let lt = 0, slowF = 0, fT = 0;
 function loop(t) {

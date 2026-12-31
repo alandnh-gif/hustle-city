@@ -1,12 +1,12 @@
 /* Anzeigen, Minimap mit Suchkreis, Menues. */
 import { G } from './state.js';
 import { clamp, hyp, euro, canvas, TAU, wrap } from './util.js';
-import { N, HALF, RH, BH, LIM, blockC, roadC, RAIL_X, PLACES } from './world.js';
+import { N, HALF, RH, BH,  blockC, roadC, RAIL_X, PLACES } from './world.js';
 import { OUTFITS, MASKS } from './player.js';
 import { newPlate } from './vehicles.js';
 import { lock, setSens, sens } from './input.js';
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S = 4, W0 = LIM + 4;
+const LIM = 201, S = 4, W0 = LIM + 4;
 export class Ui {
   constructor() { this.tl = []; this.star = [...document.querySelectorAll('#stars svg')]; this.mm = $('map').getContext('2d'); this.last = {}; $('menu').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) this.act(b.dataset.a, b.dataset.v); }); $('menu').addEventListener('input', e => { if (e.target.id === 'sens') { setSens(+e.target.value); G.save.write(); } }); $('mapbox').addEventListener('click', () => this.toggleMap()); $('pauseB').addEventListener('click', () => this.esc()); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }

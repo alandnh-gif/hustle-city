@@ -30,6 +30,14 @@ export class Sound {
       case 'no': T(190, .14, .16, 'square', 150); break;
       case 'ui': T(720, .05, .07, 'triangle', 900); break;
       case 'taser': for (let i = 0; i < 9; i++) N(.03, 3800, .2 * v, 'bandpass', 3); T(118, .3, .12, 'square'); break;
+      case 'splash': N(.6, 900, .5 * v, 'bandpass', .6, 300); N(.3, 3000, .16 * v, 'highpass'); break;
+      case 'thunder': N(2.6, 120, .55 * v, 'lowpass', .7, 40); break;
+      case 'bark': T(rnd(300, 360), .09, .32 * v, 'sawtooth', 170); N(.07, 900, .2 * v, 'bandpass', 1.5); break;
+      case 'whine': T(620, .5, .06 * v, 'sine', 900); break;
+      case 'wash': N(.5, 2600, .16 * v, 'bandpass', .5, 1600); break;
+      case 'beep': T(880, .16, .16, 'square'); break;
+      case 'go': T(1320, .5, .18, 'square'); break;
+      case 'msg': T(980, .1, .1, 'triangle'); T(1470, .16, .1, 'triangle', 0, .11); break;
       case 'jump': N(.1, 400, .1, 'bandpass', .7, 800); break;
       case 'cloth': N(.25, 1500, .12, 'bandpass', .6, 700); break;
       case 'spray': N(.9, 5200, .16, 'highpass'); break;

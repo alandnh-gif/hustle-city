@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Geo, clamp, damp, lerp, noise3, wrap, hyp, canvas, tex, TAU, rnd } from './util.js';
 import { G } from './state.js';
+import { SEA } from './layout.js';
 
 const T = { // l=halbe Laenge, w=halbe Breite, Karosserie [z,b,unten,oben], Kabine
   rost: { l: 2.0, w: .82, wb: 1.24, wr: .3, n: 7, body: [[-2, .72, .4, .82], [-1.95, .79, .3, .92], [-1.4, .82, .24, .95], [-.2, .83, .22, .94], [.75, .83, .22, .91], [1.3, .82, .23, .87], [1.88, .79, .27, .8], [1.98, .72, .36, .7]], cab: { y: .92, h: 1.42, b0: .74, b1: .62, z0: -1.88, z1: .86, t0: -1.62, t1: .22 }, power: 7.5, max: 19, grip: 5, mass: .9 },
@@ -11,8 +12,12 @@ const T = { // l=halbe Laenge, w=halbe Breite, Karosserie [z,b,unten,oben], Kabi
   van: { l: 2.5, w: .97, wb: 1.55, wr: .35, n: 6, body: [[-2.5, .9, .4, 1.9], [-2.44, .95, .3, 2.02], [-1, .97, .25, 2.05], [.9, .96, .25, 2.02], [1.0, .96, .25, 1.25], [1.7, .94, .26, 1.15], [2.35, .89, .3, 1.0], [2.48, .78, .4, .85]], cab: { y: 1.12, h: 1.98, b0: .89, b1: .8, z0: .3, z1: 1.88, t0: .3, t1: 1.12 }, power: 8, max: 24, grip: 5.5, mass: 1.7 },
 };
 export const TYPES = T;
-const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .35, envMapIntensity: 1.25 });
-const junkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: .15, envMapIntensity: .8 });
+const bodyStd = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .35, envMapIntensity: 1.25 });
+/* Klarlack: matte Farbschicht, darueber eine glatte, spiegelnde Schicht */
+const bodyCoat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .5, metalness: .42, clearcoat: 1, clearcoatRoughness: .035, envMapIntensity: 1.35 });
+const bodyMat = () => G.quality ? bodyCoat : bodyStd;
+export const swapPaint = () => { for (const c of G.cars) if (!c.o.wear) c.body.material = bodyMat(); };
+const junkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: .08, envMapIntensity: .55 });
 const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 });
 export const headOff = new THREE.MeshStandardMaterial({ color: '#cfd6da', roughness: .15, metalness: .2 });
 export const headOn = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.9, 2.3) });
@@ -47,6 +52,14 @@ function bodyGeo(type, color, o = {}) {
   for (const s of [-.45, .3]) g.box(s, c.y + .02, c.z1 - .02, .42, .012, .02, '#0b0b0b', 0, [0, .15, 0]);
   if (type === 'van') { g.box(0, 1.1, -2.51, .02, 1.5, .02, dark); for (const s of [-1, 1]) g.box(s * .45, 1.55, -2.505, .6, .45, .03, '#10181e'); }
   if (type === 'sport') { g.box(0, 1.02, -2.02, 1.6, .035, .26, pc(0, 1, 0)); for (const s of [-.6, .6]) g.box(s, .95, -2.0, .04, .12, .16, dark); }
+  // Anbauteile: Radlaeufe, Wischer, Tankdeckel, Felgenkante, Auspuff, Dachreling, Blinker
+  for (const s of [-1, 1]) { for (const z of [-d.wb, d.wb]) for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI, R = d.wr + .095; if (wear > .6 && s < 0 && z > 0 && k > 4) continue; g.box(s * (d.w - .012), d.wr + .03 + Math.sin(a) * R, z + Math.cos(a) * R, .05, .05, .17, wear ? pc(s, .5, z) : dark, 0, [-a + Math.PI / 2, 0, 0]); }
+    g.box(s * d.w * .92, .5, d.l * .93, .05, .06, .16, '#e08a2a'); g.box(s * (d.w + .004), .93 * (type === 'sport' ? .84 : 1), -d.l * .62, .016, .15, .15, wear ? '#6b3a20' : pc(s, .9, -1)); }
+  if (type === 'kombi' || (type === 'van' && !o.police)) for (const s of [-1, 1]) { g.box(s * c.b1 * .86, c.h + .05, mid - .05, .035, .035, (c.t1 - c.t0) * .82, '#8c9196'); for (const z of [-.6, 0, .6]) g.box(s * c.b1 * .86, c.h + .015, mid + z, .035, .05, .06, '#33373b'); }
+  if (type === 'limo' && !wear) { g.box(0, (F[2] + F[3]) / 2 + .11, d.l - .012, d.w * .84, .018, .1, '#c9ced2'); g.box(0, .5, -d.l - .045, d.w * 1.5, .022, .02, '#c9ced2'); }
+  if (type === 'sport') { for (const s of [-1, 1]) { g.box(s * .45, .8, 1.25, .12, .02, .5, dark, 0, [.09, 0, 0]); g.box(s * (d.w - .02), .55, -.95, .05, .16, .3, dark); g.cyl(s * .5, .32, -d.l - .05, .05, .16, '#b9bfc5', 0, [Math.PI / 2, 0, 0], 12); } g.box(0, .2, d.l - .06, d.w * 1.5, .03, .3, dark); g.box(0, .24, -d.l + .02, d.w * 1.3, .1, .16, dark); }
+  if (o.kit) { for (const s of [-1, 1]) g.box(s * (d.w + .02), .2, 0, .09, .06, d.wb * 1.5, dark); g.box(0, .2, d.l + .02, d.w * 1.62, .045, .3, dark); g.box(0, c.y + .1, d.l * .55, .5, .1, .5, pc(0, 1, 1)); g.box(0, c.y + .16, d.l * .55 + .24, .42, .05, .04, '#08090a'); }
+  if (o.neon) for (const s of [-1, 1]) g.box(s * (d.w - .12), .15, 0, .04, .03, d.wb * 1.6, o.neon);
   if (o.taxi) { g.box(0, c.h + .07, mid, .5, .13, .2, '#ffe08a'); }
   if (o.police) { const bl = o.swat ? '#1b2126' : '#1557b8'; if (!o.swat) for (const s of [-1, 1]) { g.box(s * (d.w + .006), .72, 0, .012, .17, d.l * 1.62, bl); } g.box(0, c.h + .02, mid, 1.15, .05, .3, '#22262b'); }
   if (o.spoiler) { g.box(0, c.y + .28, -d.l + .1, d.w * 1.7, .035, .28, '#16181b'); for (const s of [-.5, .5]) g.box(s, c.y + .14, -d.l + .14, .04, .27, .16, '#16181b'); }
@@ -66,7 +79,7 @@ function lampGeo(type, front, broken) {
 }
 function wheelGeo(r, junk) {
   const g = new Geo(), R = [0, 0, Math.PI / 2]; g.cyl(0, 0, 0, r, .21, '#141416', 0, R, 24); g.cyl(0, 0, 0, r * .66, .225, junk ? '#5b4636' : '#23262a', 0, R, 20);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; for (const s of [-1, 1]) g.box(s * .108, Math.cos(a) * r * .33, Math.sin(a) * r * .33, .02, r * .6, .055, junk ? '#7b6a5a' : '#b9bfc5', 0, [a, 0, 0]); }
+  g.cyl(0, 0, 0, r * .72, .218, junk ? '#4b382b' : '#9aa1a8', 0, R, 24); g.cyl(0, 0, 0, r * .5, .16, '#6d7277', 0, R, 16); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; for (const s of [-1, 1]) g.box(s * .11, Math.cos(a) * r * .33, Math.sin(a) * r * .33, .02, r * .6, .055, junk ? '#7b6a5a' : '#b9bfc5', 0, [a, 0, 0]); }
   g.cyl(0, 0, 0, .05, .24, '#8d9398', 0, R, 10); return g.build();
 }
 let glowT; const glowM = {};
@@ -85,14 +98,15 @@ export const newPlate = () => 'HC-' + String.fromCharCode(65 + rnd(26), 65 + rnd
 let ID = 1;
 export class Car {
   constructor(type, color, x, z, h, o = {}) {
-    Object.assign(this, { id: ID++, type, color, x, z, h, o, plate: o.plate || newPlate(), vx: 0, vz: 0, yaw: 0, steer: 0, y: 0, throttle: 0, brake: 0, hand: 0, health: 100, tune: { motor: 0, tyres: 0 }, ai: null, driver: null, on: false, siren: false, pitch: 0, rollA: 0, spin: 0, stall: 0 });
+    Object.assign(this, { id: ID++, type, color, x, z, h, o, plate: o.plate || newPlate(), vx: 0, vz: 0, yaw: 0, steer: 0, y: 0, throttle: 0, brake: 0, hand: 0, health: 100, tune: { motor: 0, tyres: 0 }, ai: null, driver: null, on: false, siren: false, pitch: 0, rollA: 0, spin: 0, stall: 0, vy: 0 });
     this.d = T[type]; this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; this.tilt = new THREE.Group(); this.g.add(this.tilt); this.look(); G.scene.add(this.g); G.cars.push(this); this.place();
   }
   get sig() { return this.plate + this.color; }
   look() {
     const { type, color, o } = this, d = this.d, wear = o.wear || 0; this.tilt.clear();
-    const key = [type, color, wear, o.police, o.swat, o.taxi, o.spoiler].join();
-    const b = new THREE.Mesh(wear ? bodyGeo(type, color, o) : memo(key, () => bodyGeo(type, color, o)), wear ? junkMat : bodyMat); b.castShadow = b.receiveShadow = true; this.tilt.add(b); this.body = b;
+    const key = [type, color, wear, o.police, o.swat, o.taxi, o.spoiler, o.kit, o.neon].join();
+    const b = new THREE.Mesh(wear ? bodyGeo(type, color, o) : memo(key, () => bodyGeo(type, color, o)), wear ? junkMat : bodyMat()); b.castShadow = b.receiveShadow = true; this.tilt.add(b); this.body = b;
+    b.layers.enable(1); if (o.neon) { const u = new THREE.Mesh(memo('ug', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), memo('un' + o.neon, () => { glow('#fff', 1, 1); return new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(o.neon).multiplyScalar(1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -7 }); })); u.scale.set(d.w * 4, 1, d.l * 2.9); u.position.y = .06; this.tilt.add(u); }
     this.hl = new THREE.Mesh(memo('h' + type + (wear > .5), () => lampGeo(type, true, wear > .5)), headOff); this.tl = new THREE.Mesh(memo('t' + type, () => lampGeo(type, false)), tailOff); this.tilt.add(this.hl, this.tl);
     this.gl = [-1, 1].map(s => { const q = glow('#ffe2b0', 1.5, .75); q.position.set(s * d.w * .72, .68, d.l + .16); this.tilt.add(q); return q; }); if (wear > .5) this.gl[0].scale.set(.01, .01, 1);
     for (const s of [1, -1]) { const p = new THREE.Mesh(plateG, plateTex(this.plate)); p.position.set(0, .42, s * (d.l + .056)); if (s < 0) p.rotation.y = Math.PI; this.tilt.add(p); }
@@ -118,7 +132,7 @@ export class Car {
     const ax = (vf - (this.lvf || 0)) / dt; this.lvf = vf;
     this.vx = fx * vf + rx * vl; this.vz = fz * vf + rz * vl; this.x += this.vx * dt; this.z += this.vz * dt;
     this.hitWall(); this.vf = vf;
-    this.y = damp(this.y, W.floor(this.x, this.z), 14, dt);
+    const g = W.height(this.x, this.z, this.y); if (this.y > g + .09 + Math.max(0, -this.vy) * dt && this.y > -9) { this.vy -= 17 * dt; this.y += this.vy * dt; this.air = (this.air || 0) + dt; if (this.y <= g) { this.y = g; const v = -this.vy; this.vy = 0; if (v > 4) { this.pitch += .06; if (G.player.car === this) { G.shake = Math.max(G.shake, v * .06); G.audio.play('crash', .25); } } if (v > 9) this.crash(v * .8, this.x, this.z); if (this.air > .5) G.onJump?.(this, this.air); this.air = 0; } } else { const y = damp(this.y, g, 16, dt); this.vy = clamp((y - this.y) / dt, -3, 7); this.y = y; this.air = 0; const q = d.wb, y1 = W.height(this.x + this.fx * q, this.z + this.fz * q, this.y + .3), y0 = W.height(this.x - this.fx * q, this.z - this.fz * q, this.y + .3); this.slope = damp(this.slope || 0, clamp(Math.atan2(y1 - y0, q * 2), -.35, .35), 12, dt); if (Math.abs(this.slope) > .02) { const a = -9.8 * Math.sin(this.slope) * dt * .6; this.vx += fx * a; this.vz += fz * a; } } if (this.y < SEA - .1) { this.vx *= Math.exp(-2.2 * dt); this.vz *= Math.exp(-2.2 * dt); if (this.y < SEA - .55 && !this.sunk) { this.sunk = true; this.on = false; this.health = Math.min(this.health, 20); G.onSink?.(this); } }
     this.pitch = damp(this.pitch, clamp(-ax * .006, -.05, .06), 6, dt); this.rollA = damp(this.rollA, clamp(-this.yaw * vf * .006, -.07, .07), 6, dt); this.spin += vf * dt / d.wr;
   }
   circles() { const d = this.d, o = d.l - d.w; return [-o, 0, o].map(k => [this.x + this.fx * k, this.z + this.fz * k, k]); }
@@ -132,9 +146,9 @@ export class Car {
   }
   crash(v, x, z) { if (v < 3) return; G.onCrash?.(this, v, x, z); if (this.own) this.health = Math.max(0, this.health - (v - 3) * 1.1); }
   view(dt) {
-    this.place(); this.tilt.rotation.x = this.pitch; this.tilt.rotation.z = this.rollA + (this.on && this.own ? Math.sin(G.t * 46) * .0025 * (this.o.wear || .2) : 0);
+    this.place(); this.tilt.rotation.x = this.pitch - (this.slope || 0); this.tilt.rotation.z = this.rollA + (this.on && this.own ? Math.sin(G.t * 46) * .0025 * (this.o.wear || .2) : 0);
     this.wheels.forEach((w, i) => { w.children[0].rotation.x = this.spin; if (i < 2) w.rotation.y = -this.steer; });
-    const nt = G.night > .35 && this.on, cx = G.camera.position.x - this.x, cz = G.camera.position.z - this.z, near = cx * cx + cz * cz < 12000; for (const q of this.gl) q.visible = nt && near && cx * this.fx + cz * this.fz > 2; if (this.bl) { const f = this.siren || this.ai?.mode === 'park' ? Math.floor(G.t * 9) % 6 : 9; this.bl[0].visible = f === 0 || f === 2; this.bl[1].visible = f === 3 || f === 5; } this.hl.material = nt ? headOn : headOff; this.tl.material = this.on && this.brake > 0 && this.vf > .3 ? tailBrake : nt ? tailOn : tailOff;
+    const nt = (G.night > .35 || G.rain > .3) && this.on, cx = G.camera.position.x - this.x, cz = G.camera.position.z - this.z, near = cx * cx + cz * cz < 12000; for (const q of this.gl) q.visible = nt && near && cx * this.fx + cz * this.fz > 2; if (this.bl) { const f = this.siren || this.ai?.mode === 'park' ? Math.floor(G.t * 9) % 6 : 9; this.bl[0].visible = f === 0 || f === 2; this.bl[1].visible = f === 3 || f === 5; } this.hl.material = nt ? headOn : headOff; this.tl.material = this.on && this.brake > 0 && this.vf > .3 ? tailBrake : nt ? tailOn : tailOff;
   }
   remove() { G.scene.remove(this.g); const i = G.cars.indexOf(this); if (i >= 0) G.cars.splice(i, 1); this.dead = true; }
 }

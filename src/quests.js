@@ -8,7 +8,7 @@ export const QUESTS = [
   { t: 'Bring das Pfand zum Automaten', d: 'Am SPÄTI 24, folge der Markierung', at: at('pfand'), ev: 'pfand', say: 'Kalle: Sauber. Der Automat steht am Späti, gleich gegenüber.', pay: 10 },
   { t: 'Kauf dir im Späti etwas zu essen', d: 'Hunger kostet Ausdauer', at: at('shop'), ev: 'eat', say: 'Kalle: Mit leerem Magen rennt keiner weit.' },
   { t: 'Steig in deine Rostlaube', d: 'Sie steht am Lager. Gib Gas, bis der Motor anspringt', at: () => G.player.own, ev: 'start', say: 'Kalle: Dein Schrotthaufen steht am Lager. Manchmal springt er sogar an.' },
-  { t: 'Fahr zu Mara auf den Schrottplatz', d: 'Lass dein Auto reparieren', at: at('mara'), ev: 'repair', say: 'Kalle: Mara schraubt besser als jeder andere hier. Sag ihr Grüße.', pay: 25 },
+  { t: 'Fahr zu Mara auf den Schrottplatz', d: 'Lass dein Auto reparieren', at: at('mia'), ev: 'repair', say: 'Kalle: Mara schraubt besser als jeder andere hier. Sag ihr Grüße.', pay: 25 },
   { t: 'Kauf eine Maske im Späti', d: 'Wer nicht erkannt wird, wird nicht gesucht', at: at('shop'), ev: 'mask', say: 'Mara: Läuft wieder! Und falls es mal brenzlig wird: Der Späti verkauft Masken.' },
   { t: 'Verdiene 100 € und kauf die Garage', d: 'Pfand, Beute oder Autos für Mara – deine Wahl', p: () => `${euro(Math.min(100, G.player.money))} / 100 €`, at: at('garage'), ev: 'garage', say: 'Kalle: Im Garagenhof ist eine frei. Hundert Euro, dann hast du ein Dach.' },
   { t: 'Tune dein Auto an der Werkbank', d: 'Park die Rostlaube in deiner Garage', at: at('garage'), ev: 'tune', say: 'Kalle: Dein eigenes Reich! Jetzt mach was aus der Karre.' },
