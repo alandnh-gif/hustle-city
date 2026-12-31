@@ -62,6 +62,7 @@ export function westFloor(x, z, y) { const l = layer(x, z, y); if (l) return l.y
 export const inWest = x => x < -203;
 /* Leitplanken und Tunnelwaende: Kreis r zurueckschieben */
 export function railPush(x, z, r, y) { if (x > -203 || x < -560) return null; const l = layer(x, z, y); let q = l?.q; if (!q) { q = nearSample(x, z, 11, q => q.e.kind === 'mw' && !q.br && !q.tu && abs(q.y - y) < 2.5); if (!q) return null; const e = q.e, p = project(q, x, z); if (min(q.s, e.len - q.s) < 26 || abs(p.lat) > e.hw + 1.2) return null; const lim = e.hw - .1 - r, o = abs(p.lat); if (o <= lim || o > e.hw + .3) return mid(q, p, r); return [-q.tz * Math.sign(p.lat) * (lim - o), q.tx * Math.sign(p.lat) * (lim - o)]; }
+  if (min(q.s, q.e.len - q.s) < 30) { const nd = q.s < 30 ? q.e.a : q.e.b; if (nd[0] === 'J' && nearSample(x, z, 9, o => o.e.kind === 'ramp')) return null; }
   const e = q.e, p = l.p, lim = e.hw - .12 - r, o = abs(p.lat); if (o > lim) return [-q.tz * Math.sign(p.lat) * (lim - o), q.tx * Math.sign(p.lat) * (lim - o)]; return mid(q, p, r); }
 const mid = (q, p, r) => { if (q.e.kind !== 'mw' || min(q.s, q.e.len - q.s) < 30 || r > 3) return null; const o = abs(p.lat), lim = .3 + r; if (o >= lim) return null; const g = Math.sign(p.lat) || 1; return [-q.tz * g * (lim - o), q.tx * g * (lim - o)]; };
 export const westRoad = (x, z) => { const q = nearSample(x, z, 12); return !!q && abs(project(q, x, z).lat) < q.e.hw; };

@@ -50,7 +50,7 @@ export class World {
       if (t0 <= t1 && t0 < best) best = t0; } }
     return best;
   }
-  sees(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / l, dy / l, dz / l, l, true) >= l - .05; }
+  sees(ax, ay, az, bx, by, bz) { if (ax < -203) { const f = floorAt(ax, az); if (ay < f + .3) ay += f; } if (bx < -203) { const f = floorAt(bx, bz); if (by < f + .3) by += f; } const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / l, dy / l, dz / l, l, true) >= l - .05; }
 
   /* ---------- Bausteine ---------- */
   box(m, x, y, z, sx, sy, sz, c = '#fff', o = {}) { // y = Unterkante

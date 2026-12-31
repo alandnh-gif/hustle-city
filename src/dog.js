@@ -1,4 +1,4 @@
-/* Bruno, der Strassenhund: folgt dir, sucht Pfand und warnt vor der Polizei. */
+/* Bruno, der Strassenhund: folgt dir, sucht Pfand und warnt vor der Police. */
 import * as THREE from 'three';
 import { G } from './state.js';
 import { Geo, damp, dampAng, hyp, rnd, clamp, noise3, wrap } from './util.js';
@@ -25,7 +25,7 @@ export class Dog {
     let tx = P.x + Math.cos(P.h.h) * 1.1, tz = P.z - Math.sin(P.h.h) * 1.1, stop = 1.5, max = 8.4; this.sniff -= dt;
     if (this.goal) { const b = this.goal; if (!b.on || D > 17) this.goal = null; else { tx = b.x; tz = b.z; stop = .5; max = 5; if (hyp(tx - this.x, tz - this.z) < .7) { this.sitT = 1; if (!(G.t - this.hint < 5)) { this.hint = G.t; this.woof(); G.fx.glint(b.x, b.y + .4, b.z); } } } }
     else if (this.sniff < 0) { this.sniff = rnd(6, 13); if (!P.sprinting && !G.wanted.level) this.goal = G.bottles.filter(b => b.on && hyp(b.x - P.x, b.z - P.z) < 13 && Math.abs(b.y - this.y) < .6 && W.sees(this.x, .5, this.z, b.x, .5, b.z))[0] || null; }
-    if (!this.warn && G.wanted.level) { for (const c of G.cops) if (c.D < 22 && c.D > 7 && !G.wanted.seen) { this.warn = 8; this.woof(2); G.ui.pop('Bruno wittert Polizei'); break; } } if (this.warn) this.warn = Math.max(0, this.warn - dt);
+    if (!this.warn && G.wanted.level) { for (const c of G.cops) if (c.D < 22 && c.D > 7 && !G.wanted.seen) { this.warn = 8; this.woof(2); G.ui.pop('Bruno wittert Police'); break; } } if (this.warn) this.warn = Math.max(0, this.warn - dt);
     const ex = tx - this.x, ez = tz - this.z, l = hyp(ex, ez), want = l > stop ? clamp((l - stop) * 2.4, .6, max) : 0; this.v = damp(this.v, want, 6, dt); if (l > .15 && this.v > .2) this.h = dampAng(this.h, Math.atan2(ex, ez), 7, dt); else if (!this.goal) this.h = dampAng(this.h, Math.atan2(dx, dz), 3, dt);
     if (this.v > .1) { this.x += Math.sin(this.h) * this.v * dt; this.z += Math.cos(this.h) * this.v * dt; const q = W.push(this.x, this.z, .24, this.y + .35, this.y + .8); if (q) { this.x += q[0]; this.z += q[1]; this.stk = (this.stk || 0) + dt; if (this.stk > 1.5 && D > 6) { this.stk = 0; this.goal = null; this.x = P.x - Math.sin(P.h.h) * 1.4; this.z = P.z - Math.cos(P.h.h) * 1.4; const k = W.push(this.x, this.z, .3, P.y + .3, P.y + .8); if (k) { this.x += k[0]; this.z += k[1]; } } } else this.stk = 0; }
     this.y = damp(this.y, Math.max(P.swim ? -1.55 : -9, W.ground(this.x, this.z, this.y + .3, .1)), 14, dt); this.still = this.v < .2 ? (this.still || 0) + dt : 0; this.sit = damp(this.sit, this.still > 3 || this.sitT > 0 ? 1 : 0, 5, dt); if (this.sitT > 0) this.sitT -= dt; this.anim(dt, this.v);

@@ -1,8 +1,8 @@
-/* Autos: Formen, Lack/Rost/Beulen und eine gemeinsame Fahrphysik fuer Spieler, Verkehr und Polizei. */
+/* Autos: Formen, Lack/Rost/Beulen und eine gemeinsame Fahrphysik fuer Spieler, Verkehr und Police. */
 import * as THREE from 'three';
 import { Geo, clamp, damp, lerp, noise3, wrap, hyp, canvas, tex, TAU, rnd } from './util.js';
 import { G } from './state.js';
-import { SEA } from './layout.js';
+import { SEA, floorAt, onRoad } from './layout.js';
 import { carPart, wheelGeo, glassMat } from './models.js';
 import { Human, humanMat } from './human.js';
 
@@ -69,7 +69,7 @@ export const newPlate = () => 'HC-' + String.fromCharCode(65 + rnd(26), 65 + rnd
 let ID = 1;
 export class Car {
   constructor(type, color, x, z, h, o = {}) {
-    Object.assign(this, { id: ID++, type, color, x, z, h, o, plate: o.plate || newPlate(), vx: 0, vz: 0, yaw: 0, steer: 0, y: 0, throttle: 0, brake: 0, hand: 0, health: 100, tune: { motor: 0, tyres: 0 }, ai: null, driver: null, on: false, siren: false, pitch: 0, rollA: 0, spin: 0, stall: 0, vy: 0 });
+    Object.assign(this, { id: ID++, type, color, x, z, h, o, plate: o.plate || newPlate(), vx: 0, vz: 0, yaw: 0, steer: 0, y: o.y ?? Math.max(-1.5, floorAt(x, z)), throttle: 0, brake: 0, hand: 0, health: 100, tune: { motor: 0, tyres: 0 }, ai: null, driver: null, on: false, siren: false, pitch: 0, rollA: 0, spin: 0, stall: 0, vy: 0 });
     this.d = T[type]; this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; this.tilt = new THREE.Group(); this.g.add(this.tilt); this.look(); G.scene.add(this.g); G.cars.push(this); this.place();
   }
   get sig() { return this.plate + this.color; }
@@ -107,14 +107,17 @@ export class Car {
     else if (this.brake > 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 14 * dt);
     vf -= vf * (.12 + (this.throttle ? 0 : .35)) * dt + Math.sign(vf) * Math.min(Math.abs(vf), .5 * dt);
     if (this.hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 6.5 * dt);
-    const grip = d.grip * (1 + this.tune.tyres * .2), g2 = grip * (this.hand ? .22 : 1); vl *= Math.exp(-g2 * dt); this.slip = Math.abs(vl);
-    const ms = .58 / (1 + Math.abs(vf) * .045), st = clamp(this.steerIn || 0, -1, 1) * ms; this.steer = damp(this.steer, st, 9, dt);
-    let ty = -vf * Math.tan(this.steer) / (d.wb * 2) * (this.hand ? 1.5 : 1); const lim = grip * 2.4 / Math.max(3, Math.abs(vf)); ty = clamp(ty, -lim, lim); this.yaw = damp(this.yaw, ty, 10, dt); this.h = wrap(this.h + this.yaw * dt);
-    const ax = (vf - (this.lvf || 0)) / dt; this.lvf = vf;
-    this.vx = fx * vf + rx * vl; this.vz = fz * vf + rz * vl; this.x += this.vx * dt; this.z += this.vz * dt;
+    const mine = this === G.player?.car && !this.cine && Math.abs(vf) > 3.2, grip = d.grip * (1 + this.tune.tyres * .2); let ax = (vf - (this.lvf || 0)) / dt; if (Math.abs(ax) > 30) ax = 0;
+    const ms = .58 / (1 + Math.abs(vf) * (mine ? .026 : .045)), st = clamp(this.steerIn || 0, -1, 1) * ms;
+    if (mine) { // Reifenmodell: Schraeglauf vorn und hinten, Radlast, Handbremse
+      const a = d.wb, sg = Math.sign(vf), V = Math.abs(vf), off = this.x < -203 && !onRoad(this.x, this.z) ? .7 : 1, mu = (.74 + grip * .058) * (1 - .2 * (G.wet || 0)) * off, tr = clamp(ax * .012, -.16, .16), Wf = .5 - tr, Wr = .5 + tr, k0 = Math.atan2(-vl * sg + this.yaw * a * sg, V); let tgt = st * sg; tgt = clamp(tgt, Math.min(0, -.19 - k0 * .9), Math.max(0, .19 - k0 * .9)); this.steer = damp(this.steer, tgt * sg, 8.5, dt);
+      const n = 3, t = dt / n, use = clamp((this.throttle * pw) / (mu * 9.8 * Wr), 0, 1); let v = -vl, r = this.yaw; const T = A => Math.sin(1.55 * Math.atan(8.5 * A)); for (let q = 0; q < n; q++) { const af = Math.atan2(v + r * a, V) + this.steer * sg, ar = Math.atan2(v - r * a, V), Ff = -mu * 9.8 * Wf * T(af), Fr = -mu * 9.8 * Wr * T(ar) * (this.hand ? .36 : Math.sqrt(1 - use * use * .45)); v += (Ff + Fr - vf * r) * t; r += (Ff - Fr) * a / (a * a * 1.12) * t; r -= r * .5 * t; vf += r * v * t; } r = clamp(r, -2.6, 2.6); this.yaw = r; vl = -v; this.h = wrap(this.h + r * dt); this.slip = Math.abs(Math.atan2(v - r * a, V)) * V * .75; if (off < 1) vf -= vf * .35 * dt;
+      const nx = this.fx, nz = this.fz; this.vx = nx * vf - nz * vl; this.vz = nz * vf + nx * vl;
+    } else { const g2 = grip * (this.hand ? .22 : 1); vl *= Math.exp(-g2 * dt); this.slip = Math.abs(vl); this.steer = damp(this.steer, st, 9, dt); let ty = -vf * Math.tan(this.steer) / (d.wb * 2) * (this.hand ? 1.5 : 1); const lim = grip * 2.4 / Math.max(3, Math.abs(vf)); ty = clamp(ty, -lim, lim); this.yaw = damp(this.yaw, ty, 10, dt); this.h = wrap(this.h + this.yaw * dt); this.vx = fx * vf + rx * vl; this.vz = fz * vf + rz * vl; }
+    this.lvf = vf; this.x += this.vx * dt; this.z += this.vz * dt;
     this.hitWall(); this.vf = vf;
     const g = W.height(this.x, this.z, this.y); if (this.y > g + .09 + Math.max(0, -this.vy) * dt && this.y > -9) { this.vy -= 17 * dt; this.y += this.vy * dt; this.air = (this.air || 0) + dt; if (this.y <= g) { this.y = g; const v = -this.vy; this.vy = 0; if (v > 4) { this.pitch += .06; if (G.player.car === this) { G.shake = Math.max(G.shake, v * .06); G.audio.play('crash', .25); } } if (v > 9) this.crash(v * .8, this.x, this.z); if (this.air > .5) G.onJump?.(this, this.air); this.air = 0; } } else { const y = damp(this.y, g, 16, dt); this.vy = clamp((y - this.y) / dt, -3, 7); this.y = y; this.air = 0; const q = d.wb, y1 = W.height(this.x + this.fx * q, this.z + this.fz * q, this.y + .3), y0 = W.height(this.x - this.fx * q, this.z - this.fz * q, this.y + .3); this.slope = damp(this.slope || 0, clamp(Math.atan2(y1 - y0, q * 2), -.35, .35), 12, dt); if (Math.abs(this.slope) > .02) { const a = -9.8 * Math.sin(this.slope) * dt * .6; this.vx += fx * a; this.vz += fz * a; } } if (this.y < SEA - .1) { this.vx *= Math.exp(-2.2 * dt); this.vz *= Math.exp(-2.2 * dt); if (this.y < SEA - .55 && !this.sunk) { this.sunk = true; this.on = false; this.health = Math.min(this.health, 20); G.onSink?.(this); } }
-    this.pitch = damp(this.pitch, clamp(-ax * .006, -.05, .06), 6, dt); this.rollA = damp(this.rollA, clamp(-this.yaw * vf * .006, -.07, .07), 6, dt); this.spin += vf * dt / d.wr;
+    { const sf = this.type === 'sport' ? .6 : this.type === 'suv' || this.type === 'van' ? 1.35 : 1, tp = clamp(-ax * .0065 * sf, -.055, .065), trl = clamp(-this.yaw * vf * .0075 * sf, -.1, .1), t = Math.min(dt, .03); this.pv = (this.pv || 0) + ((tp - this.pitch) * 90 - (this.pv || 0) * 10) * t; this.pitch += this.pv * t; this.rv = (this.rv || 0) + ((trl - this.rollA) * 80 - (this.rv || 0) * 9) * t; this.rollA += this.rv * t; if (Math.abs(vf) > 6 && this.x < -203) { const e = this.offT = damp(this.offT || 0, onRoad(this.x, this.z) ? 0 : 1, 6, dt); if (e > .1) { this.pv += (Math.random() - .5) * e * vf * .05; this.rv += (Math.random() - .5) * e * vf * .06; } } } this.spin += vf * dt / d.wr;
   }
   circles() { const d = this.d, o = d.l - d.w; return [-o, 0, o].map(k => [this.x + this.fx * k, this.z + this.fz * k, k]); }
   hitWall() {
@@ -137,7 +140,7 @@ export class Car {
 export function carCollisions() {
   const c = G.cars;
   for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) {
-    const a = c[i], b = c[j], dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 30) continue;
+    const a = c[i], b = c[j], dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 34 || Math.abs(a.y - b.y) > 2.2) continue;
     let hit = null; const A = a.circles(), B = b.circles(), R = a.d.w + b.d.w;
     for (const p of A) for (const q of B) { const x = q[0] - p[0], z = q[1] - p[1], l = hyp(x, z); if (l < R && (!hit || R - l > hit[0])) hit = [R - l, x / (l || 1), z / (l || 1), p, q]; }
     if (!hit) continue;
@@ -146,6 +149,6 @@ export function carCollisions() {
     const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
     if (vn < 0) { const im = -vn * 1.2 / (1 / ma + 1 / mb); a.vx -= im / ma * nx; a.vz -= im / ma * nz; b.vx += im / mb * nx; b.vz += im / mb * nz;
       a.yaw += p[2] * (a.fz * -nx - a.fx * -nz) * im * .1; b.yaw += q[2] * (b.fz * nx - b.fx * nz) * im * .1; if (a.ai) a.shock = 1; if (b.ai) b.shock = 1;
-      a.crash(-vn, p[0], p[1]); if (b.own) b.health = Math.max(0, b.health - Math.max(0, -vn - 3) * .8); G.onBump?.(a, b, -vn); }
+      a.crash(-vn, p[0], p[1]); b.dent(-vn, q[0], q[1]); if (b.own) b.health = Math.max(0, b.health - Math.max(0, -vn - 3) * .8); G.onBump?.(a, b, -vn); }
   }
 }
