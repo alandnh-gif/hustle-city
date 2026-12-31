@@ -90,8 +90,8 @@ const OWN = { wohnung: ['Wohnung', 4000], villa: ['Villa', 0] };
 
 /* ---------- Theken, Ueberfaelle, Tueren ---------- */
 const clerks = []; let geo = 0;
-const MENU = { markt: ['shop', 'Einkaufen'], back: ['imbiss', 'Etwas essen'], essen: ['imbiss', 'Etwas essen'], friseur: ['barber', 'Zum Friseur'], mode: ['nova', 'Kleidung ansehen'], wasch: ['wasch', 'Kleidung waschen'], technik: ['technik', 'Technik ansehen'], waffen: ['waffen', 'Waffen ansehen'], schmuck: ['schmuck', 'Schmuck ansehen'], apotheke: ['apotheke', 'Apotheke'] };
-const CASH = { markt: [70, 160], back: [40, 90], essen: [60, 130], friseur: [40, 100], mode: [160, 340], wasch: [30, 70], technik: [180, 380], schmuck: [900, 1700], apotheke: [90, 180] };
+const MENU = { markt: ['shop', 'Einkaufen'], back: ['imbiss', 'Etwas essen'], essen: ['imbiss', 'Etwas essen'], friseur: ['barber', 'Zum Friseur'], mode: ['nova', 'Kleidung ansehen'], wasch: ['wasch', 'Kleidung waschen'], technik: ['technik', 'Technik ansehen'], waffen: ['waffen', 'Waffen ansehen'], werk: ['werk', 'Mit der Werkstatt reden'], schmuck: ['schmuck', 'Schmuck ansehen'], apotheke: ['apotheke', 'Apotheke'] };
+const CASH = { markt: [70, 160], back: [40, 90], essen: [60, 130], friseur: [40, 100], mode: [160, 340], wasch: [30, 70], technik: [180, 380], werk: [90, 210], schmuck: [900, 1700], apotheke: [90, 180] };
 export function actions(add) { // vom Spieler: was geht hier?
   const p = G.player, y = p.y, hi = y > 200, R = G.room; for (const d of drops) if (Math.abs(d.y - y) < 1.5) add(d.x, d.z, 1.6, `${WPN[d.k].n} aufheben`, () => p.work(.3, () => take(d)), .8);
   if (hi && R) { add(R.x, R.z - .5, 1.7, 'Rausgehen', () => go(R, false), .2); own(add, R, p); }

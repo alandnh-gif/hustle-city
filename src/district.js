@@ -1,7 +1,7 @@
 /* Fuellt das Rostviertel Block fuer Block. */
 import * as THREE from 'three';
 import { rooms } from './rooms.js';
-import { initInn } from './shops.js';
+import { initInn, frame } from './shops.js';
 import { buildWest, initSigns } from './west.js';
 import { World, P, RH, HALF, BH, SEA, LAND, BEACH, BOUNDS, BRIDGES, EDGES, NODES, CELLS, RAIL_X, RAIL0, RAIL1, roadC, blockC, isCell, isBridge, degree, signal, floorAt, onRoad, beachY, PLACES } from './world.js';
 import { ECK, eckeRund } from './layout.js';
@@ -71,7 +71,7 @@ function court(W, x, z, kind) { const r = W.r; W.flat(kind || r.pick(['grass', '
 
 const BLOCK = {
   wohn(W, x, z) { const r = W.r, st = r() < .35 ? 'panel' : undefined, g = r.i(1, 2); row(W, x, z, 's', { gap: g, style: st }); row(W, x, z, 'n', { gap: r() < .5 ? 1 : -1, style: st }); row(W, x, z, 'e', { gap: r() < .5 ? 1 : -1 }); row(W, x, z, 'w', { gap: r() < .6 ? 0 : -1 }); court(W, x, z); furnish(W, x, z); },
-  laden(W, x, z) { const S = [['DÖNER PALAST', 'WASCHSALON', 'WAFFEN BRANDT', 'HANDY-KLINIK', 'BARBER BROS'], ['BÄCKEREI KRUME', 'KLINIKUM', 'GYM EISENHERZ', 'KIOSK OSTKIND', 'BARBER BROS']]; row(W, x, z, 's', { shops: S[0], fl: [2, 4] }); row(W, x, z, 'n', { shops: S[1], fl: [2, 4] }); row(W, x, z, 'e', { shops: S[1].slice(2), gap: 1 }); row(W, x, z, 'w', { gap: 0, shops: [, 'WASCHSALON', 'WAFFEN BRANDT'] }); court(W, x, z, 'concrete'); furnish(W, x, z); W.cams.push([x, 4, z + 26]); },
+  laden(W, x, z) { const S = [['DÖNER PALAST', 'AUTOWERK', 'WAFFEN BRANDT', 'HANDY-KLINIK', 'BARBER BROS'], ['BÄCKEREI KRUME', 'KLINIKUM', 'GYM EISENHERZ', 'KIOSK OSTKIND', 'BARBER BROS']]; row(W, x, z, 's', { shops: S[0], fl: [2, 4] }); row(W, x, z, 'n', { shops: S[1], fl: [2, 4] }); row(W, x, z, 'e', { shops: S[1].slice(2), gap: 1 }); row(W, x, z, 'w', { gap: 0, shops: [, 'WASCHSALON', 'WAFFEN BRANDT'] }); court(W, x, z, 'concrete'); furnish(W, x, z); W.cams.push([x, 4, z + 26]); },
   spaeti(W, x, z) {
     // Suedwest-Ecke: begehbarer Spaeti. Raum 11 x 9.5, Eingang nach Sueden
     const cx = x - 20, cz = z + 20.7, w = 11, d = 9.6, y = .15, h = 3.3, X0 = cx - w / 2, X1 = cx + w / 2, Z0 = cz - d / 2, Z1 = cz + d / 2, wl = '#d9cdb6';
@@ -80,11 +80,12 @@ const BLOCK = {
     for (const s of [-1, 1]) { W.box('glass', cx + s * 2.5, .85, Z1, 2.8, 1.9, .04, '#a9c6cc', { faces: 'ns' }); W.solid(cx + s * 2.5 - 1.4, .85, Z1 - .05, cx + s * 2.5 + 1.4, 2.75, Z1 + .05, { cam: false }); }
     W.flat('concrete', cx, cz, w, d, .165, '#d8d4cc', 1.2); W.box('concrete', cx, y + h, cz, w + .24, .2, d + .24, '#cbbfaa', { faces: 'nsewtb', solid: true });
     // Einrichtung
-    const goods = ['#c65b42', '#d9b45b', '#4f8f86', '#d8d2c4', '#7a5a7e', '#3f77a6', '#8fb05a'], shelf = (sx, sz, len, ax) => { W.p(sx, 1.05, sz, ax ? .5 : len, 1.8, ax ? len : .5, '#6b5b49'); for (let l = 0; l < 4; l++) for (let i = 0; i < len / .19 - 1; i++) { const t = -len / 2 + .15 + i * .19, q = W.r(); W.p(sx + (ax ? (l % 2 ? .24 : .24) : t), .42 + l * .46, sz + (ax ? t : .24), ax ? .14 : .13, .2 + q * .16, ax ? .13 : .14, W.r.pick(goods)); } W.solid(sx - (ax ? .3 : len / 2), .15, sz - (ax ? len / 2 : .3), sx + (ax ? .3 : len / 2), 1.95, sz + (ax ? len / 2 : .3), { cam: false }); };
-    shelf(X0 + .5, cz - .5, 5.6, true); shelf(cx - 2.4, cz - .6, 3.2, true); shelf(cx + .6, Z0 + .5, 4, false);
-    W.p(X1 - 2.6, .68, cz + .6, .7, 1.05, 4.2, '#8a4a34'); W.p(X1 - 2.6, 1.23, cz + .6, .85, .07, 4.3, '#d9cdb6'); W.solid(X1 - 3, .15, cz - 1.5, X1 - 2.2, 1.25, cz + 2.7, { cam: false }); W.p(X1 - 2.55, 1.42, cz + .9, .35, .3, .4, '#2b2f33'); for (let i = 0; i < 6; i++) W.c(X1 - 2.7, 1.37, cz - 1.1 + i * .17, .05, .2, W.r.pick(goods), null, 8);
-    for (let i = 0; i < 2; i++) { const fx = X1 - 1.1 + 0, fz = Z0 + .55; const q = cx - 1.6 - i * 1.15 - 1.2; W.p(q, 1.15, fz - .05, 1.05, 2, .7, '#e4e6e4'); W.p(q, 1.2, fz + .31, .92, 1.7, .03, '#bfe6ef', null, 'neon'); for (let l = 0; l < 4; l++) for (let k = 0; k < 6; k++) W.c(q - .35 + k * .14, .62 + l * .42, fz + .36, .045, .26, W.r.pick(goods), null, 6); W.solid(q - .53, .15, fz - .4, q + .53, 2.15, fz + .3, { cam: false }); }
-    for (const s of [-2.6, 1.8]) W.p(cx + s, 3.42, cz, 1.7, .06, .32, '#fff6e2', null, 'neon');
+    { const F = frame(W, cx, y, Z1 - .13, 0), a = w - .26, b = d - .26; F.floor('floorT', -a / 2, -b, a / 2, .1, .025, '#e6dcc8', 1.6); F.floor('inn', -a / 2, -b, a / 2, 0, h - .02, '#e2ddd0', 2, -1); for (const [c, h0, H0] of [['#c8402f', .5, 1], ['#f0e8d6', 2.14, 2.28]]) { F.b(0, h0, -b + .01, a, H0, .02, c); for (const s of [-1, 1]) { F.b(s * (a / 2 - .01), h0, -b / 2, .02, H0, b, c); F.b(s * (a / 4 + 1.72), h0, -.01, a / 2 - 3.9 + .4, H0, .02, c); } } F.b(0, 2.94, -.01, a, .68, .02, '#f0e8d6'); for (const s of [-1, 1]) F.b(s * 2.5, .36, -.01, 2.7, .7, .02, '#c8402f'); }
+    const st = (k, sx, sz, h, len = 2, dp = .5) => { W.mod.add(k, sx, y + .02, sz, h); const ax = Math.abs(Math.sin(h)) > .5; W.solid(sx - (ax ? dp : len) / 2, .15, sz - (ax ? len : dp) / 2, sx + (ax ? dp : len) / 2, 2, sz + (ax ? len : dp) / 2, { cam: false }); }, H = Math.PI / 2;
+    ['xhaus', 'xkorn', 'xsnack'].forEach((k, i) => st(k, X0 + .35, cz - 2.9 + i * 2.03, H)); st('xhefte', X0 + .4, cz + 2.75, H, 1.4); for (const [k, h, o] of [['xsnack', H, .22], ['xkorn', -H, -.22]]) for (const v of [-1.5, .55]) st(k, cx - 2.4 + o, cz + v, h);
+    for (let i = 0; i < 2; i++) st('xkuehl', cx - 3.7 + i * 2.03, Z0 + .5, 0, 2, .75); st('xkuehl', cx + .6, Z0 + .5, 0, 2, .75); st('xmuni', X1 - .3, cz - 1, -H, .3); W.mod.add('xhaus', X1 - .33, y + .02, cz + 1.2, -H);
+    W.p(X1 - 2.6, .68, cz + .6, .7, 1.05, 4.2, '#a8372a'); W.p(X1 - 2.97, .2, cz + .6, .02, .16, 4.2, '#23272b'); for (let i = 0; i < 6; i++) W.p(X1 - 2.96, .72, cz - 1.1 + i * .68, .02, .8, .02, '#7a2219'); W.p(X1 - 2.6, 1.23, cz + .6, .85, .07, 4.3, '#e6dcc8'); W.solid(X1 - 3, .15, cz - 1.5, X1 - 2.2, 1.25, cz + 2.7, { cam: false }); W.mod.add('kasse', X1 - 2.55, 1.265, cz + 1.25, H); W.mod.add('xlotto', X1 - 2.6, 1.265, cz - 1.1, -H); W.mod.add('xsuess', X1 - 3.12, y + .02, cz + 2, -H); W.mod.add('xtheke', X1 - 2.6, 1.265, cz + 2.1, H); W.mod.add('xblumen', cx + 3, y + .02, Z1 - .5, .2); W.mod.add('xkanister', cx - 2.6, y + .02, Z1 - .45, Math.PI, .9);
+    for (const s of [-2.6, 1.8]) for (const v of [-2.4, 2]) W.p(cx + s, 3.4, cz + v, 1.7, .06, .32, '#fff6e2', null, 'innlamp');
     // Wohnhaus darueber
     W.box('brick', cx, y + h + .2, cz, w, 9.6, d, '#a85d49', { faces: 'nsew', uv: [24, 25.6], ou: .25, ov: .125, fit: true }); W.box('concrete', cx, y + h + 9.7, cz, w + .5, .4, d + .5, '#c9bfae', { faces: 'nsewtb' }); W.solid(X0, y + h + .2, Z0, X1, y + h + 10, Z1); W.map.push([X0, Z0, w, d]);
     W.sign(cx, 3.12, Z1 + .2, 5.4, 0, 'SPÄTI 24'); W.sign(X0 - .2, 3.12, cz, 4, -PI / 2, 'SPÄTI 24'); for (let i = 0; i < 9; i++) W.p(cx - 5 + i * 1.25, 2.72, Z1 + .75, 1.24, .05, 1.3, i % 2 ? '#e9e2d2' : '#c23c2c', [.28, 0, 0]);
