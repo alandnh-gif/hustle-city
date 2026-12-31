@@ -211,7 +211,7 @@ export class Story {
   get quiet() { return !!this.task?.quiet; }
   prog() { const q = this.q; return this.task?.p?.() ?? q.p?.(); }
   show(first) { const q = this.q; G.ui.quest(q.t, q.d, this.prog(), this.side ? `Nebenmission: ${this.side.S.n}` : `Kapitel ${q.ch}`); if (first && q.say) this.say(q.say, 7); }
-  say(t, s) { G.ui.say(t, s ?? Math.max(3.4, t.length * .065 + 1.2)); const i = t.indexOf(': '); if (i > 0) G.cine.radio(t.slice(0, i), t.slice(i + 2)); }
+  say(t, s) { G.ui.say(t, s ?? Math.max(3.4, t.length * .065 + 1.2)); }
   begin(neu) { if (neu) { G.cine.play(SCENES.intro(), () => { this.show(true); G.save.write(); }); } else { if (this.q.id === 'ziel') this.i--; this.show(); const q = this.q; if (['flucht', 'tasche'].includes(q.id) || q.run) this.enter(); } }
   enter() { this.stop(false); const q = this.q; q.enter?.(); if (q.run) this.task = q.run(); this.ls = null; }
   stop(ok) { const t = this.task; this.task = null; t?.end?.(ok); }

@@ -24,7 +24,7 @@ export class Ui {
   anim(e, c = 'on') { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }
   cash(n) { const e = $('delta'); e.textContent = (n > 0 ? '+' : '−') + euro(Math.abs(n)); e.className = n > 0 ? 'up' : 'dn'; this.anim(e, 'go'); }
   toast(t, k = '') { const L = $('toasts'); if (L.lastChild?.textContent === t) return; const d = document.createElement('div'); d.textContent = t; d.className = k; L.append(d); while (L.children.length > 3) L.firstChild.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, 3800); }
-  say(t, s = 3.4) { if (G.cine?.on) return; const e = $('say'), i = t.indexOf(': '); e.innerHTML = i > 0 && i < 12 ? `<b>${esc(t.slice(0, i))}</b> ${esc(t.slice(i + 2))}` : esc(t); e.classList.add('on'); clearTimeout(this.sT); this.sT = setTimeout(() => e.classList.remove('on'), s * 1000); }
+  say(t, s = 3.4) { if (G.cine?.on) return; const e = $('say'), i = t.indexOf(': '), vd = i > 0 && i < 12 ? G.cine.radio(t.slice(0, i), t.slice(i + 2)) : 0; s = Math.max(s, vd + .6); e.innerHTML = i > 0 && i < 12 ? `<b>${esc(t.slice(0, i))}</b> ${esc(t.slice(i + 2))}` : esc(t); e.classList.add('on'); clearTimeout(this.sT); this.sT = setTimeout(() => e.classList.remove('on'), s * 1000); }
   big(a, b) { $('bigA').textContent = a; $('bigB').textContent = b; this.anim($('big')); }
   count(n) { const e = $('count'); e.textContent = n; this.anim(e); }
   pop(t) { const e = $('pop'); e.textContent = t; this.anim(e); }

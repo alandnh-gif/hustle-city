@@ -32,7 +32,7 @@ export class Npc {
   provoke() { if (this.fixed || this.state === 'down' || this.state === 'fight') return; if (this.kind !== 'ped') { this.state = 'chase'; return; } if (this.temper < .45) { this.state = 'fight'; this.t = 22; G.fx.mark(this.h, '!'); this.say(pick(['Hast du ein Problem?!', 'Komm her!', 'Das war dein letzter Fehler!'])); } else this.flee(rnd(8, 13)); }
   flee(t) { if (this.fixed || this.state === 'down') return; if (this.state !== 'flee') this.say(pick(['Hilfe!', 'Lass mich in Ruhe!', 'Weg hier!'])); this.state = 'flee'; this.t = t; G.fx.mark(this.h, null); this.fh = null; }
   setCall(kind, d) { this.state = 'call'; this.t = 5.2; this.call = [kind, d, this.h.pos.x, this.h.pos.z]; G.fx.mark(this.h, 'tel'); }
-  say(t) { if (hyp(this.h.pos.x - G.player.x, this.h.pos.z - G.player.z) < 16) G.ui.say(t); }
+  say(t) { if (hyp(this.h.pos.x - G.player.x, this.h.pos.z - G.player.z) < 16) { G.ui.say(t); G.cine.shout(this.h.g0.fem, t, this.D); } }
   update(dt) {
     const h = this.h, p = h.pos, a = h.a, P = G.player, dx = P.x - p.x, dz = P.z - p.z, D = hyp(dx, dz); this.D = D; this.t -= dt; a.hit = damp(a.hit, 0, 7, dt); if (this.stun > 0) this.stun -= dt;
     if (this.cine) return; if (this.show && ['walk', 'idle'].includes(this.state)) { const s = this.show, ex = s.x - p.x, ez = s.z - p.z, l = hyp(ex, ez); if (l > .5 && (this.showT = (this.showT || 0) + dt) < 14) this.move(ex, ez, 1.9, dt); else { this.move(0, 0, 0, dt); h.h = dampAng(h.h, s.h, 5, dt); } a.dance = damp(a.dance, s.dance && l < 1 ? 1 : 0, 5, dt); this.physics(dt); h.animate(dt); h.mesh.visible = true; return; }
