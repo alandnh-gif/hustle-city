@@ -3,12 +3,17 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs" },
+  "scripts": {
+    "build": "node build.mjs"
+  },
   "devDependencies": {
     "@fontsource/anton": "5.2.7",
     "@fontsource/barlow-condensed": "5.2.8",
     "@fontsource/sedgwick-ave-display": "5.2.8",
     "esbuild": "0.25.10",
     "three": "0.180.0"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
   }
 }
