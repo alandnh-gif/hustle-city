@@ -1,6 +1,6 @@
 /* Strandleben: Moewen, Volleyballspiel, Strandbar. */
 import * as THREE from 'three';
-import { clamp, damp, dampAng, hyp, lerp, rnd, TAU, pick, mat4 } from './util.js';
+import { clamp, damp, dampAng, hyp, lerp, rnd, TAU, pick, mat4, cvTex } from './util.js';
 import { G } from './state.js';
 import { SH } from './gfx.js';
 import { SEA, BEACH, beachY, floorAt } from './layout.js';
@@ -24,7 +24,7 @@ float ax=max(abs(position.x)-.055,0.);if(ax>0.){float s=sign(position.x),q=sin(u
     this.m = new THREE.InstancedMesh(g, m, N); this.m.frustumCulled = false; this.m.castShadow = true; G.scene.add(this.m);
     this.b = Array.from({ length: N }, (_, i) => { const c = i % 5 * 78 - 160, s = i >= 12; return { cx: c, cz: BEACH.z0 + rnd(20, 60), r: rnd(10, 26), a: rnd(0, TAU), y: rnd(7, 17), v: rnd(5, 7.5), dir: i % 2 ? 1 : -1, st: s ? 0 : 1, x: 0, z: 0, h: 0, t: rnd(5, 30), fz: rnd(8, 11), k: .4, w: 1, bank: 0, i }; }); for (const b of this.b) if (!b.st) this.sitz(b, 0); else { b.x = b.cx + Math.sin(b.a) * b.r; b.z = b.cz + Math.cos(b.a) * b.r; }
     // Ball
-    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f6f2e4'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#2f6fd0'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 13, 64); x.fillStyle = '#f2c230'; x.fillRect(0, 24, 128, 14); x.strokeStyle = '#6d6a60'; for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(i * 10.7, 0); x.lineTo(i * 10.7, 64); x.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f6f2e4'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#2f6fd0'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 13, 64); x.fillStyle = '#f2c230'; x.fillRect(0, 24, 128, 14); x.strokeStyle = '#6d6a60'; for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(i * 10.7, 0); x.lineTo(i * 10.7, 64); x.stroke(); } const t = cvTex(c); t.colorSpace = THREE.SRGBColorSpace;
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(.115, 20, 14), new THREE.MeshStandardMaterial({ map: t, roughness: .55 })); this.ball.castShadow = true; this.ball.visible = false; G.scene.add(this.ball); this.sp = []; this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.E = new THREE.Euler(); this.V = new THREE.Vector3(); this.S = new THREE.Vector3(1, 1, 1); this.pt = [0, 0];
   }
   sitz(b, fly = 1) { const P = G.player; for (let k = 0; k < 10; k++) { const x = clamp(b.cx + rnd(-40, 40), BEACH.x0 + 6, BEACH.x1 - 6), z = BEACH.z0 + rnd(24, 31); if (P && hyp(x - P.x, z - P.z) < 14) continue; b.gx = x; b.gz = z; b.gy = beachY(z) + .2; break; } b.gx ??= b.cx; b.gz ??= BEACH.z0 + 26; b.gy ??= beachY(b.gz) + .2; if (fly) b.st = 2; else { b.x = b.gx; b.z = b.gz; b.y = b.gy; b.st = 0; b.h = rnd(0, TAU); } b.t = rnd(25, 70); }

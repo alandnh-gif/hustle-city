@@ -1,6 +1,6 @@
 /* Kleine Bauteile aus dem Rechner: Zaunfelder, Hydranten, Verkehrsschilder, Leitkegel, Bretter. */
 import * as THREE from 'three';
-import { canvas, col, mat4, BOX, SPH, cylG } from './util.js';
+import { canvas, col, mat4, BOX, SPH, cylG, cvTex } from './util.js';
 
 /* Sammelt Grundformen in EINE Geometrie mit Eckfarben; uv zeigt auf das weisse Feld des Schilderbildes */
 export class Bau {
@@ -31,7 +31,7 @@ let sm; export function schildMat() {
   at(13, () => warn(() => { x.beginPath(); x.ellipse(4, 14, 34, 15, -.3, 0, 7); x.fill(); x.lineWidth = 8; for (const l of [[-22, 22, -40, 56], [-14, 26, -20, 58], [26, 16, 40, 48], [18, 20, 12, 54], [30, 2, 44, -24], [44, -24, 36, -46], [44, -24, 56, -42]]) { x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(l[2], l[3]); x.stroke(); } }));
   at(14, () => { x.fillStyle = '#1b56a8'; x.fillRect(-118, -118, 236, 236); x.fillStyle = '#fff'; font(60); x.fillText('STRAND', 0, -44); x.fillRect(-70, 34, 110, 16); poly([[34, 10], [34, 74], [84, 42]], '#fff'); });
   x.fillStyle = '#fff'; x.fillRect(q * 3, q * 3, q, q);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sm = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: .5, roughness: .42, metalness: .15, envMapIntensity: .9 });
+  const t = cvTex(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sm = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: .5, roughness: .42, metalness: .15, envMapIntensity: .9 });
 }
 function schild(n) { // Rohrpfosten mit 1 oder 2 Tafeln, Rueckseite grau
   const b = new Bau(), L = { 0: [0, 5], 1: [1, 9], 2: [2, 6], 3: [3], 4: [4, 8], 5: [5], 6: [7, 1], 7: [8], 8: [10, 2], 9: [11], 10: [13, 4], 11: [14], 12: [12] }[n]; b.cyl(0, 1.3, 0, .032, 2.6, '#8d9396', .032, 8); b.cyl(0, .05, 0, .07, .1, '#6e7376', .05, 8); L.forEach((k, i) => { const y = 2.28 - i * .72, s = k === 5 || k === 9 ? .56 : .68; b.add(new THREE.PlaneGeometry(s, s), mat4(0, y, .05, 1, 1, 1), '#fff', [k % 4 / 4 + .004, 1 - ((k >> 2) + 1) / 4 + .004, .242, .242]); const sh = [0].includes(k) ? [.32, 8, .3927] : [1, 8, 10, 13].includes(k) ? [.3, 3, k === 1 ? -1.5708 : 1.5708] : [5, 9, 11, 14].includes(k) ? [s * .66, 4, .7854] : [.31, 24, 0]; b.add(new THREE.CircleGeometry(sh[0], sh[1], sh[2]), mat4(0, y - (sh[1] === 3 ? .02 * (k === 1 ? -1 : 1) : 0), .046, 1, 1, 1, [0, Math.PI, 0]), '#7d8487'); for (const e of [-.14, .14]) b.box(0, y + e, .035, .3, .03, .02, '#7b8184'); });

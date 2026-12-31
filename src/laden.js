@@ -1,6 +1,6 @@
 /* Ladeneinrichtung: Regale mit Waren, Kuehlschraenke, Friseurstuehle, Hebebuehne ... und wie jeder Laden aussieht. */
 import * as THREE from 'three';
-import { canvas, mat4, rng, BOX, cylG } from './util.js';
+import { canvas, mat4, rng, BOX, cylG, cvTex } from './util.js';
 import { Bau } from './parts.js';
 const { sin, cos, PI, min, max, floor, abs } = Math;
 
@@ -28,7 +28,7 @@ let am; export function warenMat() {
   D.ziel = () => { bg('#eee6d2'); [[56, '#1d2023'], [44, '#eee6d2'], [34, '#1d2023'], [24, '#c23c2c'], [10, '#f7f4ec']].forEach(([R, f]) => disc(64, 64, R, f)); for (let i = 0; i < 7; i++) disc(64 + (r() - .5) * 70, 64 + (r() - .5) * 70, 2.6, '#6a675e'); }; D.patrone = () => { bg('#3f5a2f'); bar(44, 40, '#e8d9a0'); tx('9 MM', 64, 30, '#23301a'); tx('50 STÜCK', 106, 16, '#e8d9a0'); }; D.lotto = () => { bg('#f2c418'); tx('LOTTO', 36, 40, '#c8251d'); for (let i = 0; i < 10; i++) disc(20 + i % 5 * 22, 76 + (i / 5 | 0) * 26, 9, i % 3 ? '#fff' : '#c8251d'); }; D.offen = () => { bg('#123a2a'); x.strokeStyle = '#4ff0a0'; x.lineWidth = 5; x.strokeRect(10, 32, 108, 64); tx('OFFEN', 66, 44, '#8affc8'); }; D.spiegel = () => { const g = x.createLinearGradient(0, 0, Q, Q); g.addColorStop(0, '#dfe9ee'); g.addColorStop(.45, '#a8bcc6'); g.addColorStop(.5, '#eef5f8'); g.addColorStop(1, '#8fa6b2'); x.fillStyle = g; x.fillRect(0, 0, Q, Q); };
   D.brot = () => { bg('#c98a45', '#8f5524'); for (let i = 0; i < 5; i++) { x.strokeStyle = 'rgba(255,232,185,.85)'; x.lineWidth = 6; x.beginPath(); x.moveTo(10 + i * 26, 10); x.quadraticCurveTo(30 + i * 26, 64, 10 + i * 26, 118); x.stroke(); } }; D.kuchen = () => { bg('#f2d8b0'); bar(0, 22, '#f4e9ee'); bar(48, 12, '#d8456a'); bar(88, 10, '#d8456a'); }; D.tarn = () => { bg('#5f6b45'); for (let i = 0; i < 34; i++) { x.fillStyle = r.pick(['#3f4a2c', '#7f7a55', '#2b3020', '#6f7a4f']); x.beginPath(); x.ellipse(r() * 128, r() * 128, 8 + r() * 16, 5 + r() * 9, r() * 3, 0, 7); x.fill(); } };
   NAMES.forEach((n, i) => { if (!D[n]) return; x.save(); x.beginPath(); x.rect(i % N * Q, floor(i / N) * Q, Q, Q); x.clip(); x.translate(i % N * Q, floor(i / N) * Q); D[n](); x.restore(); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; am = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .5, metalness: .05, envMapIntensity: .55, side: THREE.DoubleSide }); const f = THREE.Material.prototype.onBeforeCompile; am.onBeforeCompile = function (q) { f.call(this, q); q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * .36;'); }; am.customProgramCacheKey = () => 'waren4'; return am;
+  const t = cvTex(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; am = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .5, metalness: .05, envMapIntensity: .55, side: THREE.DoubleSide }); const f = THREE.Material.prototype.onBeforeCompile; am.onBeforeCompile = function (q) { f.call(this, q); q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * .36;'); }; am.customProgramCacheKey = () => 'waren4'; return am;
 }
 
 /* ---------- Bauteile ---------- */

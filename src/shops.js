@@ -1,6 +1,6 @@
 /* Innenraeume: begehbare Laeden im Erdgeschoss und eigene Raeume (Wohnung, Villa, Klinik ...). */
 import * as THREE from 'three';
-import { canvas, rng } from './util.js';
+import { canvas, rng, cvTex } from './util.js';
 const { sin, cos, PI, min, max } = Math;
 export const KIND = { 'SPÄTI 24': 'markt', 'KIOSK OSTKIND': 'markt', 'WESTTANK': 'markt', 'BÄCKEREI KRUME': 'back', 'DÖNER PALAST': 'essen', 'NUDELBAR': 'essen', 'EISDIELE GELATO': 'essen', 'CAFÉ LICHT': 'essen', 'BARBER BROS': 'friseur', 'BOUTIQUE NOVA': 'mode', 'WASCHSALON': 'wasch', 'WAFFEN BRANDT': 'waffen', 'HANDY-KLINIK': 'technik', 'MUSIKHAUS KLANG': 'technik', 'SPIELHALLE': 'technik', 'AUTOWERK': 'werk' };
 /* Aussehen: Wand, unterer Wandstreifen, Boden, Bodenfarbe, Decke, Lampe, Thekenfront, Platte */
@@ -19,7 +19,7 @@ export function initInn(W) {
   M.floorT = self(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, envMapIntensity: .5, map: tiles() }), 2, '.26'); M.floorW = self(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, envMapIntensity: .5, map: planks() }), 3, '.26');
   M.waren = self(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .4, map: goods() }), 4, '.42'); M.innlamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.45, 1.35) });
 }
-const T = (c, rep) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const T = (c, rep) => { const t = cvTex(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 function tiles() { const [c, x] = canvas(256), r = rng(3); x.fillStyle = '#8b8780'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 205 + r() * 30 | 0; x.fillStyle = `rgb(${v},${v - 3},${v - 9})`; x.fillRect(i * 64 + 1.5, j * 64 + 1.5, 61, 61); } return T(c, 1); }
 function planks() { const [c, x] = canvas(256), r = rng(4); for (let i = 0; i < 8; i++) { let y = -r() * 100; while (y < 256) { const h = 90 + r() * 100, v = r(); x.fillStyle = `rgb(${150 + v * 50 | 0},${104 + v * 40 | 0},${66 + v * 28 | 0})`; x.fillRect(i * 32, y, 31, h - 1); x.strokeStyle = 'rgba(70,40,20,.18)'; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(i * 32 + r() * 31, y); x.lineTo(i * 32 + r() * 31, y + h); x.stroke(); } y += h; } } return T(c, 1); }
 function goods() { // 4 Felder: Regal, Kuehlschrank, Brot, Kleidung

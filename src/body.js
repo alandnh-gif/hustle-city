@@ -1,6 +1,6 @@
 /* Menschen: echte Koerperformen (MakeHuman, CC0), in Blender aufbereitet. Hier werden daraus Figuren mit Kleidung, Haaren und Mimik. */
 import * as THREE from 'three';
-import { Geo, lerp, clamp, smooth, noise3 } from './util.js';
+import { Geo, lerp, clamp, smooth, noise3, merke } from './util.js';
 import { unpack, raw, image } from './pack.js';
 
 let H = null, tex, U = 0, CM, tightsAdj, tSrc, headN;
@@ -8,7 +8,7 @@ export const human = { get data() { return H; } };
 const HS = { len: 0 };
 export async function loadBodies(mat) {
   H = unpack(raw('d-human')); U = H.cm.length / 3; H.id = {}; H.meta.chars.forEach((n, i) => H.id[n] = i);
-  const [a, n] = await Promise.all([image('d-hatlas'), image('d-hnorm')]); const T = (i, s) => { const t = new THREE.Texture(i); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  const [a, n] = await Promise.all([image('d-hatlas'), image('d-hnorm')]); const T = (i, s) => { const t = new THREE.Texture(i); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return merke(t); };
   mat.map = T(a, true); mat.normalMap = T(n, false); mat.roughnessMap = null; mat.needsUpdate = true;
   tSrc = H['t.v']; const nb = new Map(), q = H['t.q']; const add = (a, b) => { if (!nb.has(a)) nb.set(a, new Set()); nb.get(a).add(b); }; for (let i = 0; i < q.length; i += 4) for (let k = 0; k < 4; k++) { const a = tSrc[q[i + k]], b = tSrc[q[i + (k + 1) % 4]]; if (a !== b) { add(a, b); add(b, a); } } tightsAdj = [...nb].map(([k, s]) => [k, [...s]]);
 }

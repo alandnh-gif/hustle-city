@@ -109,9 +109,21 @@ export function mat4(x, y, z, sx = 1, sy = 1, sz = 1, r) {
   const q = new THREE.Quaternion(); if (r) q.setFromEuler(new THREE.Euler(r[0], r[1], r[2], r[3] || "XYZ"));
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
 }
-export function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+/* Speicher sparen: iPads erlauben nur begrenzt viel Speicher fuer Zeichenflaechen. Jede Flaeche wird angemeldet,
+   nach dem Hochladen in die Grafikkarte geleert, und Hilfsflaechen ohne Textur ebenso. */
+const CV = [], TX = []; let runde = 0;
+export function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); if (!x) throw new Error('Zu wenig Speicher zum Zeichnen'); CV.push([c, runde]); return [c, x]; }
+export function merke(t) { TX.push([t, runde]); return t; }
+export const behalte = c => { const i = CV.findIndex(e => e[0] === c); if (i >= 0) CV.splice(i, 1); return c; };
+export const cvTex = c => merke(new THREE.CanvasTexture(c));
+export function raeumen(R, klein, alles) {
+  const alt = r => alles || r < runde - 1, belegt = new Set(); let n = 0;
+  for (let i = TX.length - 1; i >= 0; i--) { const [t, r] = TX[i], q = t.image; if (!alt(r)) { belegt.add(q); continue; } if (TX.some(e => e[0].image === q && !alt(e[1]))) { belegt.add(q); continue; } const w = q.width, h = q.height; if (!w) { TX.splice(i, 1); continue; } n++;
+    if (klein && q.getContext && w >= 1024 && (klein > 1 || !t.colorSpace) && w === h && w < 2048) { const c = document.createElement('canvas'); c.width = w >> 1; c.height = h >> 1; const x = c.getContext('2d'); x.drawImage(q, 0, 0, w >> 1, h >> 1); t.source = new THREE.Source(c); R.initTexture(t); c.width = c.height = 0; } else R.initTexture(t);
+    TX.splice(i, 1); if (!TX.some(e => e[0].image === q)) { if (q.getContext) q.width = q.height = 0; else q.src = ''; } else belegt.add(q); t.source = new THREE.Source({ width: w, height: h }); }
+  for (let i = CV.length - 1; i >= 0; i--) if (alt(CV[i][1])) { const c = CV[i][0]; if (belegt.has(c)) continue; c.width = c.height = 0; CV.splice(i, 1); } runde++; return n; }
 export function tex(c, { srgb = true, repeat = true, aniso = 8 } = {}) {
-  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  const t = cvTex(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t;
 }
 export function normalFrom(c, strength = 2) { // Hoehenbild -> Normalmap

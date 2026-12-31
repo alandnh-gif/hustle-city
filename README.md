@@ -1,4 +1,4 @@
-# Hustle City – Version 4
+# Hustle City – Version 4.1
 
 Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `hustle-city.html`** (etwa 15 MB, läuft ohne Installation und ohne Internet).
 
@@ -34,6 +34,12 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf 
 
 Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspringen“ für alles.
 
+## Neu in Version 4.1 (iPad-Start)
+
+- Das Spiel braucht beim Start deutlich weniger Speicher und baut die Grafik in kleinen Schritten auf
+- Stürzt ein Start ab, beginnt der nächste Start von selbst im **Sparmodus** (einfachere Grafik). Auf dem Startbild gibt es dafür auch einen Knopf
+- Klare Meldung mit „Neu laden“, wenn der Speicher voll ist, und ein Hinweis, wenn das iPad nur eine Vorschau zeigt
+
 ## Neu in Version 4
 
 - **Grafik:** weiche Schatten, Himmel mit ziehenden Wolken, Sonnenauf- und -untergang, Lichtstrahlen, Neon- und Ladenlicht auf dem Gehweg, neue Stufe „Ultra“
@@ -55,7 +61,7 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 
 ## Bekannte Grenzen
 
-- Auf einem echten iPad wurde das Spiel noch nicht getestet, nur in iPad-Größe mit Touch im Browser
+- Auf einem echten iPad wurde das Spiel noch nicht getestet, nur mit der Safari-Technik (WebKit) unter Linux und in iPad-Größe mit Touch
 - Spiegelungen der Häuser im Meer gibt es nur auf „Hoch“ und „Ultra“
 - Flughafen und Mehrspieler gibt es nicht
 - Die Grafik ist stilisiert und kommt nicht an ein großes Konsolenspiel heran

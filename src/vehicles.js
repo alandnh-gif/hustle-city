@@ -1,6 +1,6 @@
 /* Autos: Formen, Lack/Rost/Beulen und eine gemeinsame Fahrphysik fuer Spieler, Verkehr und Police. */
 import * as THREE from 'three';
-import { Geo, clamp, damp, lerp, noise3, wrap, hyp, canvas, tex, TAU, rnd } from './util.js';
+import { Geo, clamp, damp, lerp, noise3, wrap, hyp, canvas, tex, TAU, rnd, cvTex } from './util.js';
 import { G } from './state.js';
 import { SEA, floorAt, onRoad } from './layout.js';
 import { carPart, wheelGeo, glassMat } from './models.js';
@@ -58,7 +58,7 @@ function driverGeo(i, g0) { const k = 'drv' + i; return memo(k, () => bakeSit(g0
 export function bakeSit(g0) { const h = new Human(g0); h.a.sit = 1; h.a.grab = .62; for (let i = 0; i < 40; i++) h.animate(.05); h.pos.set(0, 0, 0); h.mesh.rotation.set(0, 0, 0); h.mesh.updateMatrixWorld(true); const g = g0.clone(), p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), N = new Float32Array(p.count * 3), q = new THREE.Vector3(), hy = h.bones[0].position.y; for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j); q.fromBufferAttribute(n, j).multiplyScalar(.01).add(v); h.mesh.applyBoneTransform(j, v); h.mesh.applyBoneTransform(j, q); p.setXYZ(j, v.x, v.y - hy, v.z); q.sub(v).normalize(); N[j * 3] = q.x; N[j * 3 + 1] = q.y; N[j * 3 + 2] = q.z; } g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.morphAttributes = {}; h.dispose(); return g; }
 export const setDrivers = l => { drivers.length = 0; drivers.push(...l); };
 let glowT; const glowM = {};
-function glow(c, s, o) { if (!glowT) { const [q, x] = canvas(64), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); glowT = new THREE.CanvasTexture(q); } glowM[c] = glowM[c] || new THREE.SpriteMaterial({ map: glowT, color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); const m = new THREE.Sprite(glowM[c]); m.scale.set(s, s, 1); m.visible = false; return m; }
+function glow(c, s, o) { if (!glowT) { const [q, x] = canvas(64), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); glowT = cvTex(q); } glowM[c] = glowM[c] || new THREE.SpriteMaterial({ map: glowT, color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); const m = new THREE.Sprite(glowM[c]); m.scale.set(s, s, 1); m.visible = false; return m; }
 const plateCache = new Map();
 export function plateTex(txt) {
   if (!plateCache.has(txt)) { const [c, x] = canvas(256, 56); x.fillStyle = '#f2f2ec'; x.fillRect(0, 0, 256, 56); x.fillStyle = '#1d6a5a'; x.fillRect(0, 0, 30, 56); x.strokeStyle = '#222'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 52); x.fillStyle = '#111'; x.font = '700 42px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 143, 30); plateCache.set(txt, new THREE.MeshStandardMaterial({ map: tex(c, { repeat: false }), roughness: .5 })); }

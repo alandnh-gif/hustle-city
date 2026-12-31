@@ -1,7 +1,7 @@
 /* Modelle aus Blender: Autos, Strassenmoebel, Waffen, Boote, Baeume. */
 import * as THREE from 'three';
 import { unpack, raw } from './pack.js';
-import { canvas, rng, hyp, clamp } from './util.js';
+import { canvas, rng, hyp, clamp, cvTex } from './util.js';
 import { part, schildMat } from './parts.js';
 import { laden, warenMat, bild } from './laden.js';
 
@@ -28,7 +28,7 @@ export const winMat = new THREE.MeshStandardMaterial({ vertexColors: true, rough
 winMat.onBeforeCompile = function (q) { THREE.Material.prototype.onBeforeCompile.call(this, q); q.fragmentShader = q.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vec3(.035, .05, .06);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor * vColor;'); }; winMat.customProgramCacheKey = () => 'fenster';
 let leaf; export const leafMat = () => { if (leaf) return leaf; const [c, x] = canvas(256), r = rng(12); x.clearRect(0, 0, 256, 256); // Zweig mit vielen Blaettern
   for (let b = 0; b < 9; b++) { const a = b / 9 * 6.28 + r() * .5; x.strokeStyle = '#4d3f2c'; x.lineWidth = 2; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + Math.cos(a) * 100, 128 + Math.sin(a) * 100); x.stroke(); for (let i = 0; i < 26; i++) { const t = .12 + r() * .88, e = a + (r() - .5) * .75, X = 128 + Math.cos(e) * 112 * t, Y = 128 + Math.sin(e) * 112 * t, L = 9 + r() * 7, h = r(); x.save(); x.translate(X, Y); x.rotate(r() * 6.28); x.fillStyle = `rgb(${88 + h * 60 | 0},${112 + h * 58 | 0},${42 + h * 26 | 0})`; x.beginPath(); x.ellipse(0, 0, L, L * .46, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,60,20,.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-L, 0); x.lineTo(L, 0); x.stroke(); x.restore(); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; leaf = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .5 }); return wind(leaf, 'laub'); };
+  const t = cvTex(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; leaf = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .5 }); return wind(leaf, 'laub'); };
 
 /* Viele gleiche Dinge als Instanzen, nach Kartenstuecken getrennt; weit weg einfache Fassung */
 const CH = 120, FARD = { laterne: 330, altlaterne: 260, ampel: 260, bank: 130, eimer: 100, container: 190, hydrant: 90, baum: 420, laub: 420, palme: 420, stein: 200, yacht: 700, boot: 380, rturm: 380, schirm: 260, liege: 170, bus: 260, leit: 240, hecke: 170, zaun: 110, gitter: 120, schild: 150, kegel: 90, sperre: 110, kiste: 120, automat: 150, ballen: 200, x: 42, fenb: 85, fenp: 85, fenq: 85, klima: 70, schuessel: 60 }, HOUSES = /^g?(fach|stadt|villa|hof|scheune|reihe|kirche|tor|tanke|brunnen)/, BIG = k => HOUSES.test(k), NEARD = 38;

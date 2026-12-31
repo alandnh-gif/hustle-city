@@ -1,6 +1,6 @@
 /* Himmel, Sonne, Laternen, Wasser, Tag und Nacht. */
 import * as THREE from 'three';
-import { clamp, lerp, smooth, damp, canvas, normalFrom, noise3, hyp } from './util.js';
+import { clamp, lerp, smooth, damp, canvas, normalFrom, noise3, hyp, cvTex } from './util.js';
 import { G } from './state.js';
 import { SEA, floorAt } from './layout.js';
 import { Sea } from './sea.js';
@@ -28,12 +28,12 @@ export class Env {
     this.head = new THREE.SpotLight('#ffe9c4', 0, 48, .52, .55, 1.1); S.add(this.head, this.head.target); this.heli = new THREE.SpotLight('#e4efff', 0, 90, .13, .35, .6); S.add(this.heli, this.heli.target);
     this.flash = new THREE.PointLight('#2f6bff', 0, 26, 1.4); S.add(this.flash);
     // Lichtkreise unter allen Laternen
-    const [lc, lx] = canvas(128), g = lx.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,205,140,.85)'); g.addColorStop(.4, 'rgba(255,190,120,.35)'); g.addColorStop(1, 'rgba(255,180,110,0)'); lx.fillStyle = g; lx.fillRect(0, 0, 128, 128); this.glowT = new THREE.CanvasTexture(lc);
+    const [lc, lx] = canvas(128), g = lx.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,205,140,.85)'); g.addColorStop(.4, 'rgba(255,190,120,.35)'); g.addColorStop(1, 'rgba(255,180,110,0)'); lx.fillStyle = g; lx.fillRect(0, 0, 128, 128); this.glowT = cvTex(lc);
     this.pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.glowT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -6 }), G.world.lamps.length); this.pool.frustumCulled = false; const M = new THREE.Matrix4(); G.world.lamps.forEach(([x, z, y], i) => this.pool.setMatrixAt(i, M.makeTranslation(x, x < -203 ? floorAt(x, z, y - 2) + .12 : .19, z))); S.add(this.pool);
     { // Licht aus Schaufenstern und von Neonschildern auf dem Gehweg
       const L = []; for (const n in G.world.shopAt) for (const s of G.world.shopAt[n]) if (s.y === undefined || s.y < 100) L.push([s.x, s.z, s.h, 9, 5.5, ladenLicht(n), .5]); for (const [x, y, z, w, a, n] of G.world.neons || []) if (y < 20) L.push([x, z, a, w * 1.5, 9, NEONFARBE(n), .55]);
       const [c2, q] = canvas(128), I = q.createImageData(128, 128); for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) { const u = i / 63.5 - 1, v = j / 127, k = (1 - smooth(.35 + v * .25, .72 + v * .28, Math.abs(u))) * Math.pow(1 - v, 1.6) * smooth(0, .05, v), o = (j * 128 + i) * 4; I.data[o] = I.data[o + 1] = I.data[o + 2] = 255; I.data[o + 3] = k * 255; } q.putImageData(I, 0, 0);
-      const g2 = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), P = this.spill = new THREE.InstancedMesh(g2, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -6 }), L.length), O = new THREE.Object3D(), C = new THREE.Color(); P.frustumCulled = false; L.forEach(([x, z, h, w, d, f, k], i) => { O.position.set(x, x < -203 ? floorAt(x, z, 60) + .1 : .19, z); O.rotation.y = h; O.scale.set(w, 1, d); O.updateMatrix(); P.setMatrixAt(i, O.matrix); P.setColorAt(i, C.set(f).multiplyScalar(k)); }); S.add(P); }
+      const g2 = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), P = this.spill = new THREE.InstancedMesh(g2, new THREE.MeshBasicMaterial({ map: cvTex(c2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -6 }), L.length), O = new THREE.Object3D(), C = new THREE.Color(); P.frustumCulled = false; L.forEach(([x, z, h, w, d, f, k], i) => { O.position.set(x, x < -203 ? floorAt(x, z, 60) + .1 : .19, z); O.rotation.y = h; O.scale.set(w, 1, d); O.updateMatrix(); P.setMatrixAt(i, O.matrix); P.setColorAt(i, C.set(f).multiplyScalar(k)); }); S.add(P); }
     this.halo = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(G.world.lamps.flatMap(([x, z, y]) => [x, y || 6.1, z]), 3)), new THREE.PointsMaterial({ map: this.glowT, size: 2.4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, color: '#ffd9a0' })); S.add(this.halo);
     // Wasser
     this.sea = new Sea();

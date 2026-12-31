@@ -1,6 +1,6 @@
 /* Oberflaeche: Anzeigen, Minimap mit Route, Auswahlrad, Handy, Karte, Tacho, Menues. */
 import { G } from './state.js';
-import { clamp, hyp, euro, canvas, TAU, damp } from './util.js';
+import { clamp, hyp, euro, canvas, behalte, TAU, damp } from './util.js';
 import { RH, BH, blockC, roadC, RAIL_X, RAIL0, RAIL1, LAND, BEACH, BOUNDS, EDGES, CELLS, isBridge, zoneAt, route, pathLen, PLACES, P as PITCH } from './world.js';
 import { OUTFITS, MASKS, HAIR } from './player.js';
 import { WEST, westH, edges as WE } from './net.js';
@@ -43,7 +43,7 @@ export class Ui {
 
   /* ---------- Karte ---------- */
   buildMap() {
-    const S = this.S = G.touch ? 1.7 : 2.4, B = BOUNDS, [c, x] = canvas((B.x1 - B.x0) * S, (B.z1 - B.z0) * S); this.base = c; const X = v => (v - B.x0) * S, Z = v => (v - B.z0) * S, R = (a, b, c, d) => x.fillRect(X(a), Z(b), (c - a) * S, (d - b) * S); x.fillStyle = '#123247'; x.fillRect(0, 0, c.width, c.height);
+    const S = this.S = G.touch ? 1.7 : 2.4, B = BOUNDS, [c, x] = canvas((B.x1 - B.x0) * S, (B.z1 - B.z0) * S); this.base = behalte(c); const X = v => (v - B.x0) * S, Z = v => (v - B.z0) * S, R = (a, b, c, d) => x.fillRect(X(a), Z(b), (c - a) * S, (d - b) * S); x.fillStyle = '#123247'; x.fillRect(0, 0, c.width, c.height);
     x.fillStyle = '#e0c891'; R(BEACH.x0, BEACH.z0 - 2, BEACH.x1, BEACH.z0 + 30); x.fillStyle = '#c9ae78'; R(BEACH.x0, BEACH.z0 + 28, BEACH.x1, BEACH.z0 + 33); x.fillStyle = '#3a3550'; for (const l of LAND) R(l.x0, l.z0, l.x1, l.z1); const zc = { rost: '#4b4560', strand: '#4f5670', city: '#3f4a6b', hafen: '#4a4a58' }; for (const [i, j] of CELLS) { x.fillStyle = zc[zoneAt(blockC(i), blockC(j)).id] || '#4b4560'; R(blockC(i) - BH, blockC(j) - BH, blockC(i) + BH, blockC(j) + BH); }
     this.westMap(x, X, Z, S);
     x.fillStyle = '#6d6588'; for (const [a, b, w, h] of G.world.map) R(a, b, a + w, b + h); for (const pass of [0, 1]) for (const [i, j, a] of EDGES) { x.fillStyle = pass ? '#1b1829' : isBridge(i, j, a) ? '#8a83a8' : '#2a2540'; const o = pass ? RH - 1.6 : RH + 1.2; a ? R(roadC(i) - o, roadC(j) - o, roadC(i) + o, roadC(j + 1) + o) : R(roadC(i) - o, roadC(j) - o, roadC(i + 1) + o, roadC(j) + o); }
