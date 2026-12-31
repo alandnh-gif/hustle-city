@@ -19,6 +19,7 @@ export class Wanted {
     let m = .14; if (k.face === p.face && !p.mask) m = 1; if (p.mask) m = Math.max(m, k.mask === p.mask ? .9 : .3); if (k.outfit === p.outfit) m = Math.max(m, .72); return p.alley ? m * .62 : m;
   }
   crime(kind, x, z, victim) {
+    if (victim?.foe || victim?.wasFoe || G.quest.quiet && ['shoot', 'fight', 'punch', 'gun'].includes(kind)) return;
     const d = this.desc(), [pts] = CRIMES[kind]; let cop = false;
     for (const c of G.cops) if (c.state !== 'down' && hyp(c.h.pos.x - x, c.h.pos.z - z) < 38 && G.world.sees(c.h.pos.x, 1.6, c.h.pos.z, x, 1.2, z)) cop = true;
     if (!cop) for (const c of G.cars) if (c.o.police && c.ai && hyp(c.x - x, c.z - z) < 34 && G.world.sees(c.x, 1.4, c.z, x, 1.2, z)) cop = true;

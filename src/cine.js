@@ -5,10 +5,10 @@ import { Npc } from './npc.js';
 import { humanGeo, CAST } from './human.js';
 import { clamp, damp, dampAng, hyp, lerp, smooth, wrap, rnd } from './util.js';
 const $ = i => document.getElementById(i), V = () => new THREE.Vector3();
-export const NAMES = { me: 'Du', joe: 'Joe', mia: 'Mia', rico: 'Rico', emre: 'Emre', nadja: 'Nadja', dex: 'Dex', ali: 'Ali', lena: 'Lena', funk: 'Funk', tel: 'Rico' };
-export const COLS = { me: '#f4efe6', joe: '#ffc53d', mia: '#28e6d8', rico: '#ff5a7a', tel: '#ff5a7a', emre: '#8fd06a', nadja: '#c58bff', dex: '#28e6d8', ali: '#e8c34a', lena: '#7fd0ff', funk: '#8fb8ff' };
+export const NAMES = { me: 'Du', joe: 'Joe', mia: 'Mia', rico: 'Rico', emre: 'Emre', nadja: 'Nadja', dex: 'Dex', ali: 'Ali', lena: 'Lena', brandt: 'Brandt', viktor: 'Viktor Falk', kaya: 'Kaya', funk: 'Funk', tel: 'Rico' };
+export const COLS = { me: '#f4efe6', joe: '#ffc53d', mia: '#28e6d8', rico: '#ff5a7a', tel: '#ff5a7a', emre: '#8fd06a', nadja: '#c58bff', dex: '#28e6d8', ali: '#e8c34a', lena: '#7fd0ff', brandt: '#9fb4ff', viktor: '#e0b46a', kaya: '#ff8ad8', funk: '#8fb8ff' };
 const MOOD = { ruhig: {}, froh: { smile: .9, brow: -.3 }, lachen: { smile: 1.2, brow: -.4, lid: .35 }, wut: { brow: 1, smile: -.6 }, trauer: { sad: 1, smile: -.55, lid: .25 }, sorge: { sad: .7, brow: .1, smile: -.2 }, frech: { smile: .75, brow: .35, lid: .2 }, staunen: { brow: -1.1, smile: .1, lid: -.3 }, muede: { lid: .5, sad: .3 }, schlaf: { lid: 1 }, ernst: { brow: .5, smile: -.15 } };
-const VOICE = { me: [1, 1], joe: [.6, .88], rico: [1.12, 1.08], tel: [1.12, 1.08], mia: [1.15, 1.05], nadja: [.95, 1], lena: [1.25, 1.04], emre: [.85, 1.08], dex: [.75, 1.05], ali: [.7, .95], funk: [.9, 1.15] }, FEM = ['mia', 'nadja', 'lena'];
+const VOICE = { me: [1, 1], joe: [.6, .88], rico: [1.12, 1.08], tel: [1.12, 1.08], mia: [1.15, 1.05], nadja: [.95, 1], lena: [1.25, 1.04], emre: [.85, 1.08], dex: [.75, 1.05], ali: [.7, .95], viktor: [.7, .92], kaya: [1.1, 1.08], brandt: [.95, 1], funk: [.9, 1.15] }, FEM = ['mia', 'nadja', 'lena', 'kaya', 'brandt'];
 const head = (h, o = V()) => h.bones[3].getWorldPosition(o).setY(o.y + .12);
 
 /* Kameraeinstellungen: liefern [px,py,pz, lx,ly,lz, Brennweite] */
@@ -57,6 +57,7 @@ export class Cine {
     }, 430);
   }
   speak(who, txt) { this.hush(); this.talk = who && txt ? { who, txt, t: 0 } : null; this.busy = false; if (!txt || !this.voice || !G.audio.on || !window.speechSynthesis) return; try { const L = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang) && v.localService); if (!L.length) return; const f = L.filter(v => /anna|petra|helena|katja|hedda|marlene|vicki|female|weib/i.test(v.name)), m = L.filter(v => /markus|martin|stefan|conrad|yannick|viktor|male|männ/i.test(v.name) && !f.includes(v)), u = new SpeechSynthesisUtterance(txt.replace(/[„“…]/g, ' ')); u.lang = 'de-DE'; u.voice = (FEM.includes(who) ? f[0] : m[0]) || L[0]; [u.pitch, u.rate] = VOICE[who] || [1, 1]; if (!FEM.includes(who) && !m.length) u.pitch *= .7; u.volume = .95; u.onend = u.onerror = () => { if (this.utt === u) this.busy = false; }; this.utt = u; this.busy = true; speechSynthesis.speak(u); } catch { this.busy = false; } }
+  radio(name, txt) { if (this.on) return; const who = Object.keys(NAMES).find(k => NAMES[k] === name) || { Viktor: 'viktor' }[name]; if (who) this.speak(who, txt); }
   hush() { try { this.utt = null; this.busy = false; window.speechSynthesis?.cancel(); } catch { } }
   update(dt) {
     if (!this.on || this.i < 0) return; const s = this.sh; if (!this.fin) { this.t += dt; if (this.t > this.T && (!this.busy || this.t > this.T * 1.9 + 2)) { this.go(this.i + 1); if (this.fin) return; } }
