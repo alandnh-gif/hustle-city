@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, TAU } from './util.js';
 import { makeBody, MORPHS } from './body.js';
 import CLIPS from './clips.json';
+import { figurMat, verschieden, FEIN } from './figur.js'; export { verschieden, FEIN };
 /* Echte Bewegungen (CMU Motion Capture), je Zyklus abgetastet */
 const CL = {}; for (const k in CLIPS) { const d = CLIPS[k].d; CL[k] = { l: CLIPS[k].l, n: d.length / 42, d: Float32Array.from(d, v => v / 1000) }; }
 const mix = (t, c, u, w) => { const x = (u % 1 + 1) % 1 * c.n, i = x | 0, f = x - i, a = i % c.n * 42, b = (i + 1) % c.n * 42; for (let k = 0; k < 42; k++) t[k] += (c.d[a + k] * (1 - f) + c.d[b + k] * f) * w; };
@@ -16,11 +17,11 @@ function rig(J) { // Gelenke -> lokale Lage und Bindung
   for (let i = 0; i < NB; i++) { const p = i < 22 ? at(i) : at(27).setX(J[81] * (i === 22 ? 1 : -1)); const q = new THREE.Quaternion(); if (TO[i]) q.setFromUnitVectors(DOWN, at(TO[i]).sub(p).normalize()); const P = PAR[i]; pos.push(P < 0 ? p.clone() : p.clone().sub(w[P].p).applyQuaternion(w[P].q.clone().invert())); w.push({ p, q }); inv.push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)).invert()); }
   const L1 = pos[9].length(), L2 = pos[10].length(), r = { pos, inv, L1, L2, hip: w[0].p.y, leg: w[8].p.y, ank: w[10].p.y, k: w[0].p.y / .96 }; JC.set(J, r); return r;
 }
-export function humanGeo(o) { const g = makeBody(o); g.fem = !!o.fem; if (!o.hd) { let f = null; g.far = () => f ||= makeBody(o, 1); } return g; }
+export function humanGeo(o) { const g = makeBody(o); g.fem = !!o.fem; g.look = o; if (!o.hd) { let f = null; g.far = () => f ||= makeBody(o, 1); } return g; }
 
-export const humanMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5), roughness: 1, metalness: 0, envMapIntensity: .75, alphaTest: .42, side: THREE.DoubleSide, normalScale: new THREE.Vector2(.9, .9) });
+export const humanMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5), roughness: 1, metalness: 0, envMapIntensity: .75, alphaTest: .42, side: THREE.DoubleSide, alphaToCoverage: true, normalScale: new THREE.Vector2(.9, .9) });
 /* Normalen-Textur: rg = Richtung, b = Rauheit */
-humanMat.onBeforeCompile = function (s) { THREE.Material.prototype.onBeforeCompile.call(this, s); s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * 1.25 * texture2D(normalMap, vNormalMapUv).b;').replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));')); }; humanMat.customProgramCacheKey = () => 'human';
+figurMat(humanMat);
 
 export class Human {
   constructor(geo) {
@@ -40,7 +41,7 @@ export class Human {
   face(dt) { // Mimik: Brauen, Lider, Mund, Blick
     const f = this.f, c = this.fc, b = this.bones; this.blinkT -= dt; let bl = 0; if (this.blinkT < .14) { bl = 1 - Math.abs(this.blinkT / .07 - 1); if (this.blinkT <= 0) this.blinkT = 1.6 + Math.random() * 4; }
     for (const k in c) c[k] = damp(c[k], f[k], k === 'open' ? 24 : 9, dt); const m = this.mesh.morphTargetInfluences; this.spk = damp(this.spk || 0, c.open > .15 ? 1 : 0, 8, dt);
-    if (m) { const oh = this.f.oh || 0, bre = Math.sin(performance.now() / 2100 + this.phase) * .02; m[0] = c.open * .62; m[1] = clamp(c.smile, 0, 1) * .85; m[2] = clamp(c.sad, 0, 1) + clamp(-c.smile, 0, 1) * .45; m[3] = Math.min(1, bl + c.lid); m[4] = clamp(c.brow, 0, 1); m[5] = clamp(-c.brow, 0, 1) + this.spk * .12 + bre; m[6] = oh * c.open; m[7] = clamp(c.brow - .5, 0, 1) * .5; }
+    if (m && m.length === 3) { if (this.plap) { const T = performance.now() / 1000 + this.phase * 3, q = Math.sin(T * 13) * .5 + Math.sin(T * 7.7 + 1) * .5; c.open = damp(c.open, Math.sin(T * 1.1) > -.55 ? clamp(q * .7 + .3, 0, 1) : 0, 22, dt); } m[0] = c.open * .6; m[1] = clamp(c.smile, 0, 1) * .85; m[2] = Math.min(1, bl + c.lid); } else if (m) { const oh = this.f.oh || 0, bre = Math.sin(performance.now() / 2100 + this.phase) * .02; m[0] = c.open * .62; m[1] = clamp(c.smile, 0, 1) * .85; m[2] = clamp(c.sad, 0, 1) + clamp(-c.smile, 0, 1) * .45; m[3] = Math.min(1, bl + c.lid); m[4] = clamp(c.brow, 0, 1); m[5] = clamp(-c.brow, 0, 1) + this.spk * .12 + bre; m[6] = oh * c.open; m[7] = clamp(c.brow - .5, 0, 1) * .5; }
     for (const i of [22, 23]) b[i].rotation.set(-c.gy * .3, c.gx * .45, 0);
   }
   animate(dt) {
@@ -53,6 +54,8 @@ export class Human {
     if (s > .15) this.phase = (this.phase + s * dt / stride * TAU) % TAU;
     const p = this.phase, u = p / TAU, am = clamp(.55 + s * .36, .6, 1.12), br = Math.sin(ti * 1.7) * .018, sn = Math.sin(p);
     if (WK < 1) mix(t, CL.idle, ti / 9.5, 1 - WK); if (WK * (1 - JG) > 0) mix(t, wk, u, WK * (1 - JG) * am); if (JG * (1 - RN) > 0) mix(t, CL.jog, u, JG * (1 - RN)); if (RN > 0) mix(t, CL.run, u, RN);
+    { let dh = this.h - (this.hv ?? this.h); this.hv = this.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)) / Math.max(dt, .004); this.turn = damp(this.turn || 0, clamp(dh, -5, 5), 7, dt); const ac = clamp((s - (this.sv ?? s)) / Math.max(dt, .004), -9, 9); this.sv = s; this.acc = damp(this.acc || 0, ac, 6, dt); const q = this.turn * Math.min(1, s / 4), k = a.air > .3 || a.swim > .1 ? 0 : 1; add(HIPS, this.acc * .012 * k, 0, q * .035 * k); add(SPINE, this.acc * .014 * k, this.turn * .03, q * .03 * k); add(HEAD, -this.acc * .012 * k, clamp(this.turn * .1, -.4, .4), -q * .04 * k); }
+    if (s < .15 && !a.sit && !a.lie) { const g = Math.sin(ti * .37) * (1 - WK); add(HIPS, 0, 0, g * .035); add(TH_L, 0, 0, -g * .035); add(TH_R, 0, 0, -g * .035); add(SPINE, 0, 0, -g * .045); add(CHEST, 0, g * .05); }
     t[ARM_L * 3 + 2] += .05; t[ARM_R * 3 + 2] -= .05; add(CHEST, br); if (s < .15) { rate = 9; t[TH_L * 3 + 2] += .05; t[TH_R * 3 + 2] -= .05; add(HEAD, 0, Math.sin(ti * .4) * .16); } else if (this.back) { /* rueckwaerts */ }
     void run; void mv; void spr; void sn;
     if (a.crouch > .01) { const c = a.crouch; add(TH_L, -1.0 * c); add(TH_R, -1.0 * c); add(SH_L, 1.45 * c); add(SH_R, 1.45 * c); add(FT_L, -.45 * c); add(FT_R, -.45 * c); add(SPINE, .42 * c); add(CHEST, .2 * c); add(HEAD, -.5 * c); add(FORE_L, -.7 * c); add(FORE_R, -.7 * c); }

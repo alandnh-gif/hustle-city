@@ -25,7 +25,7 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,clamp(ff,0.,1.));
 { const k = C.shadowmap_pars_fragment, a = k.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = k.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )'); let q = k.slice(0, a) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
 float ph=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));float zb=0.,nb=0.,W=uSW;vec2 tx=1./shadowMapSize;
 float nS=uSN;for(float i=0.;i<nS*.5;i+=1.){float r=sqrt((i+.5)/(nS*.5))*W*.75,q=i*2.3999632+ph;vec2 o=vec2(cos(q),sin(q))*r;float z=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o));if(z<shadowCoord.z){zb+=z;nb+=1.;}}
-if(nb>.5){float pn=clamp((shadowCoord.z-zb/nb)*329.*.034,.045,.85)*W;pn=max(pn,tx.x*1.15);float s=0.;for(float i=0.;i<nS;i+=1.){float r=sqrt((i+.5)/nS)*pn,q=i*2.3999632+ph;s+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(q),sin(q))*r,shadowCoord.z);}shadow=s/nS;}
+if(nb>.5){float pn=clamp((shadowCoord.z-zb/nb)*329.*.034,.045,.85)*W;pn=max(pn,tx.x*1.15);float s=0.;for(float i=0.;i<nS;i+=1.){float r=sqrt((i+.5)/nS)*pn,q=i*2.3999632+ph;s+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(q),sin(q))*r,shadowCoord.z);}shadow=s/nS;}else{float s=0.;for(float i=0.;i<4.;i+=1.){float q=i*1.5708+ph;s+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(q),sin(q))*tx*1.2,shadowCoord.z);}shadow=s*.25;}
 #ifndef OHNE_FERNE
 vec2 eg=abs(shadowCoord.xy-.5)*2.;float ed=smoothstep(.86,1.,max(eg.x,eg.y));if(ed>0.)shadow=mix(shadow,uFO>.5?ferne():1.,ed);
 #endif
