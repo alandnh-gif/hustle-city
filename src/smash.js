@@ -38,6 +38,8 @@ class Body {
 export class Smash {
   constructor() { this.cells = new Map(); this.bodies = []; this.bits = []; this.kaputt = []; this.water = []; this.zahl = 0; for (const o of G.world.brk) { if (!o.e.it || o.e[1] > 200) continue; o.a = ART[o.k]; if (!o.a) continue; const k = Math.floor(o.x / CELL) * 1000 + Math.floor(o.z / CELL); let l = this.cells.get(k); if (!l) this.cells.set(k, l = []); l.push(o); } }
   near(x, z) { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), o = []; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const l = this.cells.get((i + u) * 1000 + j + v); if (l) for (const e of l) if (!e.weg) o.push(e); } return o; }
+  /* Druckwelle einer Explosion */
+  druck(x, y, z, r) { for (const o of this.near(x, z)) { const dx = o.x - x, dz = o.z - z, l = hyp(dx, dz) || 1; if (l > r || Math.abs(o.y - y) > 4) continue; this.brich(o, { vx: dx / l * 9, vz: dz / l * 9, yaw: 0, d: { mass: 2, w: 1, l: 2 } }, 11, o.x, o.z); } for (const L of [this.bodies, this.bits]) for (const B of L) { const dx = B.p.x - x, dz = B.p.z - z, l = hyp(dx, dz) || 1; if (l > r * 1.6) continue; B.sleep = false; B.v.x += dx / l * 6; B.v.z += dz / l * 6; B.v.y += 3.5; } }
   /* Auto gegen Ding: true = nachgegeben */
   car(C) {
     const v = hyp(C.vx, C.vz); if (v < 1 || C.boat || C.y < -1) return; const L = this.near(C.x, C.z); if (L.length) for (const o of L) { if (Math.abs(o.y - C.y) > 2.2) continue; if (v < o.a.ab) continue;

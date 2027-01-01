@@ -92,6 +92,7 @@ export class Human {
     if (a.phone > .01) { const c = a.phone; t[ARM_R * 3] = lerp(t[ARM_R * 3], -.7, c); t[ARM_R * 3 + 1] = lerp(0, .3, c); t[FORE_R * 3] = lerp(t[FORE_R * 3], -2.35, c); t[ARM_R * 3 + 2] = lerp(0, -.45, c); add(HEAD, .1, 0, -.12); }
     if (a.wave > .01) { set(ARM_R, -.2, 0, -2.5 * a.wave); set(FORE_R, -.5 + Math.sin(ti * 9) * .4, 0, -.3); }
     if (a.grab > .01) { const c = a.grab; t[ARM_L * 3] = lerp(t[ARM_L * 3], -1.4, c); t[ARM_R * 3] = lerp(t[ARM_R * 3], -1.4, c); t[FORE_L * 3] = lerp(t[FORE_L * 3], -.35, c); t[FORE_R * 3] = lerp(t[FORE_R * 3], -.35, c); }
+    if (a.fessel) { set(ARM_L, .62, 0, -.12); set(ARM_R, .62, 0, .12); set(FORE_L, -.55, 0, -.5); set(FORE_R, -.55, 0, .5); }
     if (a.hands > .01) { const c = a.hands; set(ARM_L, 0, 0, 2.6 * c); set(ARM_R, 0, 0, -2.6 * c); set(FORE_L, -.4); set(FORE_R, -.4); }
     if (a.hit > .01) { rate = 30; add(SPINE, -.45 * a.hit, .3 * a.side * a.hit); add(HEAD, -.4 * a.hit, .5 * a.side * a.hit); add(ARM_L, .2, 0, .6 * a.hit); add(ARM_R, .2, 0, -.6 * a.hit); }
     if (a.sit > .01) { const c = a.sit; set(TH_L, -1.55 * c, .1, 0); set(TH_R, -1.55 * c, -.1, 0); set(SH_L, 1.5 * c); set(SH_R, 1.5 * c); set(SPINE, .15); set(ARM_L, -.7, 0, .05); set(ARM_R, -.7, 0, -.05); set(FORE_L, -.9); set(FORE_R, -.9); add(HEAD, .05, Math.sin(ti * .5) * .3); }

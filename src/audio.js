@@ -48,6 +48,12 @@ export class Sound {
       case 'no': T(190, .14, .16, 'square', 150); break;
       case 'ui': T(720, .05, .07, 'triangle', 900); break;
       case 'taser': for (let i = 0; i < 9; i++) N(.03, 3800, .2 * v, 'bandpass', 3); T(118, .3, .12, 'square'); break;
+      case 'shot_revolver': N(.2, 1500, .95 * v, 'lowpass', .8, 190); N(.05, 4600, .5 * v, 'highpass'); T(140, .15, .6 * v, 'triangle', 40); N(.95, 440, .14 * v, 'lowpass', .5, 90); break;
+      case 'shot_mp': N(.09, 2500, .55 * v, 'lowpass', .9, 420); N(.03, 5600, .35 * v, 'highpass'); T(230, .06, .3 * v, 'triangle', 90); N(.35, 700, .06 * v, 'lowpass', .5, 180); break;
+      case 'shot_praezi': N(.26, 2300, 1.15 * v, 'lowpass', .8, 160); N(.05, 6200, .55 * v, 'highpass'); T(120, .2, .7 * v, 'triangle', 32); N(1.7, 420, .2 * v, 'lowpass', .5, 70); setTimeout(() => N(.05, 2400, .25 * v, 'bandpass', 4), 420); setTimeout(() => N(.05, 1700, .3 * v, 'bandpass', 4), 620); break;
+      case 'rakete': N(.25, 900, .6 * v, 'lowpass', .7, 200); N(.9, 1400, .32 * v, 'bandpass', .8, 4200); break;
+      case 'explosion': N(.9, 900, 1.2 * v, 'lowpass', .7, 60); N(2.2, 160, .6 * v, 'lowpass', .6, 40); T(70, .5, .8 * v, 'sine', 28); for (let i = 0; i < 16; i++) setTimeout(() => N(.03, rnd(2600, 6500), .22 * v, 'bandpass', 3), 180 + i * rnd(25, 60)); break;
+      case 'quietsch': N(.5, 2100, .2 * v, 'bandpass', 7, 2600); N(.45, 2900, .12 * v, 'bandpass', 9, 2300); break;
       case 'splash': N(.6, 900, .5 * v, 'bandpass', .6, 300); N(.3, 3000, .16 * v, 'highpass'); break;
       case 'thunder': N(2.6, 120, .55 * v, 'lowpass', .7, 40); break;
       case 'knurr': T(rnd(85, 105), .42, .26 * v, 'sawtooth', 70); N(.4, 240, .16 * v, 'bandpass', 2); break;
@@ -59,6 +65,7 @@ export class Sound {
       case 'schuettel': for (let i = 0; i < 12; i++) setTimeout(() => N(.06, 1100 + (i % 2) * 500, .11 * v * (1 - i / 14), 'bandpass', 1.1), i * 88); break;
       case 'whine': T(620, .5, .06 * v, 'sine', 900); break;
       case 'bus': N(1.1, 300, .5, 'lowpass', .8, 90); N(.5, 4200, .16, 'highpass'); T(70, 1, .3, 'sawtooth', 52); break;
+      case 'tresor': N(.08, 900, .8 * v, 'bandpass', 2, 300); T(95, .3, .6 * v, 'triangle', 50); setTimeout(() => { N(.05, 1500, .5 * v, 'bandpass', 3); T(140, .25, .4 * v, 'triangle', 70); }, 260); setTimeout(() => { N(1.9, 240, .35 * v, 'bandpass', 2.5, 130); T(62, 1.8, .18 * v, 'sawtooth', 48); }, 520); break;
       case 'klick': N(.02, 3200, .5, 'bandpass', 2); N(.03, 1200, .35, 'bandpass', 2); setTimeout(() => this.noise(.025, 2200, .4, 'bandpass', 2), 70); break;
       case 'wash': N(.5, 2600, .16 * v, 'bandpass', .5, 1600); break;
       case 'beep': T(880, .16, .16, 'square'); break;

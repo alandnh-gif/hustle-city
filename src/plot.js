@@ -5,6 +5,7 @@ import { nah, ueber, zwei, fahrt, auto } from './cine.js';
 import { goTo, deliver, tour, fight, tail, stop, collect, crack, buoys, escape, spot } from './mission.js';
 import { Car } from './vehicles.js';
 import { give } from './combat.js';
+import { tresorDreh, tresorAuf } from './schild.js';
 import { euro, hyp } from './util.js';
 import { NET } from './netx.js';
 const PI = Math.PI, W = () => G.world, F = () => G.quest.f, out = k => () => { const o = W().rooms[k].out; return { x: o.x + Math.sin(o.h) * 1.1, z: o.z + Math.cos(o.h) * 1.1, y: o.y, h: o.h }; }, inr = (k, u, v, h = PI) => () => { const R = W().rooms[k], [x, z] = R.at(u, v); return { x, z, y: R.y, h, room: R }; };
@@ -156,7 +157,7 @@ export const STEPS2 = [
   S('k9_1a', 9, 'Kauf genug Munition', 'Waffen Brandt im Rostviertel', { if: () => F().coup && !armed(), at: shopW, ok: armed, enter() { G.player.gain(200, 'Vorschuss von Nadja'); } }),
   S('k9_2a', 9, 'Geh nachts in die Stadtbank', 'Innenstadt. Kaya wartet schon drinnen', { if: () => F().coup, at: out('bank'), ev: 'in_bank', cut: 'k9_bank' }),
   S('k9_3a', 9, 'Schalte die Wachen aus', 'Schnell und leise. Na ja, schnell', { if: () => F().coup, run: fight(inr('bank', -1.5, -2.6), { n: 2, room: () => W().rooms.bank, gun: .5, wake: 60 }), at: out('bank') }),
-  S('k9_4a', 9, 'Knack den Tresor', 'Bleib dran, bis er offen ist', { if: () => F().coup, run: crack(PL.tresor, 13, { start: () => G.quest.say('Kaya: Ruhig, ganz ruhig. Hör auf das Klicken.') }), at: out('bank'), after() { G.quest.say('Kaya: Offen! Schnapp dir alles, und dann raus hier!'); } }),
+  S('k9_4a', 9, 'Knack den Tresor', 'Bleib dran, bis er offen ist', { if: () => F().coup, run: crack(PL.tresor, 13, { dreh: tresorDreh, auf: () => tresorAuf(1), start: () => G.quest.say('Kaya: Ruhig, ganz ruhig. Hör auf das Klicken.') }), at: out('bank'), after() { G.quest.say('Kaya: Offen! Schnapp dir alles, und dann raus hier!'); } }),
   S('k9_5a', 9, 'Entkomme der Police', 'Raus aus der Bank und weg. Die ganze Stadt sucht dich', { if: () => F().coup, enter() { G.later(1, () => { const R = W().rooms.bank; if (G.room === R) { G.player.tp(R.out.x, R.out.z + 1.5, R.out.h, R.out.y + .5); G.room = null; G.camSnap = true; } const k = G.cars.find(c => c.flucht && !c.dead); if (!k) { const c = new Car('limo', '#20252c', R.out.x + 3, R.out.z + 13, PI / 2, { plate: 'HC-DX 9' }); c.free = c.flucht = 1; c.keep = true; c.parked = true; c.vf = 0; c.place(); } G.quest.say('Dex: Der Fluchtwagen steht direkt vor der Tür. Los, los, los!'); }); }, run: escape(4) }),
   S('k9_6a', 9, 'Bring die Beute in die Scheune', 'Die Crew wartet bei Talheim', { if: () => F().coup, at: out('scheune'), ev: 'in_scheune', open: ['scheune'], cut: 'k9_coup', after() { back(12000); } }),
   S('k9_1b', 9, 'Sammle drei Beweise gegen Falk', 'Juwelier, Club 88 und das Depot. Die Papiere leuchten golden', { if: () => !F().coup, open: ['club'], run: collect(() => { const j = inr('juwelier', 3, -3.4)(), c = inr('club', -5.6, -3)(); return [{ x: j.x, z: j.z, y: j.y, room: 'juwelier', say: 'Du: Quittungen ohne Datum. Alle für Falk.' }, { x: c.x, z: c.z, y: c.y, room: 'club', say: 'Du: Ein Vertrag. Der Club gehört auch Falk!' }, { ...spot(P.depot.x + 9, P.depot.z + 10), say: 'Du: Frachtpapiere. Waffen statt Bananen.' }]; }, 'Beweis einstecken') }),
