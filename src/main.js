@@ -17,7 +17,8 @@ import { loadModels } from './models.js';
 import * as NET from './net.js';
 import { route } from './layout.js';
 import { humanMat as _hm } from './human.js';
-import { humanGeo, CAST, FEIN } from './human.js';
+import { human as bodyD } from './body.js';
+import { verschieden, humanGeo, Human, randomLook, beachLook, CAST, FEIN } from './human.js';
 import { Cine } from './cine.js';
 import { Story, STEPS, SCENES } from './story.js';
 import { SIDE } from './plot.js';
@@ -34,7 +35,7 @@ import { Strand } from './strand.js';
 import * as combat from "./combat.js";
 import { world as combatWorld, equip, give } from './combat.js';
 import { initInput, read, look, lock, setSens, sens } from './input.js';
-import { clamp, damp, dampAng, hyp, lerp, rnd, wrap, pick, Geo, euro, cvTex, raeumen } from './util.js';
+import { rng, clamp, damp, dampAng, hyp, lerp, rnd, wrap, pick, Geo, euro, cvTex, raeumen } from './util.js';
 
 const $ = i => document.getElementById(i), KEY = 'hustle-city-v2', LOAD = 10; let store; try { store = window.localStorage; } catch { }
 G.touch = matchMedia('(pointer:coarse)').matches; if (G.touch) document.body.classList.add('touch');
@@ -167,4 +168,4 @@ for (const k of ['click', 'touchend']) $('boot').addEventListener(k, start);
 $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (G.running) G.save.write(); } catch { } G.running = false; st.set(SP, Math.min(2, G.spar + 1)); melde('Die Grafik wurde angehalten, weil der Speicher voll war. ' + (store ? 'Lade neu, dann startet das Spiel im Sparmodus.' : 'Bitte schließe andere Tabs und lade neu.')); });
  addEventListener('keydown', e => { if (!started && (e.code === 'Enter' || e.code === 'Space')) start(); }); addEventListener('pagehide', () => G.save.write()); document.addEventListener('visibilitychange', () => { if (document.hidden && G.running) { G.save.write(); if (!G.menu && !G.cine.on && !G.player.music) G.ui.open('pause'); } });
 initInput(); build().then(() => requestAnimationFrame(loop)).catch(e => { console.error(e); melde(/webgl/i.test(e.message) ? 'Dieser Browser kann kein 3D (WebGL) darstellen. Bitte öffne das Spiel in Safari oder Chrome.' : 'Beim Aufbau der Stadt ging etwas schief: ' + e.message); });
-window.HC = { meine, pack, hausEcken, westH, Boat, waveY, bed, G, give, equip, combat, sim, cam, view, PLACES, Npc, Car, Heli, spawnCar, THREE, go, roadC, JOBS, STEPS, SCENES, SIDE, BOUNDS, NET, route };
+window.HC = { verschieden, bodyD, humanGeo, Human, CAST, randomLook, beachLook, rng, meine, pack, hausEcken, westH, Boat, waveY, bed, G, give, equip, combat, sim, cam, view, PLACES, Npc, Car, Heli, spawnCar, THREE, go, roadC, JOBS, STEPS, SCENES, SIDE, BOUNDS, NET, route };
