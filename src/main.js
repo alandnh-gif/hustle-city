@@ -1,6 +1,8 @@
 /* Hustle City – Version 4.1. Start, Ladebildschirm, Spielschleife. */
 import * as THREE from 'three';
 import { G } from './state.js';
+import { hausEcken } from './west.js';
+import { westH } from './net.js';
 import { buildWorld } from './district.js';
 import { PLACES, roadC, RAIL_X, landAt, floorAt, BOUNDS } from './world.js';
 import { Post } from './gfx.js';
@@ -137,7 +139,9 @@ function view(dt) {
 let lt = 0, slowF = 0, fT = 0;
 function loop(t) {
   requestAnimationFrame(loop); const raw = clamp((t - lt) / 1000 || .016, .001, .1); lt = t; if (!G.running) return; if (G.menu) { return; } let dt = Math.min(raw, .05); if (G.slow > 0) { G.slow -= raw; dt *= .12; } if (G.ui.wh) dt *= .22;
-  if (!G.menu) { const n = dt > .026 ? 2 : 1; for (let i = 0; i < n; i++) sim(dt / n); } cam(dt); view(dt);
+  /* Ein Fehler darf das Spiel nicht einfrieren: merken und weiterspielen */
+  const sicher = (f, n) => { try { f(); } catch (e) { const L = G.fehler ||= []; if (L.length < 40) L.push(n + ': ' + String(e.stack || e).slice(0, 700)); if (L.length < 6) console.error(n, e); } };
+  if (!G.menu) { const n = dt > .026 ? 2 : 1; for (let i = 0; i < n; i++) sicher(() => sim(dt / n), 'Spiel'); } sicher(() => cam(dt), 'Kamera'); sicher(() => view(dt), 'Bild');
   // Aufloesung anpassen, wenn es ruckelt
   fT += raw; slowF += raw > .03 ? 1 : 0; if (fT > 4) { const s = G.scale || 1; if (slowF > 45 && s > .55) { G.scale = s * .86; size(); } fT = 0; slowF = 0; }
 }
@@ -162,4 +166,4 @@ for (const k of ['click', 'touchend']) $('boot').addEventListener(k, start);
 $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (G.running) G.save.write(); } catch { } G.running = false; st.set(SP, Math.min(2, G.spar + 1)); melde('Die Grafik wurde angehalten, weil der Speicher voll war. ' + (store ? 'Lade neu, dann startet das Spiel im Sparmodus.' : 'Bitte schließe andere Tabs und lade neu.')); });
  addEventListener('keydown', e => { if (!started && (e.code === 'Enter' || e.code === 'Space')) start(); }); addEventListener('pagehide', () => G.save.write()); document.addEventListener('visibilitychange', () => { if (document.hidden && G.running) { G.save.write(); if (!G.menu && !G.cine.on && !G.player.music) G.ui.open('pause'); } });
 initInput(); build().then(() => requestAnimationFrame(loop)).catch(e => { console.error(e); melde(/webgl/i.test(e.message) ? 'Dieser Browser kann kein 3D (WebGL) darstellen. Bitte öffne das Spiel in Safari oder Chrome.' : 'Beim Aufbau der Stadt ging etwas schief: ' + e.message); });
-window.HC = { Boat, waveY, bed, G, give, equip, combat, sim, cam, view, PLACES, Npc, Car, Heli, spawnCar, THREE, go, roadC, JOBS, STEPS, SCENES, SIDE, BOUNDS, NET, route };
+window.HC = { hausEcken, westH, Boat, waveY, bed, G, give, equip, combat, sim, cam, view, PLACES, Npc, Car, Heli, spawnCar, THREE, go, roadC, JOBS, STEPS, SCENES, SIDE, BOUNDS, NET, route };

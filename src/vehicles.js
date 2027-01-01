@@ -59,9 +59,11 @@ export function bakeSit(g0) { const h = new Human(g0); h.a.sit = 1; h.a.grab = .
 export const setDrivers = l => { drivers.length = 0; drivers.push(...l); };
 let glowT; const glowM = {};
 function glow(c, s, o) { if (!glowT) { const [q, x] = canvas(64), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); glowT = cvTex(q); } glowM[c] = glowM[c] || new THREE.SpriteMaterial({ map: glowT, color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); const m = new THREE.Sprite(glowM[c]); m.scale.set(s, s, 1); m.visible = false; return m; }
-const plateCache = new Map();
+/* Kennzeichen zaehlen: das letzte Auto mit einem Schild gibt die Textur wieder frei */
+const plateCache = new Map(), plateN = new Map(), plateFrei = t => { if (!t) return; const n = (plateN.get(t) || 1) - 1; if (n > 0) { plateN.set(t, n); return; } plateN.delete(t); const m = plateCache.get(t); if (m) { m.map.dispose(); m.dispose(); plateCache.delete(t); } };
 export function plateTex(txt) {
   if (!plateCache.has(txt)) { const [c, x] = canvas(256, 56); x.fillStyle = '#f2f2ec'; x.fillRect(0, 0, 256, 56); x.fillStyle = '#1d6a5a'; x.fillRect(0, 0, 30, 56); x.strokeStyle = '#222'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 52); x.fillStyle = '#111'; x.font = '700 42px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 143, 30); plateCache.set(txt, new THREE.MeshStandardMaterial({ map: tex(c, { repeat: false }), roughness: .5 })); }
+  plateN.set(txt, (plateN.get(txt) || 0) + 1);
   return plateCache.get(txt);
 }
 const plateG = new THREE.PlaneGeometry(.46, .1);
@@ -83,7 +85,7 @@ export class Car {
     b.layers.enable(1); if (o.neon) { const u = new THREE.Mesh(memo('ug', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), memo('un' + o.neon, () => { glow('#fff', 1, 1); return new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(o.neon).multiplyScalar(1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -7 }); })); u.scale.set(d.w * 4, 1, d.l * 2.9); u.position.y = .06; this.tilt.add(u); }
     this.hl = new THREE.Mesh(cg.lampF, headOff); this.tl = new THREE.Mesh(cg.lampB, tailOff); this.tilt.add(this.hl, this.tl); this.drv = null;
     this.gl = [-1, 1].map(s => { const q = glow('#ffe2b0', 1.5, .75); q.position.set(s * d.w * .72, .68, d.l + .16); this.tilt.add(q); return q; }); if (wear > .5) this.gl[0].scale.set(.01, .01, 1);
-    for (const s of [1, -1]) { const p = new THREE.Mesh(plateG, plateTex(this.plate)); p.position.set(0, .42, s * (d.l + .056)); if (s < 0) p.rotation.y = Math.PI; this.tilt.add(p); }
+    { const alt = this.plateK, M = plateTex(this.plate); this.plateK = this.plate; plateFrei(alt); for (const s of [1, -1]) { const p = new THREE.Mesh(plateG, M); p.position.set(0, .42, s * (d.l + .056)); if (s < 0) p.rotation.y = Math.PI; this.tilt.add(p); } }
     const rim = o.rim || (wear > .3 ? 'rost' : RIM[type]), rs = d.wr / { alu: .33, sport: .35, stahl: .33, rost: .3, suv: .385 }[rim], wg = wheelGeo(rim, 1); this.rim = rim; this.g.children.filter(c => c !== this.tilt).forEach(c => this.g.remove(c));
     this.wheels = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => { const p = new THREE.Group(), m = new THREE.Mesh(wg, wheelMat); m.castShadow = true; m.scale.set(sx * rs, rs, rs); p.add(m); p.position.set(sx * (d.w - .1), d.wr, sz * d.wb); this.g.add(p); return p; });
     if (o.police) { const mid = (d.cab.t0 + d.cab.t1) / 2, bar = memo('bar', () => new THREE.BoxGeometry(.42, .11, .2)); [[-.32, blueA], [.32, blueB]].forEach(([x, m]) => { const q = new THREE.Mesh(bar, m); q.position.set(x, d.cab.h + .09, mid); this.tilt.add(q); }); this.bl = [-1, 1].map(s => { const q = glow('#2a66ff', 3.4, .9); q.position.set(s * .34, d.cab.h + .16, mid); this.tilt.add(q); return q; });
@@ -136,7 +138,7 @@ export class Car {
     this.wheels.forEach((w, i) => { w.children[0].rotation.x = this.spin; if (i < 2) w.rotation.y = -this.steer; });
     const nt = (G.night > .35 || G.rain > .3) && this.on, cx = G.camera.position.x - this.x, cz = G.camera.position.z - this.z, near = cx * cx + cz * cz < 12000; for (const q of this.gl) q.visible = nt && near && cx * this.fx + cz * this.fz > 2; if (this.bl) { const f = this.siren || this.ai?.mode === 'park' ? Math.floor(G.t * 9) % 6 : 9; this.bl[0].visible = f === 0 || f === 2; this.bl[1].visible = f === 3 || f === 5; } this.hl.material = nt ? headOn : headOff; this.tl.material = this.on && this.brake > 0 && this.vf > .3 ? tailBrake : nt ? tailOn : tailOff;
   }
-  remove() { G.scene.remove(this.g); const i = G.cars.indexOf(this); if (i >= 0) G.cars.splice(i, 1); this.dead = true; }
+  remove() { if (this.dead) return; G.scene.remove(this.g); if (this.own_) { for (const k in this.own_) this.own_[k].dispose(); this.own_ = null; } plateFrei(this.plateK); this.plateK = null; const i = G.cars.indexOf(this); if (i >= 0) G.cars.splice(i, 1); this.dead = true; }
 }
 export function carCollisions() {
   const c = G.cars;
