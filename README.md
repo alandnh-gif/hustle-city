@@ -1,16 +1,22 @@
-# Hustle City – Version 7
+# Rustcrown City – Version 8
 
-Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `hustle-city.html`** (etwa 15 MB, läuft ohne Installation und ohne Internet).
+(früher „Hustle City“)
+
+Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `rustcrown-city.html`** (etwa 19 MB, läuft ohne Installation und ohne Internet).
 
 Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft dir mit der Rostlaube, Rico war mal dein Freund, und Bruno ist dein Hund.
 
 ## So testest du es
 
-**PC:** `hustle-city.html` herunterladen (Datei anklicken, dann „Download raw file“) und doppelklicken. Chrome, Edge, Firefox oder Safari.
+**PC, im Browser:** `rustcrown-city.html` herunterladen (Datei anklicken, dann „Download raw file“) und doppelklicken. Chrome, Edge, Firefox oder Safari.
 
-**iPad:** Eine heruntergeladene HTML-Datei öffnet das iPad meist nur als Vorschau. Besser ist ein Link über GitHub Pages: *Settings → Pages → Branch `main` → Save*. Danach liegt das Spiel unter `https://alandnh-gif.github.io/hustle-city/`. Mit einem kostenlosen GitHub-Konto geht das nur, wenn das Repo öffentlich ist.
+**PC, als Programm (Windows):** Unter *Releases* die Datei `Rustcrown-City-Windows.zip` herunterladen, entpacken und `Rustcrown City.exe` starten. Meldet sich Windows mit „Der Computer wurde geschützt“, auf *Weitere Informationen* und *Trotzdem ausführen* klicken. Das kommt, weil das Programm nicht signiert ist. F11 schaltet das Vollbild um.
 
-Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser in den gewählten Spielstand. Spielstände aus Version 2 bis 6 laufen weiter.
+**iPad:** Am besten über die Webseite (siehe unten). In Safari *Teilen → Zum Home-Bildschirm* legt das Spiel als App ab.
+
+**Webseite mit GitHub Pages einschalten:** *Settings → Pages → Branch `main`, Ordner `/ (root)` → Save*. Nach ein bis zwei Minuten liegt das Spiel unter `https://alandnh-gif.github.io/hustle-city/`. Mit einem kostenlosen GitHub-Konto geht das nur, wenn das Repository öffentlich ist (*Settings → General → Change visibility*).
+
+Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch in den gewählten Spielstand. Spielstände aus Version 2 bis 7 laufen weiter. Browser, Webseite und PC-Programm speichern getrennt: Mit *Mitnehmen* und *Einfügen* auf dem Startbildschirm ziehst du einen Spielstand um.
 
 ## Steuerung
 
@@ -38,6 +44,18 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf 
 **Controller** (Xbox, PlayStation und ähnliche, per Bluetooth oder Kabel): einfach verbinden und eine Taste drücken. Linker Stick laufen und lenken, rechter Stick Kamera, A springen, B ducken, X schlagen, Y Aktion, RT Gas oder schlagen, LT Bremse oder blocken, LB Auswahlrad, RB ausweichen oder Sender wechseln, Steuerkreuz Handy, Bruno, Waffe und Maske. Die ganze Liste steht in *Pause → Einstellungen*.
 
 Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspringen“ für alles.
+
+## Neu in Version 8
+
+- **Fahren:** mehr Grip, Burnouts (Gas und Bremse), Flammen aus dem Auspuff, neue Hupe, Motorsounds bis zum V12.
+- **Autos:** 29 Modelle mit echten Türen, die beim Ein- und Aussteigen aufgehen. Eigene Stoßstangen je Auto, mehr Motoren, Autohaus mit Bildern, neue Waschanlage. Seltene Autos gehören dir, wenn du sie findest. Das Handy ruft dein Auto in 2 Sekunden.
+- **Stadt:** Passanten und Verkehr verhalten sich besser, die Police nimmt auch Passanten fest, 10 Waffen, ruhiges Zielen.
+- **Kroneninsel:** reiches Viertel mit Villen, teuren Autos, Kameras und langer Autobahn. Die Kronenbrücke verbindet das reiche Viertel mit der Altstadt.
+- **Karte** mit einer Liste aller Orte.
+- **Grafik:** echtes Gras, Blumen, Büsche, glatte Wolken, spiegelnde Fenster, neue Haare, Boote und Tresor, Fußspuren im Sand.
+- **Ton:** alle Geräusche und Stimmen neu.
+- **Story:** 26 zusätzliche Missionen. Bruno ist bei manchen dabei, sonst wohnt er in der Garage.
+- **Webseite und Windows-Programm.**
 
 ## Neu in Version 7
 
@@ -121,6 +139,7 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 - Auf einem echten iPad wurde das Spiel noch nicht getestet, nur mit der Safari-Technik (WebKit) unter Linux und in iPad-Größe mit Touch
 - Spiegelungen der Häuser im Meer gibt es nur auf „Hoch“ und „Ultra“
 - Flughafen und Mehrspieler gibt es nicht
+- Das Windows-Programm wurde nur mit der Linux-Ausgabe derselben Hülle getestet, nicht auf einem echten Windows-PC
 - Die neuen Imperium-Texte haben keine Stimmen, nur Schrift
 - Die Bildrate auf echten Geräten wurde nicht gemessen
 - Der Controller wurde nur nachgestellt getestet, nicht mit einem echten Gerät. Vibration gibt es auf dem iPad meist nicht
@@ -133,7 +152,8 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 
 - Körper und Gesichter: MakeHuman (CC0), bearbeitet in Blender
 - Bewegungen: CMU Graphics Lab Motion Capture Database
-- Stimmen: Piper mit den Modellen Thorsten, Kerstin, Eva K, Ramona und Karlsson
+- Stimmen: Supertonic 3, erzeugt mit sherpa-onnx (künstliche Stimmen, keine echten Personen)
+- Windows-Programm: Electron
 - 3D-Technik: three.js
 
 ## Selbst bauen
@@ -143,4 +163,4 @@ npm install
 node build.mjs
 ```
 
-Der Quellcode liegt in `src/`, Bilder und Musik in `assets/`. Heraus kommt wieder `hustle-city.html`.
+Der Quellcode liegt in `src/`, Bilder und Musik in `assets/`. Heraus kommen `rustcrown-city.html` (eine Datei) und `web/` (Webseite). Das Windows-Programm baut `bash app/bauen.sh`.
