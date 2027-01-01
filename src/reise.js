@@ -6,7 +6,7 @@ import { PLACES } from './world.js';
 import { onRoad, nearEdge } from './layout.js';
 import { spot } from './mission.js';
 import { spawnCar } from './traffic.js';
-import { nearSample } from './net.js';
+import { inWest, nearSample } from './net.js';
 import { propMat } from './models.js';
 import { canvas, cvTex, hyp, clamp } from './util.js';
 
@@ -15,7 +15,7 @@ const raum = k => () => G.world.rooms[k].out, ort = k => () => PLACES[k];
 export const ORTE = {
   garage: ['Deine Garage', ort('garage'), 1], mia: ['Mias Schrottplatz', ort('mia')], spaeti: ['Späti Ostkind', ort('shop')], klinik: ['Klinik', raum('klinik'), 1], wache: ['Police-Wache', ort('wache')], autohaus: ['Autohaus', ort('autohaus'), 1], wash: ['Waschstraße', ort('wash')],
   strand: ['Strandbühne', ort('stage2'), 1], camper: ['Wohnwagen am Strand', ort('camper')], plaza: ['Festplatz Skyline', ort('fest'), 1], bank: ['Bank', raum('bank')], taxi: ['Taxizentrale', ort('taxi')], club: ['Hafen und Club', raum('club'), 1], depot: ['Nordsee Logistik', ort('depot')], race: ['Rennstart am Hafen', ort('race')],
-  tanke: ['Tankstelle West', ort('tankeW')], markt: ['Marktplatz Weststadt', ort('markt'), 1], gold: ['Goldmeile', raum('juwelier')], dorf: ['Bergdorf', ort('dorf'), 1], scheune: ['Scheune am Feld', raum('scheune')], villa: ['Villa am Berg', ort('tor')], nacht: ['Treffpunkt Nachtrennen', ort('nacht')] };
+  tanke: ['Tankstelle West', ort('tankeW')], markt: ['Marktplatz Weststadt', ort('markt'), 1], gold: ['Goldmeile', raum('juwelier')], dorf: ['Bergdorf', ort('dorf'), 1], scheune: ['Scheune am Feld', raum('scheune')], villa: ['Villa am Berg', ort('tor')], insel: ['Kroneninsel', ort('insel'), 1], nacht: ['Treffpunkt Nachtrennen', ort('nacht')] };
 export const HALT = [];
 const frei = (x, z, r) => !onRoad(x, z) && !G.world.push(x, z, r, .3, 1.9);
 
@@ -43,7 +43,7 @@ export class Reise {
     G.fade(T, 2.6, () => { G.hour = (G.hour + min / 60) % 24; p.food = Math.max(8, p.food - min * .03); p.tp(s.x, s.z, bus ? h.h : Math.atan2(o.x - s.x, o.z - s.z) || 0); if (s.y !== undefined && p.h.pos) p.h.pos.y = s.y; G.dog?.nachholen(); G.env.update(0, true); G.camSnap = true; G.audio.play('startup'); if (!bus) this.taxiWeg(s); }, () => { p.gone = false; G.stats.reise = (G.stats.reise || 0) + 1; G.ach?.(); G.save.write(); }, `${Math.round(min)} Minuten später`);
   }
   /* das Taxi faehrt nach dem Absetzen weiter */
-  taxiWeg(s) { try { if (s.x < -203) { const q = nearSample(s.x, s.z, 26); if (q && !G.cars.some(c => hyp(c.x - q.x, c.z - q.z) < 7)) spawnCar('limo', '#e8b51c', { e: q.e, d: 1, s: q.s }, { taxi: true }); return; } const e = nearEdge(s.x, s.z); if (!e) return; if (e.d > 30 || G.cars.some(c => hyp(c.x - e.x, c.z - e.z) < 8)) return; spawnCar('limo', '#e8b51c', e.i, e.j, e.a ? [0, 1] : [1, 0], clamp(e.t, 12, 58), { taxi: true }); } catch (x) { console.warn('Taxi', x); } }
+  taxiWeg(s) { try { if (inWest(s.x, s.z)) { const q = nearSample(s.x, s.z, 26); if (q && !G.cars.some(c => hyp(c.x - q.x, c.z - q.z) < 7)) spawnCar('limo', '#e8b51c', { e: q.e, d: 1, s: q.s }, { taxi: true }); return; } const e = nearEdge(s.x, s.z); if (!e) return; if (e.d > 30 || G.cars.some(c => hyp(c.x - e.x, c.z - e.z) < 8)) return; spawnCar('limo', '#e8b51c', e.i, e.j, e.a ? [0, 1] : [1, 0], clamp(e.t, 12, 58), { taxi: true }); } catch (x) { console.warn('Taxi', x); } }
   menue() {
     const w = this.nein(), H = this.halt(), amH = H && H.d < 9, L = Object.keys(ORTE).filter(k => this.k.has(k)), bus = this.art === 'bus', p = G.player, wo = k => { const o = ORTE[k][1](); return hyp(o.x - p.x, o.z - p.z); }, z = L.filter(k => !bus || HALT.some(h => h.id === k)).filter(k => wo(k) > 30).sort((a, b) => wo(a) - wo(b)); return { L: z.map(k => [k, ORTE[k][0], wo(k), this.preis(k, bus)]), zu: w || (bus && !amH ? H ? `Der Bus fährt nur an Haltestellen ab. Die nächste ist ${Math.round(H.d)} m entfernt.` : 'Keine Haltestelle' : ''), bus, n: L.length, N: Object.keys(ORTE).length, H };
   }

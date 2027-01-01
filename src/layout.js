@@ -17,7 +17,7 @@ export const LAND = [
   { id: 'hafen', x0: roadC(7) - M, x1: roadC(10) + M, z0: roadC(0) - M, z1: roadC(4) + M },
 ];
 export const BEACH = { x0: LAND[0].x0, x1: LAND[0].x1, z0: LAND[0].z1, z1: LAND[0].z1 + 74 };
-export const BOUNDS = { x0: -958, x1: 660, z0: -705, z1: 405 };
+export const BOUNDS = { x0: -958, x1: 660, z0: -705, z1: 1040 };
 export const beachY = z => { const u = Math.min(1, Math.max(0, (z - BEACH.z0) / 74)); return .15 - u * u * 2.1 - u * 2.6; };
 
 const W = 20, O = 4, OJ = 9, id = (i, j) => (i + O) + (j + OJ) * W, ex = new Uint8Array(W * 24), ez = new Uint8Array(W * 24), nd = new Uint8Array(W * 24), cell = new Uint8Array(W * 24);
@@ -41,9 +41,10 @@ export const signal = (i, j) => degree(i, j) === 4;
 export const ECK = 2.4, eckeRund = (i, j, sx, sz) => hasZ(i + (sx > 0 ? 1 : 0), j) && hasX(i, j + (sz > 0 ? 1 : 0));
 /* Brueckenkoepfe am Westrand: [Mitte z, halbe Breite] */
 export const KOPF = [[-37, 7], [-481, 9.75]];
-export const imKopf = (x, z) => x < -191.9 && x > -203.1 && KOPF.some(k => Math.abs(z - k[0]) < k[1]);
+export const KOPFS = [[555, 9.75]]; // Autobahn zur Insel beginnt an der Suedkante des Hafens
+export const imKopf = (x, z) => z > 117.9 && z < 129.1 && KOPFS.some(k => Math.abs(x - k[0]) < k[1]) || x < -191.9 && x > -203.1 && KOPF.some(k => Math.abs(z - k[0]) < k[1]);
 export function onRoad(x, z) {
-  if (inWest(x)) return westRoad(x, z); if (imKopf(x, z)) return true;
+  if (inWest(x, z)) return westRoad(x, z); if (imKopf(x, z)) return true;
   const u = (x + HALF) / P, v = (z + HALF) / P, ni = Math.round(u), nj = Math.round(v), dx = Math.abs(u - ni) * P, dz = Math.abs(v - nj) * P;
   if (dx >= RH && dz >= RH && dx < RH + ECK && dz < RH + ECK && Math.hypot(RH + ECK - dx, RH + ECK - dz) > ECK) return hasZ(ni, Math.floor(v)) && hasX(Math.floor(u), nj);
   if (dx < RH && (hasZ(ni, Math.floor(v)) || (dz < RH && isNode(ni, nj)))) return true;
@@ -53,12 +54,12 @@ export const landAt = (x, z) => LAND.find(r => x > r.x0 && x < r.x1 && z > r.z0 
 /* Meeresboden vor dem Strand laeuft sanft aus */
 export const tiefY = z => z < BEACH.z1 ? beachY(z) : Math.max(-6, beachY(BEACH.z1) - (z - BEACH.z1) * .1);
 export function floorAt(x, z, y) {
-  if (inWest(x)) return westFloor(x, z, y);
+  if (inWest(x, z)) return westFloor(x, z, y);
   if (onRoad(x, z)) return 0; if (landAt(x, z)) return .15;
   if (z >= BEACH.z0 && x > BEACH.x0 && x < BEACH.x1) return tiefY(z);
   return -6;
 }
-export function zoneAt(x, z) { if (inWest(x)) { const q = nearSample(x, z, 11); if (q && (q.e.kind === 'mw' || q.e.kind === 'br')) return q.e.kind === 'mw' ? WZ.bahn : { id: 'wasser', name: 'Westbrücke' }; if (x > -318 && floorAt(x, z) < -1) return { id: 'wasser', name: 'Wasser' }; return Math.hypot(x - VILLA.x, z - VILLA.z) < 200 && z < -150 ? WZ.villa : z < -150 ? WZ.wald : z > 95 || x < -620 ? WZ.dorf : WZ.alt; }
+export function zoneAt(x, z) { if (inWest(x, z)) { if (z > 425 || x > 215) { const q = nearSample(x, z, 11); return q && q.e.kind === 'mw' && q.br ? { id: 'inselbahn', name: 'Inselautobahn' } : Math.hypot(x + 755, z - 835) < 200 ? { id: 'insel', name: 'Kroneninsel' } : { id: 'wasser', name: 'Wasser' }; } const q = nearSample(x, z, 11); if (q && (q.e.kind === 'mw' || q.e.kind === 'br')) return q.e.kind === 'mw' ? WZ.bahn : { id: 'wasser', name: 'Westbrücke' }; if (x > -318 && floorAt(x, z) < -1) return { id: 'wasser', name: 'Wasser' }; return Math.hypot(x - VILLA.x, z - VILLA.z) < 200 && z < -150 ? WZ.villa : z < -150 ? WZ.wald : z > 95 || x < -620 ? WZ.dorf : WZ.alt; }
   const l = landAt(x, z); if (l) return l.id === 'rost' && z > roadC(5) + 4 ? ZONES[1] : ZONES.find(q => q.id === l.id); if (z >= BEACH.z0 && Math.abs(x) < 215) return ZONES[1]; return { id: 'wasser', name: onRoad(x, z) ? 'Brücke' : 'Wasser' }; }
 
 /* ---------- Routen ---------- */
@@ -75,10 +76,10 @@ export function distMap(e) { // Entfernung aller Knoten zum Punkt auf Kante e
   D.at2 = (i, j) => D[id(i, j)]; cache.set(k, D); return D;
 }
 /* gemeinsamer Wegegraph: Raster und Westufer */
-const GW = { W0: [0, 2], W1: [0, -4] }; let graph, grade;
+const GW = { W0: [0, 2], W1: [0, -4], A0: [10, 4] }; let graph, grade;
 const build = () => { graph = new Map(); const add = (a, b, L, m) => { let l = graph.get(a); if (!l) graph.set(a, l = []); l.push([b, L, m]); }, gk = (i, j) => i + ',' + j; for (const [i, j, a] of EDGES) { const k = gk(i, j), n = gk(i + (a ? 0 : 1), j + (a ? 1 : 0)); add(k, n, P, null); add(n, k, P, null); } const wk = n => GW[n] ? gk(...GW[n]) : n; for (const e of WE) { const c = e.len * (13 / Math.max(6, e.v)); add(wk(e.a), wk(e.b), c, [e, 1]); if (!e.one) add(wk(e.b), wk(e.a), c, [e, -1]); } grade = new Map(); const v = new Map(); for (const [k, l] of graph) for (const [n] of l) for (const [a, b] of [[k, n], [n, k]]) { if (!v.has(a)) v.set(a, new Set()); v.get(a).add(b); } for (const [k, q] of v) grade.set(k, q.size); };
 const npos = k => WN[k] ? [WN[k].x, WN[k].z] : k.split(',').map(Number).map(roadC), gkey = (i, j) => i + ',' + j;
-const anchor = (x, z) => { if (inWest(x)) { const q = nearSample(x, z, 60) || nearSample(x, z, 400), e = q.e, p = project(q, x, z), s = Math.min(e.len, Math.max(0, p.s)), wk = n => GW[n] ? gkey(...GW[n]) : n; const c = 13 / Math.max(6, e.v); return { x: q.x, z: q.z, w: e, s, ends: [[wk(e.a), s * c, e.one ? null : -1, -q.tx, -q.tz], [wk(e.b), (e.len - s) * c, 1, q.tx, q.tz]] }; } const e = nearEdge(x, z); return { x: e.x, z: e.z, e, ends: [[gkey(e.i, e.j), e.t, 0, e.a ? 0 : -1, e.a ? -1 : 0], [gkey(e.i + (e.a ? 0 : 1), e.j + (e.a ? 1 : 0)), P - e.t, 0, e.a ? 0 : 1, e.a ? 1 : 0]] }; };
+const anchor = (x, z) => { if (inWest(x, z)) { const q = nearSample(x, z, 60) || nearSample(x, z, 400), e = q.e, p = project(q, x, z), s = Math.min(e.len, Math.max(0, p.s)), wk = n => GW[n] ? gkey(...GW[n]) : n; const c = 13 / Math.max(6, e.v); return { x: q.x, z: q.z, w: e, s, ends: [[wk(e.a), s * c, e.one ? null : -1, -q.tx, -q.tz], [wk(e.b), (e.len - s) * c, 1, q.tx, q.tz]] }; } const e = nearEdge(x, z); return { x: e.x, z: e.z, e, ends: [[gkey(e.i, e.j), e.t, 0, e.a ? 0 : -1, e.a ? -1 : 0], [gkey(e.i + (e.a ? 0 : 1), e.j + (e.a ? 1 : 0)), P - e.t, 0, e.a ? 0 : 1, e.a ? 1 : 0]] }; };
 const poly = (e, s0, s1) => { const o = [], a = Math.min(s0, s1), b = Math.max(s0, s1); for (let i = 0; i < e.p.length; i += 3) if (e.p[i].s > a && e.p[i].s < b) o.push([e.p[i].x, e.p[i].z]); return s1 < s0 ? o.reverse() : o; };
 export function route(x0, z0, x1, z1, dir) { // Punkte entlang der Strassen; kn: Kreuzungen darin (Stelle, Zahl der Strassen, Strasse davor und danach); dir: Fahrtrichtung, damit man nicht unnoetig wenden muss
   if (!graph) build(); const a = anchor(x0, z0), b = anchor(x1, z1), pts = [[x0, z0], [a.x, a.z]], kn = pts.kn = [];

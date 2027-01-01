@@ -1,20 +1,24 @@
 /* Westufer: Gelaende, geschwungene Strassen, Kreisverkehre, Autobahn mit Auffahrten, Bruecken, Tunnel. */
 const { sin, cos, min, max, hypot, floor, abs, round, PI } = Math;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, v) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-export const WEST = { x0: -985, x1: -296, z0: -668, z1: 372 };
-export const RING = { x: -470, z: -20, r: 19 }, RING2 = { x: -575, z: 262, r: 16 }, VILLA = { x: -697, z: -306, y: 44 };
+export const WEST = { x0: -985, x1: 680, z0: -668, z1: 1040 }; // Westufer und Kroneninsel
+export const INSEL = { x: -755, z: 835, r: 180 };
+export const RING = { x: -470, z: -20, r: 19 }, RING2 = { x: -575, z: 262, r: 16 }, RING3 = { x: -625, z: 815, r: 17 }, VILLA = { x: -697, z: -306, y: 44 };
 const hill = (x, z, cx, cz, rx, rz, h) => { const d = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2; return d < 1 ? h * (1 - d) ** 2 : 0; };
+/* Kroneninsel: flach, mit Strand ringsum und einem Park auf dem Huegel */
+function inselN(x, z) { const dx = x - INSEL.x, dz = z - INSEL.z, d = hypot(dx, dz); if (d > 240) return -6; const a = Math.atan2(dx, dz), e = INSEL.r + 9 * sin(a * 3 + 1) + 6 * sin(a * 5 + 2) - d; return e < 0 ? max(-6, e * .3 - .1) : min(1.9, e * .085 - .1) + sm(20, 55, e) * 1.5 + hill(x, z, -765, 888, 62, 40, 6) + .25 * sin(x * .05) * cos(z * .06); }
 export function natural(x, z) {
+  if (z > 430 || x > -203) return inselN(x, z);
   const e = min(-318 + 14 * sin(z * .013) + 8 * sin(z * .031) - x, z + 640 + 9 * sin(x * .03), 345 + 10 * sin(x * .024) - z);
   let h = e < 0 ? max(-6, e * .3 - .1) : min(1.9, e * .085 - .1);
   if (e > 0) { const k = sm(20, 90, e); h += k * (1.1 + 1.1 * sin(x * .021 + 1) * cos(z * .017) + .5 * sin(x * .05 + z * .04)); h += hill(x, z, VILLA.x, VILLA.z, 205, 190, 44) + hill(x, z, -405, -315, 92, 105, 31) + hill(x, z, -880, -40, 120, 190, 38) + hill(x, z, -560, -520, 170, 110, 26) + hill(x, z, -790, -560, 160, 120, 34); h += sm(-890, -985, x) * (46 + 14 * sin(z * .02) + 8 * sin(z * .05)); }
   return h;
 }
 /* Punkte: [x, z] folgt dem Gelaende, [x, z, y] feste Hoehe, 'Name' = Knoten */
-const c1 = RING, c2 = RING2;
-const N = { W0: [-185, -37, 0], W1: [-185, -481, 0], E: [c1.x + c1.r, c1.z, 2.4], N: [c1.x, c1.z - c1.r, 2.4], W: [c1.x - c1.r, c1.z, 2.4], S: [c1.x, c1.z + c1.r, 2.4], J1: [-384, -165, 6], J2: [-380, 95, 5.5], K1: [-478, -118], K2: [-474, 62], K3: [-700, -199, 19], K4: [-745, 130], K5: [-842, 180], K6: [-575, -5], K7: [-530, -24], V: [VILLA.x + 6, VILLA.z + 22, VILLA.y - .6], E2: [c2.x + c2.r, c2.z, 2.6], N2: [c2.x, c2.z - c2.r, 2.6], W2: [c2.x - c2.r, c2.z, 2.6], S2: [c2.x, c2.z + c2.r, 2.6], H: [-650, 318] };
-const arc = (c, a, b) => { const o = []; for (let i = 1; i < 6; i++) { const t = a + (b - a) * i / 6; o.push([c.x + sin(t) * c.r, c.z + cos(t) * c.r, c === c1 ? 2.4 : 2.6]); } return o; };
-export const KIND = { mw: { hw: 9.2, lane: 5.2, v: 21 }, alt: { hw: 4.3, lane: 2.05, v: 8, walk: 2.4 }, land: { hw: 4, lane: 1.95, v: 13.5 }, berg: { hw: 4.1, lane: 2, v: 9.5 }, ramp: { hw: 4, lane: 1.9, v: 10 }, dirt: { hw: 2.7, lane: 1.1, v: 7 }, gasse: { hw: 2, lane: .2, v: 5 }, ring: { hw: 5, lane: 0, v: 6.5, one: true }, br: { hw: 5.4, lane: 2.3, v: 12 } };
+const c1 = RING, c2 = RING2, c3 = RING3;
+const N = { W0: [-185, -37, 0], W1: [-185, -481, 0], E: [c1.x + c1.r, c1.z, 2.4], N: [c1.x, c1.z - c1.r, 2.4], W: [c1.x - c1.r, c1.z, 2.4], S: [c1.x, c1.z + c1.r, 2.4], J1: [-384, -165, 6], J2: [-380, 95, 5.5], K1: [-478, -118], K2: [-474, 62], K3: [-700, -199, 19], K4: [-745, 130], K5: [-842, 180], K6: [-575, -5], K7: [-530, -24], V: [VILLA.x + 6, VILLA.z + 22, VILLA.y - .6], E2: [c2.x + c2.r, c2.z, 2.6], N2: [c2.x, c2.z - c2.r, 2.6], W2: [c2.x - c2.r, c2.z, 2.6], S2: [c2.x, c2.z + c2.r, 2.6], H: [-650, 318], A0: [555, 111, 0], E3: [c3.x + c3.r, c3.z, 3.2], N3: [c3.x, c3.z - c3.r, 3.2], W3: [c3.x - c3.r, c3.z, 3.2], S3: [c3.x, c3.z + c3.r, 3.2], I1: [-880, 842, 3.3] };
+const arc = (c, a, b) => { const o = []; for (let i = 1; i < 6; i++) { const t = a + (b - a) * i / 6; o.push([c.x + sin(t) * c.r, c.z + cos(t) * c.r, c === c1 ? 2.4 : c === c2 ? 2.6 : 3.2]); } return o; };
+export const KIND = { mw: { hw: 9.2, lane: 5.2, v: 21 }, alt: { hw: 4.3, lane: 2.05, v: 8, walk: 2.4 }, land: { hw: 4, lane: 1.95, v: 13.5 }, berg: { hw: 4.1, lane: 2, v: 9.5 }, ramp: { hw: 4, lane: 1.9, v: 10 }, allee: { hw: 4.6, lane: 2.2, v: 10.5, walk: 2.6 }, dirt: { hw: 2.7, lane: 1.1, v: 7 }, gasse: { hw: 2, lane: .2, v: 5 }, ring: { hw: 5, lane: 0, v: 6.5, one: true }, br: { hw: 5.4, lane: 2.3, v: 12 } };
 const DEF = [
   ['br', 'Westbrücke', ['W0', [-205, -37, 0], [-262, -35, 6.5], [-325, -26, 3.4], [-385, -14, 2.4], [-430, -17, 2.4], 'E']],
   ['mw', 'Stadtautobahn', ['W1', [-206, -481, 0], [-262, -484, 6.5], [-330, -481, 8], [-384, -455, 7.5], [-408, -400, 6.5], [-404, -335, 6], [-394, -250, 6], 'J1', [-371, -95, 8.2], [-367, -20, 9.9], [-371, 50, 7.4], 'J2', [-400, 160, 4.4], [-440, 222, 3.4], [-495, 256, 2.8], [-532, 262, 2.6], 'E2']],
@@ -25,6 +29,9 @@ const DEF = [
   ['alt', 'Fischergasse', ['S', [-471, 30], 'K2']], ['land', 'Dorfstraße', ['K2', [-484, 110], [-510, 160], [-545, 203], [-571, 230], 'N2']],
   ['ramp', 'Auffahrt Altstadt', ['J1', [-398, -137], [-425, -120], [-452, -116], 'K1']], ['ramp', 'Auffahrt Süd', ['J2', [-396, 78], [-428, 64], [-455, 60], 'K2']],
   ['dirt', 'Feldweg', ['S2', [-592, 303], 'H', [-728, 302], [-800, 250], 'K5', [-852, 100], [-832, 20], [-792, -50], [-745, -115], [-708, -165], 'K3']], ['dirt', 'Hofweg', ['K4', [-795, 142], 'K5']],
+  ['mw', 'Inselautobahn', ['A0', [555, 129, 0], [554, 165, 2.4], [549, 205, 5.6], [535, 246, 7.4], [508, 283, 8], [474, 312, 8], [440, 330, 8], [400, 349, 8], [340, 377, 8], [260, 414.7, 8], [160, 461.7, 8], [60, 508.7, 8], [-40, 555.7, 8], [-140, 602.8, 8], [-240, 649.8, 8], [-330, 692, 8], [-410, 729.7, 8], [-470, 758, 7.6], [-520, 781.5, 6], [-560, 799, 4.2], [-586, 809, 3.4], 'E3']],
+  ['ring', 'Kronenkreisel', ['E3', ...arc(c3, PI / 2, PI), 'N3']], ['ring', '', ['N3', ...arc(c3, PI, PI * 1.5), 'W3']], ['ring', '', ['W3', ...arc(c3, PI * 1.5, PI * 2), 'S3']], ['ring', '', ['S3', ...arc(c3, 0, PI / 2), 'E3']],
+  ['allee', 'Kronenallee', ['N3', [-630, 772], [-652, 742], [-692, 720], [-750, 710], [-808, 719], [-852, 754], [-876, 800], 'I1', [-869, 890], [-838, 931], [-788, 955], [-732, 958], [-684, 941], [-648, 908], [-629, 866], 'S3']], ['allee', 'Perlenweg', ['W3', [-690, 823], [-750, 834], [-820, 841], 'I1']],
   ['gasse', 'Katzengasse', ['K2', [-512, 52], [-542, 30], 'K6']], ['gasse', 'Schmiedgasse', ['K1', [-516, -100], [-538, -62], 'K7']],
 ];
 export const nodes = {}, edges = [], samples = [];
@@ -75,9 +82,9 @@ export function padsFertig() {
 }
 export function westH(x, z) { const u = (x - WEST.x0) / HC, v = (z - WEST.z0) / HC; if (u < 0 || v < 0 || u >= HS - 1 || v >= HT - 1) return -6; const i = floor(u), j = floor(v), a = u - i, b = v - j, k = j * HS + i; return (HG[k] * (1 - a) + HG[k + 1] * a) * (1 - b) + (HG[k + HS] * (1 - a) + HG[k + HS + 1] * a) * b; }
 /* Bruecke/Tunnel als zweite Ebene. y = Hoehe des Fragenden */
-export function layer(x, z, y) { if (x > -192 || x < -520) return null; const q = nearSample(x, z, 13, q => q.br || q.tu); if (!q) return null; const p = project(q, x, z); if (abs(p.lat) > q.e.hw + .5 || abs(p.u) > 1.6) return null; if (y === undefined ? q.tu || westH(q.x, q.z) > -.5 : q.br ? y < p.y - 1.7 : y > p.y + 5.6) return null; return { y: p.y, q, p }; }
+export function layer(x, z, y) { if ((x > -192 || x < -520) && z < 117) return null; const q = nearSample(x, z, 13, q => q.br || q.tu); if (!q) return null; const p = project(q, x, z); if (abs(p.lat) > q.e.hw + .5 || abs(p.u) > 1.6) return null; if (y === undefined ? q.tu || westH(q.x, q.z) > -.5 : q.br ? y < p.y - 1.7 : y > p.y + 5.6) return null; return { y: p.y, q, p }; }
 /* Hoehe genau auf der gezeichneten Fahrbahn: bei mehreren Strassen uebereinander gilt die oberste */
-export const RANK = { dirt: 0, gasse: .012, mw: .022, br: .032, ramp: .042, land: .052, berg: .052, alt: .064, ring: .078 };
+export const RANK = { dirt: 0, gasse: .012, mw: .022, br: .032, ramp: .042, land: .052, berg: .052, allee: .06, alt: .064, ring: .078 };
 const bE = new Int32Array(edges.length), bD = new Float32Array(edges.length), bQ = []; let bN = 0;
 export function fahrY(x, z) {
   const u = round((x - WEST.x0) / HC), v = round((z - WEST.z0) / HC); if (u < 0 || v < 0 || u >= HS || v >= HT || RD[v * HS + u] > 2.6) return null; const g = westH(x, z); bN++; const L = []; const i = floor(x / SC), j = floor(z / SC);
@@ -86,9 +93,9 @@ export function fahrY(x, z) {
   return h;
 }
 export function westFloor(x, z, y) { const l = layer(x, z, y); if (l) return l.y + RANK[l.q.e.kind]; if (x >= WEST.x1) return -6; const f = fahrY(x, z); return f === null ? westH(x, z) : f; }
-export const inWest = x => x < -203;
+export const inWest = (x, z) => x < -203 || z > 425 || x > 215 && z > 129;
 /* Leitplanken und Tunnelwaende: Kreis r zurueckschieben */
-export function railPush(x, z, r, y) { if (x > -203 || x < -560) return null; const l = layer(x, z, y); let q = l?.q; if (!q) { q = nearSample(x, z, 11, q => q.e.kind === 'mw' && !q.br && !q.tu && abs(q.y - y) < 2.5); if (!q) return null; const e = q.e, p = project(q, x, z); if (q.auf && p.lat > 0) return null; if (min(q.s, e.len - q.s) < 26 || abs(p.lat) > e.hw + 1.2) return null; const lim = e.hw - .1 - r, o = abs(p.lat); if (o <= lim || o > e.hw + .3) return mid(q, p, r); return [-q.tz * Math.sign(p.lat) * (lim - o), q.tx * Math.sign(p.lat) * (lim - o)]; }
+export function railPush(x, z, r, y) { if (z < 117 && (x > -203 || x < -560)) return null; const l = layer(x, z, y); let q = l?.q; if (!q) { q = nearSample(x, z, 11, q => q.e.kind === 'mw' && !q.br && !q.tu && abs(q.y - y) < 2.5); if (!q) return null; const e = q.e, p = project(q, x, z); if (q.auf && p.lat > 0) return null; if (min(q.s, e.len - q.s) < 26 || abs(p.lat) > e.hw + 1.2) return null; const lim = e.hw - .1 - r, o = abs(p.lat); if (o <= lim || o > e.hw + .3) return mid(q, p, r); return [-q.tz * Math.sign(p.lat) * (lim - o), q.tx * Math.sign(p.lat) * (lim - o)]; }
   if (min(q.s, q.e.len - q.s) < 30) { const nd = q.s < 30 ? q.e.a : q.e.b; if (nd[0] === 'J' && nearSample(x, z, 9, o => o.e.kind === 'ramp')) return null; }
   const e = q.e, p = l.p, lim = e.hw - .12 - r, o = abs(p.lat); if (o > lim) return [-q.tz * Math.sign(p.lat) * (lim - o), q.tx * Math.sign(p.lat) * (lim - o)]; return mid(q, p, r); }
 const mid = (q, p, r) => { if (q.e.kind !== 'mw' || min(q.s, q.e.len - q.s) < 30 || r > 3) return null; const o = abs(p.lat), lim = .3 + r; if (o >= lim) return null; const g = Math.sign(p.lat) || 1; return [-q.tz * g * (lim - o), q.tx * g * (lim - o)]; };

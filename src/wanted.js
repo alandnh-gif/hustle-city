@@ -1,4 +1,5 @@
 /* Fahndung: Zeugen, Sterne, Suchkreis und was die Police ueber dich weiss. */
+import { siehtKamera, melden } from './insel.js';
 import { G } from './state.js';
 import { hyp, clamp, wrap } from './util.js';
 import { PLACES } from './world.js';
@@ -25,6 +26,7 @@ export class Wanted {
     if (!cop) for (const c of G.cars) if (c.o.police && c.ai && hyp(c.x - x, c.z - z) < 34 && G.world.sees(c.x, 1.4, c.z, x, 1.2, z)) cop = true;
     if (kind === 'vandal') { if (cop && !this.level) this.report(kind, d, x, z); return; }
     if (cop || kind === 'cop' || kind === 'ramcop') return this.report(kind, d, x, z);
+    if (z > 600) { const k = siehtKamera(x, z); if (k) return melden(k, kind, x, z); }
     for (const [cx, cy, cz] of G.world.cams) if (hyp(cx - x, cz - z) < 17 && G.world.sees(cx, cy, cz, x, 1.3, z)) { G.later(1.4, () => { G.ui.toast('Eine Kamera hat dich gefilmt'); this.report(kind, d, x, z); }); return; }
     let n = 0; for (const p of G.peds) { if (n > 1 || p.fixed || ['down', 'call', 'fight'].includes(p.state)) continue; const q = p.h.pos, l = hyp(q.x - x, q.z - z); if (l > 24 || (p !== victim && !G.world.sees(q.x, 1.6, q.z, x, 1.2, z))) continue; if (p === victim && Math.random() < .35) continue; p.setCall(kind, d); n++; }
     if (n && !this.told) { this.told = true; G.ui.toast('Ein Zeuge ruft die Police – halte ihn auf oder verschwinde'); G.later(25, () => this.told = false); }
