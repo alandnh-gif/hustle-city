@@ -1,7 +1,10 @@
 /* Liest die gepackten Blender-Daten: Kopf mit Feldliste, dann Rohdaten (deflate). */
 import { inflateSync } from 'fflate';
+/* Dichte Textform: 13 Bit in je zwei druckbaren Zeichen (91 Zeichen, ohne < & "), 8 Prozent kleiner als base64 */
+export const dicht = t => { let p = 0; while (t.charCodeAt(p) < 33) p++; const n = parseInt(t.slice(p, p + 7), 36), a = new Uint8Array(n); let b = 0, k = 0, o = 0; for (let i = p + 7; o < n; i += 2) { const v = D91[t.charCodeAt(i)] + D91[t.charCodeAt(i + 1)] * 91; b |= v << k; k += 13; while (k >= 8 && o < n) { a[o++] = b; b >>>= 8; k -= 8; } } return a; };
+const D91 = new Uint8Array(128); { let n = 0; for (let c = 33; c < 127; c++) if (c !== 34 && c !== 38 && c !== 60) D91[c] = n++; }
 const TY = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array, i4: Int32Array, f4: Float32Array };
-export const raw = id => { const e = document.getElementById(id), s = atob(e.textContent.trim()), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); e.remove(); /* Rohdaten nicht doppelt behalten */ return a; };
+export const raw = id => { const e = document.getElementById(id), a = dicht(e.textContent); e.remove(); /* Rohdaten nicht doppelt behalten */ return a; };
 export function unpack(u8) {
   const d = inflateSync(u8), n = new DataView(d.buffer, d.byteOffset).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(d.subarray(4, 4 + n))), B = 4 + n, o = { meta: J.m };
   for (const k in J.a) { const [t, sh, off] = J.a[k], T = TY[t.slice(0, 2)], c = sh.reduce((a, b) => a * b, 1), p = B + off;

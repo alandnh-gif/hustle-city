@@ -1,4 +1,5 @@
 /* Zwischensequenzen: Kamerafahrten, Mimik, Gestik, Untertitel, Entscheidungen. */
+import { dicht } from './pack.js';
 import * as THREE from 'three';
 import { G } from './state.js';
 import { Npc } from './npc.js';
@@ -56,7 +57,7 @@ export class Cine {
     }, 430);
   }
   /* Stimmen liegen als kleine MP3-Stuecke in der Datei */
-  line(who, txt) { if (!this.vb) { const e = document.getElementById('d-voices'); if (!e || this.vx) return null; this.vx = 1; const s = atob(e.textContent), u = this.vb = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); e.remove(); const n = new DataView(u.buffer).getUint32(0, true); this.vi = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))); this.v0 = 4 + n; } let v = 5381; const k = who + '|' + txt; for (let i = 0; i < k.length; i++) v = (Math.imul(v, 33) ^ k.charCodeAt(i)) >>> 0; return this.vi[v.toString(36)] || null; }
+  line(who, txt) { if (!this.vb) { const e = document.getElementById('d-voices'); if (!e || this.vx) return null; this.vx = 1; const u = this.vb = dicht(e.textContent); e.remove(); const n = new DataView(u.buffer).getUint32(0, true); this.vi = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))); this.v0 = 4 + n; } let v = 5381; const k = who + '|' + txt; for (let i = 0; i < k.length; i++) v = (Math.imul(v, 33) ^ k.charCodeAt(i)) >>> 0; return this.vi[v.toString(36)] || null; }
   voiced(who, txt, vol = 1, tel = false) { this.hush(); const A = G.audio, q = this.voice && A.on && A.c ? this.line(who, txt) : null; if (!q) return 0; const id = this.vn = (this.vn || 0) + 1, o = this.v0 + q[0], c = A.c; c.decodeAudioData(this.vb.slice(o, o + q[1]).buffer, b => { if (this.vn !== id) return; const s = c.createBufferSource(), g = c.createGain(), an = this.an ||= c.createAnalyser(); an.fftSize = 512; s.buffer = b; g.gain.value = vol * 1.5; let n = s; if (tel) { const h = c.createBiquadFilter(), l = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 480; l.type = 'lowpass'; l.frequency.value = 2900; s.connect(h); h.connect(l); n = l; } n.connect(g); g.connect(an); g.connect(A.vo); s.onended = () => { if (this.src === s) { this.src = null; this.busy = false; } }; s.start(); this.src = s; this.sg = g; }, () => { this.busy = false; }); this.busy = true; return q[2]; }
   /* Mundoeffnung aus der echten Lautstaerke */
   loud() { if (!this.src || !this.an) return 0; const d = this.ab ||= new Uint8Array(512); this.an.getByteTimeDomainData(d); let s = 0; for (let i = 0; i < 512; i++) s += (d[i] - 128) ** 2; return Math.sqrt(s / 512) / 128; }
