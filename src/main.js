@@ -1,4 +1,4 @@
-/* Hustle City – Version 4.1. Start, Ladebildschirm, Spielschleife. */
+/* Hustle City – Version 5. Start, Ladebildschirm, Spielschleife. */
 import * as THREE from 'three';
 import { G } from './state.js';
 import { hausEcken } from './west.js';
@@ -155,7 +155,7 @@ function start() {
   if (started) return; started = true; G.audio.start(); G.audio.music(window.SONG || ''); window.SONG = null; document.body.classList.replace('tap', 'loading'); try { if (G.touch && document.documentElement.requestFullscreen && !/iPad|Mac/.test(navigator.userAgent)) document.documentElement.requestFullscreen().catch(() => { }); } catch { } const sl = [...document.querySelectorAll('#slides i')], t0 = performance.now(); lock(); let cur = -1;
   const f = () => { const t = (performance.now() - t0) / 1000, k = Math.min(3, Math.floor(t / LOAD * 4)); if (k !== cur) { sl.forEach((s, i) => s.classList.toggle('on', i === k)); cur = k; $('tip').textContent = TIPS[k]; } const pr = ready ? t / LOAD : Math.min(.96, t / LOAD); $('lb').style.transform = `scaleX(${Math.min(1, pr)})`; if (t < LOAD || !ready) return setTimeout(f, 40); go(); }; f();
 }
-const TIPS = ['Neu: das Westufer mit Bergen, Tunnel, Altstadt und der Villa auf dem Hügel.', 'Deine Rostlaube springt nicht immer an. Gib einfach weiter Gas.', 'Wirst du gesucht? Mülltonnen, Gassen und das Parkhaus sind gute Verstecke.', 'Alles beginnt mit 5 Euro und einem Schlafsack.'];
+const TIPS = ['Neu: Kauf dir Firmen, stell eine Crew ein und nimm Rico die Stadt ab.', 'Deine Rostlaube springt nicht immer an. Gib einfach weiter Gas.', 'Nachts ab 21 Uhr wartet Yara in der Innenstadt auf Gegner fürs Rennen.', 'Alles beginnt mit 5 Euro und einem Schlafsack.'];
 function go() { setTimeout(() => { ok = true; if (!G.touch) st.set(ST, 0); }, 12000); setInterval(() => raeumen(G.renderer, 0), 15000); G.audio.stopMusic(); G.audio.loops(); if (!G.audio.on) G.audio.setOn(false); document.body.className = document.body.className.replace('loading', 'play'); G.running = true; G.ui.stars(); G.ui.wear(); if (!window.NOSTORY) G.quest.begin(neu); else G.quest.show(); if (!neu) G.ui.big('Hustle City', 'Willkommen zurück'); lt = performance.now(); lock(); if (!G.touch && !neu) setTimeout(() => { if (!document.pointerLockElement && !G.noLock) G.ui.toast('Klick ins Bild, um die Kamera zu steuern'); }, 800); }
 /* Shader einzeln und mit Pausen bauen, fuer genau das Ziel, in das spaeter gezeichnet wird (sonst baut die Grafikkarte alles doppelt) */
 async function shaderBauen() {

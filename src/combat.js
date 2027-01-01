@@ -93,7 +93,7 @@ const clerks = []; let geo = 0;
 const MENU = { markt: ['shop', 'Einkaufen'], back: ['imbiss', 'Etwas essen'], essen: ['imbiss', 'Etwas essen'], friseur: ['barber', 'Zum Friseur'], mode: ['nova', 'Kleidung ansehen'], wasch: ['wasch', 'Kleidung waschen'], technik: ['technik', 'Technik ansehen'], waffen: ['waffen', 'Waffen ansehen'], werk: ['werk', 'Mit der Werkstatt reden'], schmuck: ['schmuck', 'Schmuck ansehen'], apotheke: ['apotheke', 'Apotheke'] };
 const CASH = { markt: [70, 160], back: [40, 90], essen: [60, 130], friseur: [40, 100], mode: [160, 340], wasch: [30, 70], technik: [180, 380], werk: [90, 210], schmuck: [900, 1700], apotheke: [90, 180] };
 export function actions(add) { // vom Spieler: was geht hier?
-  const p = G.player, y = p.y, hi = y > 200, R = G.room; for (const d of drops) if (Math.abs(d.y - y) < 1.5) add(d.x, d.z, 1.6, `${WPN[d.k].n} aufheben`, () => p.work(.3, () => take(d)), .8);
+  const p = G.player, y = p.y, hi = y > 200, R = G.room; for (const d of drops) if (Math.abs(d.y - y) < 1.5) add(d.x, d.z, 1.6, `${WPN[d.k].n} aufheben`, () => p.work(.3, () => take(d)), -.3);
   if (hi && R) { add(R.x, R.z - .5, 1.7, 'Rausgehen', () => go(R, false), .2); own(add, R, p); }
   for (const s of G.world.shops) { if (Math.abs(s.x - p.x) > 5 || Math.abs(s.z - p.z) > 5 || Math.abs(s.y - y) > 2) continue; if (s.closed > G.t) { add(s.x, s.z, 1.8, `Nach dem Überfall geschlossen (${Math.ceil((s.closed - G.t) / 60)} min)`, () => G.audio.play('no')); continue; } if (s.rob) { continue; }
     if (p.wp && s.kind !== 'waffen') add(s.x, s.z, 2.3, 'Laden überfallen', () => rob(s), .5); else { const m = MENU[s.kind]; add(s.x, s.z, 2.1, m[1], () => { G.ui.snackName = s.name; G.ui.shop = s; G.ui.open(m[0]); }, .35); } }

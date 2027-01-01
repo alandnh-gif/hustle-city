@@ -1,4 +1,4 @@
-# Hustle City – Version 4.1
+# Hustle City – Version 5
 
 Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `hustle-city.html`** (etwa 15 MB, läuft ohne Installation und ohne Internet).
 
@@ -10,7 +10,7 @@ Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft di
 
 **iPad:** Eine heruntergeladene HTML-Datei öffnet das iPad meist nur als Vorschau. Besser ist ein Link über GitHub Pages: *Settings → Pages → Branch `main` → Save*. Danach liegt das Spiel unter `https://alandnh-gif.github.io/hustle-city/`. Mit einem kostenlosen GitHub-Konto geht das nur, wenn das Repo öffentlich ist.
 
-Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser. Spielstände aus Version 2 und 3 laufen weiter.
+Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser. Spielstände aus Version 2 bis 4 laufen weiter.
 
 ## Steuerung
 
@@ -33,6 +33,30 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf 
 | Esc oder P | Pause-Knopf | Pause, Grafik, Ton |
 
 Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspringen“ für alles.
+
+## Neu in Version 5
+
+**Repariert**
+- Abstürze durch zu viel Speicher: Bilder und Figuren werden jetzt wieder freigegeben, das Spiel spart von selbst, wenn es eng wird
+- Alle 132 Häuser am Westufer stehen sauber auf dem Gelände und haben ein Fundament. Keins steckt mehr im Berg
+- Neue Auffahrten zwischen Altstadt und Autobahn
+- Löcher im Tunnel, Grünstich, flackernde Böden und mehr
+
+**Neu**
+- **Figuren:** neue Gesichter, Haare und Hände, Streetwear mit Ketten, Uhren, Brillen, Caps und Tattoos, Sommerkleidung am Strand
+- **15 Autos:** Sportwagen, Supersportwagen, Geländewagen, Pick-up, Limousinen und die Rostkarre
+- **Tuning für alle Autos** mit Vorschau vor dem Kauf: Lack, Folien, Sticker, Felgen, Anbauteile, Breitbau, Motor, Turbo, Nitro, Bremsen, Fahrwerk, Scheiben, Neon, Auspuff, Hupe, Kennzeichen und Innenraum. Die Rostkarre wird Schritt für Schritt restauriert
+- **Grafik:** Klarlack, echtes Himmelslicht mit Spiegelungen, Straßen, Autos und Kleidung werden nass und trocknen langsam. Viele gleiche Dinge werden zusammen gezeichnet
+- **Imperium** (Handy → Imperium): 4 Firmen, 8 Leute für deine Crew, Ricos Angriffe und seine 5 Reviere, 8 seltene Autos zum Sammeln und Ausstellen
+- **Autohaus:** jedes Auto ansehen, Farbe wählen und kaufen
+- **Nachtrennen** (21 bis 5 Uhr), **Stadtfest** mit Feuerwerk (jeden dritten Tag) und **Stürme** mit Blitz und Donner
+
+### So kommst du an dein Imperium
+
+1. Geh zu Alis Waschanlage am Strand und kauf sie (700 €). Die goldene Fahne zeigt, was dir gehört.
+2. In der App sammelst du die Einnahmen ein und siehst Probleme. Reparieren kannst du selbst vor Ort oder gegen Geld.
+3. Stell Leute ein: Stärke schützt vor Rico, Technik repariert, Charme bringt mehr Geld. Wer mitkommt, kämpft an deiner Seite.
+4. Nimm Rico seine Reviere ab. Je weniger er hat, desto seltener greift er an.
 
 ## Neu in Version 4.1 (iPad-Start)
 

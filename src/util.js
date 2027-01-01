@@ -113,7 +113,8 @@ export function mat4(x, y, z, sx = 1, sy = 1, sz = 1, r) {
    nach dem Hochladen in die Grafikkarte geleert, und Hilfsflaechen ohne Textur ebenso. */
 const CV = [], TX = []; let runde = 0;
 export function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); if (!x) throw new Error('Zu wenig Speicher zum Zeichnen'); CV.push([c, runde]); return [c, x]; }
-export function merke(t) { TX.push([t, runde]); return t; }
+/* Wird eine Textur weggeworfen, bevor sie geraeumt ist, darf raeumen() sie nicht wieder hochladen (sonst bleibt sie fuer immer liegen) */
+export function merke(t) { TX.push([t, runde]); t.addEventListener('dispose', () => { const i = TX.findIndex(e => e[0] === t); if (i >= 0) TX.splice(i, 1); }); return t; }
 export const behalte = c => { const i = CV.findIndex(e => e[0] === c); if (i >= 0) CV.splice(i, 1); return c; };
 export const cvTex = c => merke(new THREE.CanvasTexture(c));
 export function raeumen(R, klein, alles) {
