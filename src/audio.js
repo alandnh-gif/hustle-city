@@ -64,6 +64,7 @@ export class Sound {
       case 'cloth': N(.25, 1500, .12, 'bandpass', .6, 700); break;
       case 'spray': N(.9, 5200, .16, 'highpass'); break;
       case 'tool': for (let i = 0; i < 5; i++) T(rnd(900, 1500), .07, .1, 'square', 0, i * .12); break;
+      case 'nitro': N(.9, 2600, .22, 'bandpass', .7); N(.5, 700, .16, 'lowpass', .8); T(180, .7, .05, 'sawtooth', 420); break;
       case 'horn': T(390, .4, .13, 'sawtooth'); T(490, .4, .1, 'sawtooth'); break;
       case 'busted': [330, 262, 196].forEach((f, i) => T(f, .5, .2, 'sawtooth', 0, i * .24)); break;
     } }

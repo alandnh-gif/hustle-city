@@ -126,7 +126,7 @@ export const SCENES = {
     shots: [
       { t: 3.2, cam: k => { const e = ex(); return [e[0] + o.fx * .7 - o.fz * 2.2, 1.2, e[1] + o.fz * .7 + o.fx * 2.2, e[0] - o.fx * .5, 1, e[1] - o.fz * .5, 40, 1]; }, pose: { mia: 'fire' }, tick(k, t) { if (Math.random() < .3) { const e = ex(); G.fx.sparks(e[0] - o.fx * .4, 1, e[1] - o.fz * .4, 3); } if (!(t - (k.tt || -1) < .8)) { k.tt = t; G.audio.play('tool'); } } },
       { cam: nah('mia', { side: .5 }), who: 'mia', mood: 'ernst', say: 'Halt mal … und jetzt …', pose: { mia: 'fire' } },
-      { t: 3, cam: auto(() => o, { a: -.75, d: 4.6, h: .9, turn: .4 }), do() { o.health = 100; G.rewear(); o.on = true; G.audio.play('startup'); for (let i = 0; i < 14; i++) G.fx.smoke(o.x - o.fx * o.d.l, .4, o.z - o.fz * o.d.l, .4); }, moods: { mia: 'froh' }, pose: { mia: null } },
+      { t: 3, cam: auto(() => o, { a: -.75, d: 4.6, h: .9, turn: .4 }), do() { o.health = 100; o.o.rs = Math.max(o.o.rs || 0, 2); G.rewear(); o.on = true; G.audio.play('startup'); for (let i = 0; i < 14; i++) G.fx.smoke(o.x - o.fx * o.d.l, .4, o.z - o.fz * o.d.l, .4); }, moods: { mia: 'froh' }, pose: { mia: null } },
       { cam: nah('mia', { side: .4 }), who: 'mia', mood: 'lachen', say: 'Hörst du das? Er schnurrt! Na ja. Er knurrt.', do(k) { k.put('mia', X + .7, Z, -1.9); k.look('mia', 'me'); k.look('me', 'mia'); } },
       { cam: nah('me', { side: -.4 }), who: 'me', mood: 'froh', say: 'Mia, du bist unglaublich. Was schulde ich dir?' },
       { cam: ueber('me', 'mia'), who: 'mia', mood: 'ernst', say: G.quest.f.tasche ? 'Die Wahrheit. Man hat dich mit Ricos Tasche gesehen. Pass auf, der frisst dich.' : 'Nichts. Ali sagt, du arbeitest wie ein Pferd. Solche Leute brauche ich.', pose: { mia: 'cross' } },
