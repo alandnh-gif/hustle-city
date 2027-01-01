@@ -123,6 +123,10 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 - Flughafen und Mehrspieler gibt es nicht
 - Die neuen Imperium-Texte haben keine Stimmen, nur Schrift
 - Die Bildrate auf echten Geräten wurde nicht gemessen
+- Der Controller wurde nur nachgestellt getestet, nicht mit einem echten Gerät. Vibration gibt es auf dem iPad meist nicht
+- Stimmen gibt es in der Geschichte und im Radio. Bruno bellt, knurrt und hechelt mit künstlich erzeugten Tönen
+- Im Fotomodus kannst du im Auto und im Wasser keine Posen wählen
+- Bei Taxi und Bus wird die Fahrt übersprungen, du fährst nicht sichtbar mit
 - Die Grafik ist stilisiert und kommt nicht an ein großes Konsolenspiel heran
 
 ## Verwendete Quellen
