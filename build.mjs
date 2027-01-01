@@ -6,7 +6,7 @@ const fonts = [['Anton', 400, 'anton/files/anton-latin-400-normal'], ['Sedgwick 
   .map(([n, w, f]) => `@font-face{font-family:"${n}";font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${b64(F + f + '.woff2')}) format("woff2")}`).join('\n');
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'safari15', write: false, legalComments: 'inline' });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const slides = ['skyline', 'schrottauto', 'verfolgung', 'villa'].map(n => existsSync(`assets/${n}.jpg`) ? `<i style="background-image:url(data:image/jpeg;base64,${b64(`assets/${n}.jpg`)})"></i>` : '<i></i>').join('');
+const slides = ['l-skyline', 'l-autos', 'l-crew', 'l-strand', 'l-schnee', 'l-nacht'].map(n => existsSync(`assets/${n}.webp`) ? `<i style="background-image:url(data:image/webp;base64,${b64(`assets/${n}.webp`)})"></i>` : '<i></i>').join('');
 const star = '<svg viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.700 7.300.8-5.400 5 1.500 7.200L12 17.900l-6.500 3.600L7 14.300l-5.400-5 7.300-.8z"/></svg>'.repeat(6);
 const data = [['d-human', 'human.bin'], ['d-hatlas', 'hatlas.webp'], ['d-hnorm', 'hnorm.webp'], ['d-cars', 'cars.bin'], ['d-props', 'props.bin'], ['d-houses', 'houses.bin'], ['d-voices', 'voices.bin']].map(([id, f]) => `<script type="text/plain" id="${id}">${b64('assets/v3/' + f)}</script>`).join('\n');
 const put = { '<!--DATA-->': data, '/*FONTS*/': fonts, '/*CSS*/': rd('src/style.css', 'utf8'), '/*STARS*/': star, '/*SLIDES*/': slides, '/*SONG*/': b64('assets/loading.mp3'), '/*GAME*/': js };
