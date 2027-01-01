@@ -56,19 +56,28 @@ function bauen(c, sd) {
   const sitzF = c.tuerF ||= '#' + new THREE.Color(...(d.innenF || [.05, .048, .046])).getHexString(), teil = (G, M, x, y, z, a, b, e, rx = 0) => { const q = new THREE.Mesh(G, M); q.position.set(sd * x, y, z); q.scale.set(a, b, e); q.rotation.x = rx; q.receiveShadow = true; in_.add(q); return q; }, yt = min(v[1], h[1]), yb = P.reduce((m, p) => min(m, p[1]), 9), H = yt - yb, zh = h[0], zv = P.reduce((m, p) => p[1] < yb + .02 ? max(m, p[0]) : m, -9), lz = zv - zh;
   const tm = new THREE.Mesh(tg, mat('#2b2b2f')); tm.receiveShadow = true; in_.add(tm);
   teil(WUERFEL, mat(sitzF === '#000000' ? '#3a3634' : sitzF, .7), xi - .012, yb + H * .66, zh + lz * .5, .03, H * .26, lz * .74); teil(WUERFEL, mat('#1a1a1c', .6), xi - .045, yb + H * .47, zh + lz * .42, .09, .045, lz * .52); teil(WUERFEL, mat('#c9ccd0', .25, 1), xi - .035, yb + H * .74, zh + lz * .78, .018, .026, .13); teil(WUERFEL, mat('#c9ccd0', .25, 1), xi - .03, yb + H * .535, zh + lz * .45, .012, .012, lz * .5); teil(RUND, mat('#111113', .9), xi - .012, yb + H * .22, zh + lz * .84, .03, H * .15, H * .15); teil(RUND, mat('#77797e', .4, .8), xi - .008, yb + H * .22, zh + lz * .84, .03, H * .165, H * .165); teil(WUERFEL, mat('#1a1a1c', .9), xi - .03, yb + H * .15, zh + lz * .36, .06, H * .2, lz * .5); teil(WUERFEL, mat('#141416', .8), xi + .05, yt + .002, zh + (v[0] - zh) * .5, W * .14, .018, (v[0] - zh) * .97);
-  c.tilt.add(piv); return { piv, L, r, tg };
+  c.tilt.add(piv); return { piv, L, r, tg, nr: ++NR };
 }
+let NR = 0;
+/* Innenhaut: Dach, Saeulen, Seiten und Spritzwand von innen. Ohne sie schaut man durch das Auto hindurch */
+const hautM = new THREE.MeshStandardMaterial({ color: '#2a2a2e', roughness: .92, side: THREE.BackSide });
+function haut(c) {
+  if (c.haut?.m === c.body) { c.haut.h.geometry = c.body.geometry; return; } hautWeg(c); const P = T[c.type], W = c.d.w, v = P[P.length - 1], yb = P.reduce((m, p) => min(m, p[1]), 9), g = new THREE.Group(), h = new THREE.Mesh(c.body.geometry, hautM); h.receiveShadow = true; g.add(h);
+  const zv = P.reduce((m, p) => p[1] < yb + .02 ? max(m, p[0]) : m, -9), wand = new THREE.Mesh(WUERFEL, mat('#1c1c1f', .95)); const y0 = yb - .03, y1 = v[1] - .07; wand.scale.set(W * 1.56, y1 - y0, .03); wand.position.set(0, (y0 + y1) / 2, max(zv + .1, v[0] - .04)); g.add(wand); c.tilt.add(g); c.haut = { g, h, m: c.body };
+}
+function hautWeg(c) { if (c.haut) { c.haut.g.removeFromParent(); c.haut = null; } }
+function alleZu(c) { const L = Object.values(c.tuer || {}).filter(t => t.B).sort((a, b) => b.B.nr - a.B.nr); for (const t of L) zu(c, t); hautWeg(c); }
 function zu(c, t) { for (const [m, g, s] of t.B.L) if (m.geometry === s) m.geometry = g; t.B.piv.removeFromParent(); t.B.r.dispose(); t.B.tg.dispose(); t.B = null; }
 /* Tuer auf (ziel 1) oder zu (0); halt: geht nach so vielen Sekunden von selbst zu */
 export function tuer(c, sd, ziel, halt = 0) {
-  if (!T[c?.type] || !c.body || c.dead || ziel && (c.x - G.camera.position.x) ** 2 + (c.z - G.camera.position.z) ** 2 > 2500) return; const t = (c.tuer ||= {})[sd] ||= { k: 0, v: 0, ziel: 0, halt: 0, B: null }; if (ziel && !t.ziel && t.k < .05) ton(c, 0); t.ziel = ziel; t.halt = halt; OFFEN.add(c);
+  if (!T[c?.type] || !c.body || c.dead || ziel && (c.x - G.camera.position.x) ** 2 + (c.z - G.camera.position.z) ** 2 > 2500) return; const t = (c.tuer ||= {})[sd] ||= { k: 0, v: 0, ziel: 0, halt: 0, B: null }; if (ziel && !t.ziel && t.k < .05) ton(c, 0); t.ziel = ziel; t.halt = halt; c.tuer[-sd] ||= { k: 0, v: 0, ziel: 0, halt: 0, B: null }; OFFEN.add(c);
 }
-const ton = (c, zuf) => { const P = G.player; if (!P || Math.hypot(c.x - P.h.pos.x, c.z - P.h.pos.z) > 26) return; G.audio.play('door', zuf ? .8 : .45); };
-export function tuerenWeg(c) { if (!c.tuer) return; for (const k in c.tuer) if (c.tuer[k].B) zu(c, c.tuer[k]); c.tuer = null; OFFEN.delete(c); }
+const ton = (c, zuf) => { const P = G.player; if (!P || Math.hypot(c.x - P.h.pos.x, c.z - P.h.pos.z) > 26) return; G.audio.play(zuf ? 'door' : 'tuer_auf', .9, c); };
+export function tuerenWeg(c) { if (!c.tuer) return; alleZu(c); c.tuer = null; OFFEN.delete(c); }
 /* Karosserie wird getauscht: Schnitt verwerfen, Stand merken; der naechste Takt schneidet neu */
-export function tuerNeu(c) { if (c.tuer) for (const k in c.tuer) if (c.tuer[k].B) zu(c, c.tuer[k]); }
+export function tuerNeu(c) { if (c.tuer) alleZu(c); else hautWeg(c); }
 export function tuerTick(dt) {
-  for (const c of OFFEN) { if (!c.tuer || c.dead) { tuerenWeg(c); OFFEN.delete(c); continue; } let an = false;
-    for (const s in c.tuer) { const t = c.tuer[s], sd = +s; if (t.halt > 0 && (t.halt -= dt) <= 0) t.ziel = 0; if (t.ziel && abs(c.vf || 0) > 3) t.ziel = 0; const k0 = t.k; t.k = t.ziel ? damp(t.k, 1, 9, dt) : t.k - dt * (1.4 + (1 - t.k) * 3.2); if (t.k <= 0) { t.k = 0; if (k0 > 0) { ton(c, 1); c.wank = .5; } if (t.B) zu(c, t); continue; } an = true; if (!t.B) t.B = bauen(c, sd); const e = t.k, p = t.B.piv; if (FLUEGEL[c.type]) { p.rotation.y = -sd * .22 * min(1, e * 2); p.rotation.x = 1.02 * clamp(e * 1.2 - .2, 0, 1); } else p.rotation.y = -sd * 1.08 * e; }
-    if (!an) { c.tuer = null; OFFEN.delete(c); } }
+  for (const c of OFFEN) { if (!c.tuer || c.dead) { tuerenWeg(c); OFFEN.delete(c); continue; } let an = false; for (const s in c.tuer) if (c.tuer[s].ziel || c.tuer[s].k > 0) an = true; if (!an) { tuerenWeg(c); continue; }
+    for (const s in c.tuer) { const t = c.tuer[s], sd = +s; if (t.halt > 0 && (t.halt -= dt) <= 0) t.ziel = 0; if (t.ziel && abs(c.vf || 0) > 3) t.ziel = 0; const k0 = t.k; t.k = t.ziel ? damp(t.k, 1, 9, dt) : t.k - dt * (1.4 + (1 - t.k) * 3.2); if (t.k <= 0) { t.k = 0; if (k0 > 0) { ton(c, 1); c.wank = .5; } } if (!t.B) t.B = bauen(c, sd); const e = t.k, p = t.B.piv; if (FLUEGEL[c.type]) { p.rotation.y = -sd * .22 * min(1, e * 2); p.rotation.x = 1.02 * clamp(e * 1.2 - .2, 0, 1); } else p.rotation.y = -sd * 1.08 * e; }
+    haut(c); }
 }
