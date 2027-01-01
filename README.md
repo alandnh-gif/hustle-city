@@ -88,6 +88,8 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 - Auf einem echten iPad wurde das Spiel noch nicht getestet, nur mit der Safari-Technik (WebKit) unter Linux und in iPad-Größe mit Touch
 - Spiegelungen der Häuser im Meer gibt es nur auf „Hoch“ und „Ultra“
 - Flughafen und Mehrspieler gibt es nicht
+- Die neuen Imperium-Texte haben keine Stimmen, nur Schrift
+- Die Bildrate auf echten Geräten wurde nicht gemessen
 - Die Grafik ist stilisiert und kommt nicht an ein großes Konsolenspiel heran
 
 ## Verwendete Quellen
