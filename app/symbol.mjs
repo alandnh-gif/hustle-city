@@ -1,0 +1,4 @@
+/* Setzt Symbol und Namen in die exe */
+import { readFileSync, writeFileSync } from 'node:fs'; import * as PE from 'pe-library'; import * as R from 'resedit';
+const [, , a, b, ico] = process.argv, exe = PE.NtExecutable.from(readFileSync(a)), res = PE.NtExecutableResource.from(exe), I = R.Data.IconFile.from(readFileSync(ico)), g = R.Resource.IconGroupEntry.fromEntries(res.entries)[0];
+R.Resource.IconGroupEntry.replaceIconsForResource(res.entries, g.id, g.lang, I.icons.map(i => i.data)); const v = R.Resource.VersionInfo.fromEntries(res.entries)[0]; v.setFileVersion(8, 0, 0, 0); v.setProductVersion(8, 0, 0, 0); v.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'Rustcrown City', FileDescription: 'Rustcrown City', CompanyName: 'Rustcrown City', LegalCopyright: '', OriginalFilename: 'Rustcrown City.exe', InternalName: 'Rustcrown City' }); v.outputToResourceEntries(res.entries); res.outputResource(exe); writeFileSync(b, Buffer.from(exe.generate()));
