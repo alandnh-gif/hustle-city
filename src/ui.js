@@ -1,7 +1,8 @@
 /* Oberflaeche: Anzeigen, Minimap mit Route, Auswahlrad, Handy, Karte, Tacho, Menues. */
+import { strecke, ansage, zeig } from './navi.js';
 import { G } from './state.js';
 import { clamp, hyp, euro, canvas, behalte, TAU, damp } from './util.js';
-import { RH, BH, blockC, roadC, RAIL_X, RAIL0, RAIL1, LAND, BEACH, BOUNDS, EDGES, CELLS, isBridge, zoneAt, route, pathLen, PLACES, P as PITCH } from './world.js';
+import { RH, BH, blockC, roadC, RAIL_X, RAIL0, RAIL1, LAND, BEACH, BOUNDS, EDGES, CELLS, isBridge, zoneAt, pathLen, PLACES, P as PITCH } from './world.js';
 import { OUTFITS, MASKS, HAIR } from './player.js';
 import { WEST, westH, edges as WE } from './net.js';
 import { TYPES } from './vehicles.js';
@@ -82,7 +83,8 @@ export class Ui {
     const fi = P.swim ? 2 : +!!P.fightNear; if (this.last.fi !== fi) { this.last.fi = fi; $('crT').textContent = ['Ducken', 'Ausweichen', 'Tauchen'][fi]; }
     if (W.level) { const k = W.known, s = W.seen ? 'Du wirst gesehen' : W.out ? 'Ungesehen: Sterne sinken' : 'Raus aus dem Suchkreis oder verstecken'; this.set('wS', s); this.cls('stars', 'hide', !W.seen); const m = P.car ? k.car === P.car.sig : false; const tag = (id, on, hot) => { const c = on ? hot ? 'hot' : 'cool' : 'none'; if (this.last[id] !== c) { this.last[id] = c; $(id).className = c; } }; tag('kF', k.face, k.face === P.face && !P.mask); tag('kO', !!k.outfit, k.outfit === P.outfit); tag('kC', !!k.car, m); } const ph = !W.level && W.photo; this.cls('photo', 'on', ph); if (ph) { this.set('photoT', W.risk() ? 'Fahndungsfoto: Du wirst erkannt' : 'Fahndungsfoto: Du bist getarnt'); this.cls('photo', 'ok', !W.risk()); }
     const z = zoneAt(P.x, P.z); if (z.id !== this.zone && !G.cine.on) { if (this.zone && z.id !== 'wasser') { $('zone').textContent = z.name; this.anim($('zone')); } if (z.id !== 'wasser' || !this.zone) this.zone = z.id; }
-    this.rT = (this.rT || 0) - dt; if (this.rT < 0) { this.rT = .8; const q = this.goal(); this.route = q && hyp(q.x - P.x, q.z - P.z) > 14 ? route(P.x, P.z, q.x, q.z) : null; if (this.route && this.route.length > 3) { const r = this.route, a = r[1], b = r[2], d = (b[0] - a[0]) * (P.x - a[0]) + (b[1] - a[1]) * (P.z - a[1]); if (d >= 0 && hyp(P.x - a[0], P.z - a[1]) < 12) r.splice(1, 1); } if (G.way && hyp(G.way.x - P.x, G.way.z - P.z) < 14) { G.way = null; this.toast('Ziel erreicht', 'good'); } this.set('dist', q ? (d => d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 10) * 10 + ' m')(this.route ? pathLen(this.route) : hyp(q.x - P.x, q.z - P.z)) : ''); }
+    this.rT = (this.rT || 0) - dt; if (this.rT < 0) { this.rT = .8; const q = this.goal(); this.route = strecke(q)?.R || null; this.nT = 0; if (G.way && hyp(G.way.x - P.x, G.way.z - P.z) < 14) { G.way = null; this.toast('Ziel erreicht', 'good'); } this.set('dist', q ? (d => d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 10) * 10 + ' m')(this.route ? pathLen(this.route) : hyp(q.x - P.x, q.z - P.z)) : ''); }
+    this.nT = (this.nT || 0) - dt; if (this.nT <= 0) { this.nT = .15; zeig(ansage(this.goal())); }
     this.mT = (this.mT || 0) - dt; if (this.mT <= 0 && this.base) { this.mT = 1 / 24; const c = $('map'), zz = P.car ? 1.05 + (1 - clamp(Math.abs(P.car.vf || 0) / 30, 0, 1)) * .55 : 1.9; this.zm = damp(this.zm || zz, zz, 2, .04); const yw = G.yaw, k = c.width / 260; this.drawMap(this.mm, { w: c.width, h: c.height, cx: P.x, cz: P.z, zoom: this.zm * k, rot: yw - Math.PI, k, fy: .62, clamp: true }); const a = Math.PI - yw, sx = -Math.sin(a), sy = -Math.cos(a), f = Math.min(44 / Math.abs(sx || .001), 40 / Math.abs(sy || .001)); $('north').style.left = 50 + sx * f + '%'; $('north').style.top = 50 + sy * f + '%'; }
   }
   esc() { if (G.cine.on) return; if (this.wh) return this.wheel(false); if (this.kind === 'map') return this.toggleMap(); if (G.menu) this.close(); else this.open('pause'); }

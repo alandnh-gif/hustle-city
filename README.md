@@ -83,6 +83,13 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 - **Boote** fahren, schwimmen, Brandung und Fußspuren im Sand
 - **Alles aus Version 2:** sechs Jobs, Garage, Tuning, Hund Bruno, Police mit sechs Sternen, Tag, Nacht und Regen
 
+### Nachtrag 5.1
+
+- Straßenschilder neu gebaut: Pfosten und Rückseiten sind jetzt sichtbar, größer, auch nachts gut lesbar
+- Abbiege-Anzeige links neben Geld und Sternen: Pfeil, Meter und Ansage zu Mission, Job oder eigenem Wegpunkt
+- Routen auf der Autobahn führen nicht mehr erst in die falsche Richtung
+- Die eigene Figur bleibt beim Einsteigen nicht mehr neben dem Auto stehen
+
 ## Bekannte Grenzen
 
 - Auf einem echten iPad wurde das Spiel noch nicht getestet, nur mit der Safari-Technik (WebKit) unter Linux und in iPad-Größe mit Touch
