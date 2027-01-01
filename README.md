@@ -10,7 +10,7 @@ Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft di
 
 **PC, im Browser:** `rustcrown-city.html` herunterladen (Datei anklicken, dann „Download raw file“) und doppelklicken. Chrome, Edge, Firefox oder Safari.
 
-**PC, als Programm (Windows):** Unter *Releases* die Datei `Rustcrown-City-Windows.zip` herunterladen, entpacken und `Rustcrown City.exe` starten. Meldet sich Windows mit „Der Computer wurde geschützt“, auf *Weitere Informationen* und *Trotzdem ausführen* klicken. Das kommt, weil das Programm nicht signiert ist. F11 schaltet das Vollbild um.
+**PC, als Programm (Windows):** `Rustcrown-City-Windows.zip` entpacken und `Rustcrown City.exe` starten. Die ZIP-Datei ist mit 161 MB zu groß für das Repository. Sie gehört unter *Releases* (*Releases → Create a new release → Tag `v8.0.0` → ZIP hineinziehen → Publish release*) oder wird mit `bash app/bauen.sh` neu gebaut. Meldet sich Windows mit „Der Computer wurde geschützt“, auf *Weitere Informationen* und *Trotzdem ausführen* klicken. Das kommt, weil das Programm nicht signiert ist. F11 schaltet das Vollbild um.
 
 **iPad:** Am besten über die Webseite (siehe unten). In Safari *Teilen → Zum Home-Bildschirm* legt das Spiel als App ab.
 
