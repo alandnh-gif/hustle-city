@@ -29,15 +29,16 @@ export function druckBauen() {
 export function figurMat(mat) {
   mat.onBeforeCompile = function (s) {
     THREE.Material.prototype.onBeforeCompile.call(this, s); s.uniforms.uFein = FEIN; s.uniforms.uDr = DR;
-    s.vertexShader = 'varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;\n' + s.vertexShader.replace('#include <skinbase_vertex>', `#include <skinbase_vertex>
-vBP=position;vTint=vec3(1.);vBeug=0.;vMus=vec3(0.);vMuc=vec3(0.);
+    s.vertexShader = 'varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;varying float vNass;\n' + s.vertexShader.replace('#include <skinbase_vertex>', `#include <skinbase_vertex>
+vBP=position;vTint=vec3(1.);vBeug=0.;vMus=vec3(0.);vMuc=vec3(0.);vNass=0.;
 #ifdef USE_SKINNING
 {vec2 q=fract(uv)*2048.;int k=-1;if(q.x<512.||q.x>1552.&&q.y>1552.)k=0;else if(q.y<1024.)k=2;else if(q.y<1536.)k=3;else if(q.x<1024.||q.x<1280.&&q.y>1792.&&q.y<1920.)k=1;else if(q.x>1284.&&q.y>1798.&&position.y<1.56&&position.z>-.13&&abs(q.x-1400.)+abs(q.y-1900.)>.8)k=2;
+{int z=textureSize(boneTexture,0).x;vNass=texelFetch(boneTexture,ivec2(24%z,24/z),0).w;}
 if(k>=0){int z=textureSize(boneTexture,0).x,j=k*4;vTint+=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);
 if(k==2&&q.y<1024.){j=16;vMus=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);j=20;vMuc=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);}}
 if(k>1)vBeug=(1.-dot(normalize(boneMatX[1].xyz),normalize(boneMatY[1].xyz)))*min(1.,min(skinWeight.x,skinWeight.y)*3.);}
 #endif`);
-    s.fragmentShader = 'varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;uniform float uFein;uniform sampler2D uDr;\n' + NZ + TATT + '\n' + s.fragmentShader
+    s.fragmentShader = 'varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;varying float vNass;uniform float uFein;uniform sampler2D uDr;\n' + NZ + TATT + '\n' + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec2 fq=fract(vMapUv)*2048.;float fZ=step(1.,vMapUv.x);{float mw=max(1.,max(length(dFdx(fq)),length(dFdy(fq)))),ml=log2(mw);if(fq.x>1024.&&fq.x<1280.&&fq.y>1792.&&fq.y<1920.){float y=mod(fq.y,64.)/64.,u=(fq.x-1024.)/256.,weib=step(1856.,fq.y),mi=.47-.2*sin(u*2.35)+.1*u*u,di=mix(.17,.115,weib)*smoothstep(-.06,.12,u)*(1.-.72*smoothstep(.45,1.,u)),st=fN(vec3(u*58.-y*16.,y*3.,weib*9.))-.5;diffuseColor.a=clamp(.9-(abs(y-mi)/max(di,.01)-.75)*1.1+st*1.5*(1.-smoothstep(.6,3.2,ml)),0.,1.)*step(u,.95);}else if(fq.y>1536.&&fq.x>=512.&&fq.x<1022.)diffuseColor.a*=1.+min(ml,3.)*.3;}float fD=length(vViewPosition),fNah=uFein*(1.-smoothstep(5.,15.,fD));
 float fMet=0.;float fHaut=float(fq.x<512.||fq.x>1552.&&fq.y>1552.),fHaar=float(fq.y>1536.&&fq.x>=512.&&fq.x<1022.),fAuge=float(fq.x>1024.&&fq.x<1280.&&fq.y>1536.&&fq.y<1792.),fStoff=float(fq.x>=512.&&fq.y<1536.),fRipp=0.;
@@ -54,9 +55,10 @@ diffuseColor.rgb*=mix(vec3(1.),1.+vMuc,w);}
 diffuseColor.rgb=min(diffuseColor.rgb*vTint,vec3(.92));if(fq.x>1024.&&fq.x<1280.&&fq.y>1792.&&fq.y<1920.)diffuseColor.rgb=diffuseColor.rgb*.5;
 if(fHaut>.5){float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l)*vec3(1.05,1.,.95),diffuseColor.rgb,.80);if(fZ>.5)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.18+vec3(.008,.011,.016),tatt(vBP)*.86);}else if(fZ>.5&&fq.x>1280.&&fq.x<1535.&&fq.y>1790.){fMet=1.;diffuseColor.rgb=vColor.rgb*1.15;}
 if(fHaut>.5&&fNah>.01){float m=fN(vBP*38.)*.6+fN(vBP*120.)*.4,p=fN(vBP*vec3(900.));diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.94,.86,.84),vec3(1.05,1.06,1.06),m)*(.95+.08*p),fNah);}
+float fNs=0.;if(vNass>.01&&fAuge<.5){float n=fN(vBP*9.)*.6+fN(vBP*26.)*.4,o=smoothstep(-.1,1.7,vBP.y)*.35;fNs=smoothstep(1.-vNass*1.35,1.3-vNass*1.05,n*.65+o+.12);diffuseColor.rgb*=mix(vec3(1.),fHaut>.5?vec3(.93):vec3(.46,.48,.52),fNs);}
 if(fHaar>.5)diffuseColor.rgb*=mix(.8,1.12,fN(vec3(fq.x*.6,fq.y*.05,vBP.x*60.)));
 if(fAuge>.5)diffuseColor.rgb*=vec3(.86,.85,.84);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * 1.25 * texture2D(normalMap, vNormalMapUv).b;if(fAuge>.5)roughnessFactor=.07;if(fHaut>.5)roughnessFactor=clamp(roughnessFactor*mix(1.,.82+.36*fN(vBP*260.),fNah),.3,1.);if(fHaar>.5)roughnessFactor=.62;if(fMet>.5)roughnessFactor=.2;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * 1.25 * texture2D(normalMap, vNormalMapUv).b;if(fAuge>.5)roughnessFactor=.07;if(fHaut>.5)roughnessFactor=clamp(roughnessFactor*mix(1.,.82+.36*fN(vBP*260.),fNah),.3,1.);if(fHaar>.5)roughnessFactor=.62;roughnessFactor*=mix(1.,fHaut>.5?.42:.55,fNs);if(fMet>.5)roughnessFactor=.2;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness;if(fMet>.5)metalnessFactor=.8;')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.xy*=1.-fSch*.9; mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));') + `
 if(fNah>.01&&fAuge<.5&&fHaar<.5){float h=0.;float fx=length(fwidth(vBP)),fein=1.-smoothstep(.00025,.0007,fx);
@@ -80,10 +82,10 @@ if(fAuge>.5){float o=1.-.55*smoothstep(-.05,.55,dot(normal,(viewMatrix*vec4(0.,1
 if(fStoff>.5){float f=pow(1.-nv,3.);reflectedLight.indirectDiffuse*=1.+f*.9;reflectedLight.directDiffuse*=(1.+f*.35)*(1.-.18*fRipp);reflectedLight.indirectDiffuse*=1.-.3*fRipp;}
 if(fHaut>.5)reflectedLight.indirectDiffuse*=1.+pow(1.-nv,4.)*.5;
 if(fHaar>.5){vec3 U=normalize((viewMatrix*vec4(.2,1.,.1,0.)).xyz);reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*pow(max(0.,dot(normal,normalize(U+V))),7.)*.75;}}`);
-  }; mat.customProgramCacheKey = () => 'human5'; return mat;
+  }; mat.customProgramCacheKey = () => 'human6'; return mat;
 }
 /* Tint: Werte minus 1 in die w-Felder schreiben (Nullen = unveraendert) */
-export function farbe(human, T) { const sk = human.mesh.skeleton; human.tint = T; if (sk.eigen) return; sk.eigen = true; const f = sk.update; sk.update = function () { f.call(this); const m = this.boneMatrices, t = human.tint; if (t) for (let k = 0; k < 18; k++) m[(k / 3 | 0) * 16 + 3 + k % 3 * 4] = t[k]; }; }
+export function farbe(human, T) { const sk = human.mesh.skeleton; human.tint = T; if (sk.eigen) return; sk.eigen = true; const f = sk.update; sk.update = function () { f.call(this); const m = this.boneMatrices, t = human.tint; if (t) for (let k = 0; k < 18; k++) m[(k / 3 | 0) * 16 + 3 + k % 3 * 4] = t[k]; m[99] = human.nass || 0; }; }
 const A = new THREE.Color(), B = new THREE.Color(), ratio = (to, from) => { A.set(to); B.set(from); const f = (a, b) => Math.min(24, (a + .002) / (b + .002)) - 1; return [f(A.r, B.r), f(A.g, B.g), f(A.b, B.b)]; };
 const TOPS = ['#8a3b34', '#3e5c76', '#d8cfc0', '#4b5d3f', '#b98a4a', '#39393f', '#6b4a6e', '#b9b4a8', '#27506b', '#7a4a2b', '#c5d0d6', '#e6e2da', '#2a2c33', '#93402f', '#c9566b', '#e0b04a', '#2f7a72', '#5a7a4a', '#1f3f7a', '#d47a3a', '#8fb0c8', '#a8a0c8', '#17181c', '#f0ece4', '#b03a4a', '#486a58'], HOSEN = ['#2b3a55', '#22242a', '#5a5148', '#3f4a58', '#6d6a62', '#354a63', '#1c2230', '#8a7a5a', '#4a3a2e', '#56657a', '#3a4a3a', '#a8a090', '#14161a'], HAAR = ['#1d1512', '#3a2417', '#5e3a1e', '#96683a', '#171717', '#2a1a12', '#7a4a26', '#b88a50', '#8a3a1e', '#4a2c1a'], DUNKEL = ['#171210', '#1d1512', '#241812', '#33201a'], GRAU = ['#a8a49c', '#8a8580', '#c4c0b8', '#dcd8d0', '#6a665f'], P = L => L[Math.random() * L.length | 0], z = (a, b) => a + Math.random() * (b - a);
 export function verschieden(human, o) { // jede Person: eigene Kleidung, Haarfarbe, Hautton, Muster
