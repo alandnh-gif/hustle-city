@@ -110,7 +110,7 @@ export class Car {
     else if (this.brake > 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 14 * dt);
     vf -= vf * (.12 + (this.throttle ? 0 : .35)) * dt + Math.sign(vf) * Math.min(Math.abs(vf), .5 * dt);
     if (this.hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 6.5 * dt);
-    const mine = this === G.player?.car && !this.cine && Math.abs(vf) > 3.2, grip = q.gr; let ax = (vf - (this.lvf || 0)) / dt; if (Math.abs(ax) > 30) ax = 0;
+    const mine = this === G.player?.car && !this.cine && Math.abs(vf) > 3.2, grip = q.gr * (1 - (G.wet || 0) * .07 - (G.sturm || 0) * .09); let ax = (vf - (this.lvf || 0)) / dt; if (Math.abs(ax) > 30) ax = 0;
     const ms = .58 / (1 + Math.abs(vf) * (mine ? .026 : .045)), st = clamp(this.steerIn || 0, -1, 1) * ms;
     if (mine) { // Reifenmodell: Schraeglauf vorn und hinten, Radlast, Handbremse
       const a = d.wb, sg = Math.sign(vf), V = Math.abs(vf), off = this.x < -203 && !onRoad(this.x, this.z) ? this.o.reifen === 'grob' || d.off && !this.o.reifen ? .92 : .7 : 1, mu = (.74 + grip * .058) * (1 - .2 * (G.wet || 0)) * off, tr = clamp(ax * .012, -.16, .16), Wf = .5 - tr, Wr = .5 + tr, k0 = Math.atan2(-vl * sg + this.yaw * a * sg, V); let tgt = st * sg; tgt = clamp(tgt, Math.min(0, -.19 - k0 * .9), Math.max(0, .19 - k0 * .9)); this.steer = damp(this.steer, tgt * sg, 8.5, dt);

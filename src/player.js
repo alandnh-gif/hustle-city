@@ -104,7 +104,7 @@ export class Player {
 
   /* ---------- Benutzen ---------- */
   find() { // beste Aktion in der Naehe
-    const p = this.h.pos, o = []; if (this.climb || this.act || this.gone) return null; const add = (x, z, r, label, f, pr = 0) => { const l = hyp(x - p.x, z - p.z); if (l < r) o.push({ l: l - pr, label, f }); }; actions(add); G.quest.acts(add); if (p.y > 200) { o.sort((a, b) => a.l - b.l); return o[0] || null; }
+    const p = this.h.pos, o = []; if (this.climb || this.act || this.gone) return null; const add = (x, z, r, label, f, pr = 0) => { const l = hyp(x - p.x, z - p.z); if (l < r) o.push({ l: l - pr, label, f }); }; actions(add); G.quest.acts(add); G.imp.acts(add); if (p.y > 200) { o.sort((a, b) => a.l - b.l); return o[0] || null; }
     for (const b of G.bottles) if (b.on) add(b.x, b.z, 1.7, 'Pfand aufheben', () => this.work(.35, () => G.takeBottle(b)), .6);
     for (const u of G.world.uses) if (u.bin && u.full > 0 && !u.off) add(u.x, u.z, u.r, u.label, () => this.work(1.1, () => G.searchBin(u)));
     const Q = PLACES; if (this.bottles) add(Q.pfand.x, Q.pfand.z, 2, `Pfand abgeben (${this.bottles})`, () => { const v = this.bottleVal, n = this.bottles; this.bottles = 0; this.bottleVal = 0; G.audio.play('bottle'); this.gain(v, `${n} Flaschen abgegeben`); G.quest.on('pfand'); G.save.write(); }, 1); else add(Q.pfand.x, Q.pfand.z, 1.6, 'Pfandautomat: du hast kein Pfand', () => G.audio.play('no'));
