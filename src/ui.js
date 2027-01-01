@@ -2,11 +2,11 @@
 import { strecke, ansage, zeig } from './navi.js';
 import { G } from './state.js';
 import { clamp, hyp, euro, canvas, behalte, TAU, damp } from './util.js';
-import { RH, BH, blockC, roadC, RAIL_X, RAIL0, RAIL1, LAND, BEACH, BOUNDS, EDGES, CELLS, isBridge, zoneAt, pathLen, PLACES, P as PITCH } from './world.js';
+import { RH, BH, blockC, roadC, RAIL_X, RAIL0, RAIL1, LAND, BEACH, BOUNDS, EDGES, CELLS, isBridge, zoneAt, pathLen, route, PLACES, P as PITCH } from './world.js';
 import { OUTFITS, MASKS, HAIR } from './player.js';
 import { WEST, westH, edges as WE } from './net.js';
 import { TYPES } from './vehicles.js';
-import { tunInput, tunMenu, tunAuf, tunZu, TACT, meine, nah, bringen, neuesAuto, wert } from './tuning.js';
+import { korb, tunInput, tunMenu, tunAuf, tunZu, TACT, meine, nah, bringen, neuesAuto, wert } from './tuning.js';
 import { WPN, ORDER, give, equip, hud, cycle } from './combat.js';
 import { JOBS } from './jobs.js';
 import { iMenus, IACT } from './imperium.js';
@@ -111,7 +111,7 @@ export class Ui {
   toggleMap() { if (!G.running || G.player.gone || G.cine.on) return; if (this.kind === 'map') return this.close(); if (G.menu && this.kind !== 'phone') return; this.zoom = 1; this.open('map'); }
   phone() { if (this.kind === 'phone') return this.close(); if (G.menu || !G.running || G.player.gone || G.cine.on || G.player.music) return; $('phoneB').classList.remove('neu'); this.open('phone'); }
   open(k) { if (G.player.gone) return; this.wheel(false); G.menu = this.kind = k; if (document.pointerLockElement) document.exitPointerLock(); G.audio.play('ui'); G.audio.pause(true); this.render(true); }
-  close() { if (G.tun) tunZu(); G.menu = this.kind = null; $('menu').className = ''; G.sure = false; G.audio.play('ui'); G.audio.pause(false); lock(); }
+  close() { if (G.tun && !G.tun.kauf && !G.tun.ohne && !G.tun.frag && korb()[1]) { G.tun.frag = 1; G.audio.play('no'); return this.render(); } if (G.tun) tunZu(); G.menu = this.kind = null; $('menu').className = ''; G.sure = false; G.audio.play('ui'); G.audio.pause(false); lock(); }
   render(neu) { const m = MENUS[this.kind](), ph = m.phone, old = $('menu').querySelector('.body')?.scrollTop || 0; $('menu').className = 'on ' + this.kind + (ph ? ' ph' : ''); $('menu').innerHTML = `<section role="dialog" aria-label="${esc(m.t)}">${ph ? `<div class="stat"><span>${this.clock()}</span><i></i><span>${esc(zoneAt(G.player.x, G.player.z).name)}</span></div>` : ''}<header>${m.back ? `<button data-a="to" data-v="${m.back}" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>` : ''}<h2>${esc(m.t)}</h2>${ph ? '' : `<span>${euro(G.player.money)}</span>`}<button data-a="close" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>${m.s ? `<p>${esc(m.s)}</p>` : ''}${m.kopf || ''}<div class="body">${m.b}</div>${m.fuss ? `<footer>${m.fuss}</footer>` : ''}</section>`; if (!neu) $('menu').querySelector('.body').scrollTop = old; m.after?.(); }
   act(a, v) { if (a === 'close') return this.close(); if (a === 'to') { if (v === 'foto') { this.close(); return G.foto.auf(); } if (v === 'reise') G.reise.art = G.reise.halt()?.d < 9 ? 'bus' : 'taxi'; this.kind = G.menu = v; G.audio.play('ui'); return this.render(true); } const r = ACT[a]?.(v); if (r !== false && this.kind) this.render(); G.save.write(); }
 }

@@ -25,16 +25,22 @@ float sh=smoothstep(.30,.72,mix(sG,sN,.35));if(sh>.01){float no=sNo(sW.xz*.55)*.
 #ifdef WEG
 vec2 rd=abs(mod(sW.xz+${(HALF + RAST / 2).toFixed(1)},${RAST.toFixed(1)})-${(RAST / 2).toFixed(1)});float sp=0.;if(sW.x>-203.){float la=rd.x<${RH.toFixed(1)}?rd.x:rd.y,kr=max(rd.x,rd.y)<${(RH + 1).toFixed(1)}?0.:1.;float wa=(sNo(sW.xz*.12)-.5)*.5;sp=(smoothstep(.55,.1,abs(la-2.35+wa))+smoothstep(.55,.1,abs(la-4.05+wa)))*kr*(.75+.25*no)+(1.-kr)*.5*no;}vo*=1.-.82*clamp(sp,0.,1.);
 #endif
-float sa=smoothstep(no*.62,no*.62+.34,vo*1.02)*sh*min(1.,vo*3.);sa*=sFrei(sW);
+float sa=smoothstep(no*.62,no*.62+.34,vo*1.02)*sh*min(1.,vo*3.);
 #ifdef AUTO
-sa*=.86;
+// Auf Autos: Muster haengt am Blech statt an der Welt. Glatte Decke auf Dach, Haube und Heck, weicher Rand, auf der warmen Haube duenner
+float aw=sNo(vOp.xz*3.4+2.)*.55+sNo(vOp.xz*11.+7.)*.3+sNo(vOp.xz*34.)*.15,ao2=normalize(vOn).y,ra=vOp.y>uH.x+.5?1.:.62;no=aw;sh=smoothstep(.80+aw*.08,.93+aw*.03,ao2);sa=sh*smoothstep(.12+aw*.3,.42+aw*.3,vo*ra*1.25);sa=sa*sa*(3.-2.*sa);
 #endif
+sa*=sFrei(sW);
 vec3 sc=mix(vec3(.47,.53,.62),vec3(.62,.655,.71),smoothstep(.2,.9,vo+no*.3))*(.90+.18*sNo(sW.xz*.9+4.));
 #ifdef WEG
 sc=mix(vec3(.40,.42,.46),sc*.94,smoothstep(.25,.95,vo));bWet*=1.-sa;
 #endif
 sc+=step(.9965,sHa(floor(sW.xz*70.)))*smoothstep(16.,4.,sD)*.5;
-diffuseColor.rgb=mix(diffuseColor.rgb,sc,sa);roughnessFactor=mix(roughnessFactor,.88,sa);metalnessFactor*=1.-sa;vec3 sQ=vec3(sNo(sW.xz*2.3),0.,sNo(sW.zx*2.3+9.))-vec3(.5,0.,.5);normal=normalize(mix(normal,normalize(nonPerturbedNormal+mat3(viewMatrix)*sQ*.22*smoothstep(60.,10.,sD)),sa*.85));}}
+diffuseColor.rgb=mix(diffuseColor.rgb,sc,sa);roughnessFactor=mix(roughnessFactor,.88,sa);metalnessFactor*=1.-sa;vec3 sQ=vec3(sNo(sW.xz*2.3),0.,sNo(sW.zx*2.3+9.))-vec3(.5,0.,.5);
+#ifdef AUTO
+sQ=vec3(sNo(vOp.xz*9.),0.,sNo(vOp.zx*9.+9.))-vec3(.5,0.,.5);
+#endif
+normal=normalize(mix(normal,normalize(nonPerturbedNormal+mat3(viewMatrix)*sQ*.22*smoothstep(60.,10.,sD)),sa*.85));}}
 #endif
 ` + C.lights_physical_fragment;
 
