@@ -1,4 +1,4 @@
-# Hustle City – Version 5
+# Hustle City – Version 6
 
 Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `hustle-city.html`** (etwa 15 MB, läuft ohne Installation und ohne Internet).
 
@@ -10,7 +10,7 @@ Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft di
 
 **iPad:** Eine heruntergeladene HTML-Datei öffnet das iPad meist nur als Vorschau. Besser ist ein Link über GitHub Pages: *Settings → Pages → Branch `main` → Save*. Danach liegt das Spiel unter `https://alandnh-gif.github.io/hustle-city/`. Mit einem kostenlosen GitHub-Konto geht das nur, wenn das Repo öffentlich ist.
 
-Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser. Spielstände aus Version 2 bis 4 laufen weiter.
+Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser in den gewählten Spielstand. Spielstände aus Version 2 bis 5 laufen weiter.
 
 ## Steuerung
 
@@ -33,6 +33,16 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf 
 | Esc oder P | Pause-Knopf | Pause, Grafik, Ton |
 
 Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspringen“ für alles.
+
+## Neu in Version 6
+
+- **Brücken:** Die Lücke an den beiden Brücken nach Westen ist weg, Straße und Brücke gehen nahtlos ineinander über. Die Brücken zur Altstadt sind frei, die Hafenkräne stehen nicht mehr auf der Straße. Alle Brücken sind neu gebaut: rote Hängebrücken mit Lichterketten, eine blaue Bogenbrücke und eine weiße Schrägseilbrücke.
+- **Reifen und Federung:** Reifen mit echtem Profil (Straße, Ballon, Gelände), Felgen mit Radmuttern. Jedes Rad sucht seinen eigenen Boden, das Auto neigt sich längs und quer mit dem Hang und federt nach.
+- **Wetter:** Meistens schön, selten Regen, manchmal Schnee. Alles kommt und geht langsam. Bei Schnee werden Dächer, Berge und Straßen weiß, Autos hinterlassen Spuren und die Straße ist glatt. Geländereifen greifen dann besser. In der Pause kannst du das Wetter auch selbst wählen.
+- **Drei Spielstände:** Auf dem Startbildschirm mit Bild, Geld, Kapitel, Spielzeit und Datum. Neues Spiel, Laden und Löschen mit Nachfrage. Ein alter Spielstand liegt automatisch in Platz 1.
+- **Ladebildschirm:** Sechs neue Bilder aus dem Spiel, langsam überblendet, mit Tipps. Zehn Sekunden mit Musik, danach ist die Musik aus.
+- **Bruno kämpft mit:** Er greift Gegner an, die dich bedrohen.
+- **Karte:** Kann nicht mehr leer bleiben. Das Spiel prüft sie laufend und zeichnet sie bei Bedarf neu.
 
 ## Neu in Version 5
 

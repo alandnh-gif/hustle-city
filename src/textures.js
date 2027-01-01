@@ -99,7 +99,7 @@ export async function makeMaterials(tick) {
     decal: M({ map: decals(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
     asphalt: boden(M({ ...gr.asphalt, roughness: .93 }), 'asphalt'), paving: boden(M(gr.paving), 'platten'), rand: M({ map: randTex(), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), grass: boden(M({ ...gr.grass, roughness: 1 }), 'gras'), dirt: boden(M(gr.dirt), 'erde'), concrete: boden(M(gr.concrete), 'beton'), sockel: boden(M({ ...sockelTex(), roughness: .86 }), 'beton'), bord: boden(M({ ...bordTex(), roughness: .8 }), 'bord'),
     spur: M({ map: spurTex(), transparent: true, depthWrite: false, roughness: .85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-    metal: M({ ...corrugated(), roughness: .55, metalness: .3 }),
+    ...(t => ({ metal: M({ ...t, roughness: .55, metalness: .3 }), stahl: M({ ...t, roughness: .55, metalness: .3 }) }))(corrugated()),
     prop: nearFade(M({ roughness: .72 })), gloss: M({ roughness: .28, metalness: .5, envMapIntensity: 1 }),
     mark: boden(M({ map: gr.concrete.map, normalMap: gr.asphalt.normalMap, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'mark'),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf8f', emissiveIntensity: 0, roughness: .5 }),

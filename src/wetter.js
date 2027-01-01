@@ -13,7 +13,10 @@ uniform float uSchnee,uHO;uniform mat4 uHM;uniform sampler2D uHT;
 float sHa(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float sNo(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sHa(i),sHa(i+vec2(1.,0.)),f.x),mix(sHa(i+vec2(0.,1.)),sHa(i+vec2(1.,1.)),f.x),f.y);}
 float sFrei(vec3 w){if(uHO<.5)return 1.;vec3 c=(uHM*vec4(w,1.)).xyz;vec2 e=abs(c.xy-.5)*2.;float r=max(e.x,e.y);if(r>.98)return 1.;c.z-=.0016;float o=.9/1024.;
-float s=step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+vec2(o,o))))+step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+vec2(-o,o))))+step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+vec2(o,-o))))+step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy-vec2(o,o))));return mix(s*.25,1.,smoothstep(.9,.98,r));}
+float s=step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+vec2(o,o))))+step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+vec2(-o,o))))+step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+vec2(o,-o))))+step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy-vec2(o,o))));
+// duenne Seile und Gelaender halten keinen Schnee ab: gegenueberliegende Punkte beide frei = frei
+float q=.85*uHM[0][0];vec2 A=vec2(q,q),B=vec2(q,-q);float n=max(step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+A)))*step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy-A))),step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy+B)))*step(c.z,unpackRGBAToDepth(texture2D(uHT,c.xy-B))));
+return mix(max(s*.25,n),1.,smoothstep(.9,.98,r));}
 #endif
 ` + C.lights_physical_pars_fragment;
 C.lights_physical_fragment = `#if defined(OPAQUE) && !defined(KEINSCHNEE)
@@ -43,7 +46,7 @@ export class VonOben {
     if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(1024, 1024, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); SH.uHT.value = this.rt.texture; }
     const x = Math.round((c.x + G.cf.x * R * .35) / 8) * 8, z = Math.round((c.z + G.cf.z * R * .35) / 8) * 8, K = this.c; this.p.copy(c); K.left = K.bottom = -R; K.right = K.top = R; K.position.set(x, 240, z); K.up.set(0, 0, -1); K.lookAt(x, 0, z); K.updateProjectionMatrix(); K.updateMatrixWorld(); SH.uHM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(K.projectionMatrix).multiply(K.matrixWorldInverse);
     if (!this.fest) { const F = this.fest = new Set(), W = G.world, auf = o => { while (o && o.parent && o.parent !== G.scene) o = o.parent; if (o) F.add(o); }; for (const q of W.meshes) auf(q.m); for (const q of W.mod.list) { auf(q.near); if (q.far) auf(q.far); } for (const q of W.terra || []) auf(q.a); }
-    const S = G.scene, Q = G.renderer, hid = []; for (const o of S.children) if (o.visible && !this.fest.has(o)) { hid.push(o); o.visible = false; } for (const q of G.world.meshes) if (q.m.visible && q.m.material?.transparent) { hid.push(q.m); q.m.visible = false; }
+    const S = G.scene, Q = G.renderer, hid = []; for (const o of S.children) if (o.visible && !this.fest.has(o)) { hid.push(o); o.visible = false; } for (const q of G.world.meshes) if (q.m.visible && (q.m.material?.transparent || q.k.startsWith('stahl'))) { hid.push(q.m); q.m.visible = false; }
     const au = Q.shadowMap.autoUpdate, o = Q.getRenderTarget(), cc = Q.getClearColor(new THREE.Color()), ca = Q.getClearAlpha(), bg = S.background; S.overrideMaterial = this.m; Q.shadowMap.autoUpdate = false; Q.setRenderTarget(this.rt); Q.setClearColor('#fff', 1); Q.clear(); Q.render(S, K); S.overrideMaterial = null; S.background = bg; Q.shadowMap.autoUpdate = au; Q.setClearColor(cc, ca); Q.setRenderTarget(o); for (const q of hid) q.visible = true; SH.uHO.value = 1;
   }
 }

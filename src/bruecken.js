@@ -4,10 +4,10 @@ import { BOX, cylG, hyp } from './util.js';
 import { westH } from './net.js';
 const { PI, sin, cos, abs, max, min, round } = Math, UP = new THREE.Vector3(0, 1, 0);
 /* Stab von a nach b: rund (r, seg) oder eckig ([breit, hoch]) */
-function stab(W, a, b, r, c, seg = 6, m = 'metal') {
+function stab(W, a, b, r, c, seg = 6, m = 'stahl') {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); if (L < .01) return; const M = A.clone().add(B).multiplyScalar(.5), q = new THREE.Quaternion(), mx = new THREE.Matrix4();
   if (Array.isArray(r)) { q.setFromRotationMatrix(new THREE.Matrix4().lookAt(B, A, abs(d.y) / L > .97 ? new THREE.Vector3(1, 0, 0) : UP)); mx.compose(M, q, new THREE.Vector3(r[0], r[1], L)); W.B.geo(m, BOX, mx, c, M.x, M.z); }
-  else { q.setFromUnitVectors(UP, d.divideScalar(L)); mx.compose(M, q, new THREE.Vector3(1, 1, 1)); W.B.geo(m, cylG(r, r, L, seg), mx, c, M.x, M.z); }
+  else { q.setFromUnitVectors(UP, d.divideScalar(L)); mx.compose(M, q, new THREE.Vector3(r, L, r)); W.B.geo(m, cylG(1, 1, 1, seg), mx, c, M.x, M.z); }
 }
 const ROT = '#a83e2c', ROT2 = '#8c3224', BETON = '#a9a398', LICHT = '#ffd9a0';
 
@@ -20,7 +20,7 @@ function haenge(W, a, cc, f, t, o = {}) {
   const L = t - f, V = (u, y, s) => a ? [cc + s, y, f + u] : [f + u, y, cc + s], T0 = o.t0 ?? L * .2, T1 = o.t1 ?? L * .8, H = o.h ?? 27, E = 7.95, mid = (T0 + T1) / 2, half = (T1 - T0) / 2;
   const kY = u => u < T0 ? 1.5 + (H - 1.5) * (u / T0) ** 1.35 : u > T1 ? 1.5 + (H - 1.5) * ((L - u) / (L - T1)) ** 1.35 : 3.3 + (H - 3.3) * ((u - mid) / half) ** 2;
   // Fahrbahntraeger: Hauptwand mit Steifen, Quertraeger darunter
-  const wand = (u0, u1, y0, y1, s, d, c, m = 'metal') => { const w = u1 - u0, p = V((u0 + u1) / 2, (y0 + y1) / 2, s); W.p(p[0], p[1], p[2], a ? d : w, y1 - y0, a ? w : d, c, null, m); };
+  const wand = (u0, u1, y0, y1, s, d, c, m = 'stahl') => { const w = u1 - u0, p = V((u0 + u1) / 2, (y0 + y1) / 2, s); W.p(p[0], p[1], p[2], a ? d : w, y1 - y0, a ? w : d, c, null, m); };
   wand(0, L, -1.5, -.06, 0, 15.1, '#8f8a7f', 'concrete');
   for (const s of [-1, 1]) { wand(0, L, -1.75, .3, s * 7.72, .3, ROT); wand(0, L, .24, .36, s * 7.72, .56, ROT2); wand(0, L, -1.8, -1.62, s * 7.72, .6, ROT2); wand(0, L, -.05, .2, s * 7.15, .34, '#bdb6a8', 'concrete'); for (let u = 1.2; u < L; u += 2.4) wand(u - .06, u + .06, -1.62, .24, s * 7.9, .1, ROT2, 'prop'); const G = []; for (let u = 0; u <= L + .01; u += L / round(L / 2.9)) G.push(V(u, .2, s * 7.2)); gelaender(W, G, ROT2); const q0 = V(0, 0, s * 7.35), q1 = V(L, 0, s * 7.35); W.solid(min(q0[0], q1[0]) - .07, 0, min(q0[2], q1[2]) - .07, max(q0[0], q1[0]) + .07, 1.3, max(q0[2], q1[2]) + .07, { cam: false, thin: true }); }
   // Pylone: Sockel, gestufte Stiele, Portale mit Kreuzverband
@@ -45,7 +45,7 @@ export function rote(W, { zc, zr, xr, xh, xc, zm, x3, x7, z2, zh }) {
   const e = 9.2; W.p(x7, -.78, zm, e * 2, 1.44, e * 2, '#8f8a7f', null, 'concrete'); W.p(x7, -1.9, zm, e * 2 + .8, .8, e * 2 + .8, '#a9a398', null, 'concrete'); W.flat('asphalt', x7, zm, e * 2, e * 2, -.004, '#b3b3b6', 7); for (const s of [-1, 1]) for (const t of [-1, 1]) W.c(x7 + s * 6, -5, zm + t * 6, 1.5, 6, BETON, null, 14, 1.5, 'concrete');
   const k = e - .5, R = (P, b) => { const Q = []; for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], n = max(1, round(hyp(x1 - x0, z1 - z0) / 2.6)); for (let j = 0; j < n; j++) Q.push([x0 + (x1 - x0) * j / n, 0, z0 + (z1 - z0) * j / n]); W.solid(min(x0, x1) - .07, 0, min(z0, z1) - .07, max(x0, x1) + .07, 1.3, max(z0, z1) + .07, { cam: false, thin: true }); } Q.push([P[P.length - 1][0], 0, P[P.length - 1][1]]); gelaender(W, Q, ROT2); void b; };
   R([[x7 - e, zm - 7.3], [x7 - 7.3, zm - k], [x7 + k, zm - k], [x7 + k, zm + 7.3], [x7 + 7.3, zm + e]]); R([[x7 - e, zm + 7.3], [x7 - 7.3, zm + 7.3], [x7 - 7.3, zm + e]]);
-  W.c(x7 + 6.6, .4, zm - 6.6, 1.1, .8, '#c5beb0', null, 20, 1, 'concrete'); W.c(x7 + 6.6, 3.2, zm - 6.6, .16, 5, ROT, null, 12, .1, 'metal'); W.s(x7 + 6.6, 5.9, zm - 6.6, .42, .42, .42, LICHT, 'neon'); W.solid(x7 + 5.6, 0, zm - 7.6, x7 + 7.6, 2, zm - 5.6, { cam: false });
+  W.c(x7 + 6.6, .4, zm - 6.6, 1.1, .8, '#c5beb0', null, 20, 1, 'concrete'); W.c(x7 + 6.6, 3.2, zm - 6.6, .16, 5, ROT, null, 12, .1, 'stahl'); W.s(x7 + 6.6, 5.9, zm - 6.6, .42, .42, .42, LICHT, 'neon'); W.solid(x7 + 5.6, 0, zm - 7.6, x7 + 7.6, 2, zm - 5.6, { cam: false });
 }
 /* ---------- Westbruecken: liegen auf einer gebogenen Strasse e ---------- */
 const am = (q, t, y) => [q.x - q.tz * t, q.y + y, q.z + q.tx * t];
@@ -60,7 +60,7 @@ export function bruecke(W, e, run, frei) {
   for (let i = 7; i < run.length; i += 13) if (run[i].y > 2.2 && frei(run[i])) pfeiler(W, run[i], e.hw);
   if (e.p[0].x < -190) return; if (br) bogen(W, e, h); else seile(W, e, h);
   // Brueckenkopf an der Stadtseite: Pfeiler mit Laterne, schliesst die Luecke zwischen Gelaender und Bruestung
-  const z = e.p[0].z; for (const s of [-1, 1]) { const Z = z + s * (h + .75), b = 1.25; W.p(-202.4, .1, Z, 3, 2.3, b * 2, BETON, null, 'concrete'); W.p(-202.4, 1.3, Z, 3.3, .2, b * 2 + .3, '#c5beb0', null, 'concrete'); W.p(-202.4, 1.75, Z, .8, .8, .8, BETON, null, 'concrete'); W.c(-202.4, 2.7, Z, .12, 1.4, c, null, 10, .09, 'metal'); W.s(-202.4, 3.6, Z, .34, .38, .34, LICHT, 'neon'); W.solid(-203.9, -1, Z - b, -200.9, 1.8, Z + b, { cam: false }); }
+  const z = e.p[0].z; for (const s of [-1, 1]) { const Z = z + s * (h + .75), b = 1.25; W.p(-202.4, .1, Z, 3, 2.3, b * 2, BETON, null, 'concrete'); W.p(-202.4, 1.3, Z, 3.3, .2, b * 2 + .3, '#c5beb0', null, 'concrete'); W.p(-202.4, 1.75, Z, .8, .8, .8, BETON, null, 'concrete'); W.c(-202.4, 2.7, Z, .12, 1.4, c, null, 10, .09, 'stahl'); W.s(-202.4, 3.6, Z, .34, .38, .34, LICHT, 'neon'); W.solid(-203.9, -1, Z - b, -200.9, 1.8, Z + b, { cam: false }); }
 }
 /* Netzwerkbogen: zwei nach innen geneigte Kaesten, gekreuzte Haenger, Windverband */
 function bogen(W, e, h) {
@@ -74,9 +74,9 @@ function bogen(W, e, h) {
 function seile(W, e, h) {
   const K = e.p.reduce((b, q) => abs(q.x + 262) < abs(b.x + 262) ? q : b), T = 36, c = '#e3e4df', c2 = '#c9cbc6', a = Math.atan2(K.tx, K.tz), P = e.p, fuss = h + 1.3, obenT = 2.1, B = (s, y) => am(K, s * (fuss + (y < 0 ? .5 : 0) - (fuss - obenT) * max(0, y / T) ** 1.35), y), g = -7.5 - K.y;
   W.p(K.x, -2.1, K.z, fuss * 2 + 5, 2.6, 7, BETON, [0, a, 0], 'concrete'); W.p(K.x, -.75, K.z, fuss * 2 + 5.6, .32, 7.6, '#c5beb0', [0, a, 0], 'concrete');
-  for (const s of [-1, 1]) { stab(W, B(s, g), B(s, 0), [1.9, 2.6], c2, 4, 'concrete'); const n = 12; for (let i = 0; i < n; i++) { const w = 1.75 - i * .055; stab(W, B(s, T * i / n), B(s, T * (i + 1) / n + .05), [w, w * 1.3], i % 2 ? c : '#dcddd8', 4, 'metal'); } const b = am(K, s * fuss, 0); W.solid(b[0] - 1.1, -7, b[2] - 1.1, b[0] + 1.1, K.y + 12, b[2] + 1.1, { cam: false }); const t = B(s, T + .9); W.p(t[0], t[1], t[2], .4, .5, .4, '#ff3424', null, 'neon');
+  for (const s of [-1, 1]) { stab(W, B(s, g), B(s, 0), [1.9, 2.6], c2, 4, 'concrete'); const n = 12; for (let i = 0; i < n; i++) { const w = 1.75 - i * .055; stab(W, B(s, T * i / n), B(s, T * (i + 1) / n + .05), [w, w * 1.3], i % 2 ? c : '#dcddd8', 4, 'stahl'); } const b = am(K, s * fuss, 0); W.solid(b[0] - 1.1, -7, b[2] - 1.1, b[0] + 1.1, K.y + 12, b[2] + 1.1, { cam: false }); const t = B(s, T + .9); W.p(t[0], t[1], t[2], .4, .5, .4, '#ff3424', null, 'neon');
     for (let k = 0; k < 9; k++) for (const d of [-1, 1]) { const q = P[K.k + d * (4 + k * 3)]; if (!q || q.x > -203.5 || !q.br) continue; const o = B(s, T - 1.6 - (8 - k) * 1.35), u = am(q, s * (h + .05), .8); stab(W, o, u, .06, '#f0f1ec', 6); W.p(u[0], u[1] - .1, u[2], .3, .5, .55, c2, [0, Math.atan2(q.tx, q.tz), 0]); } }
-  for (const [y, b] of [[-2.3, 1.5], [T * .62, 1.1], [T - .5, 1.5]]) stab(W, B(-1, y), B(1, y), [1.5, b], c2, 4, y < 0 ? 'concrete' : 'metal');
+  for (const [y, b] of [[-2.3, 1.5], [T * .62, 1.1], [T - .5, 1.5]]) stab(W, B(-1, y), B(1, y), [1.5, b], c2, 4, y < 0 ? 'concrete' : 'stahl');
   for (const y of [8, 16, 24]) for (const s of [-1, 1]) { const q = B(s, y); W.p(q[0], q[1], q[2], 1.95 - y * .012, .1, 2.35 - y * .016, '#bfe8ff', [0, a, 0], 'neon'); }
 }
 void cos;
