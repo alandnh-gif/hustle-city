@@ -1,4 +1,5 @@
 /* Rostviertel: 5x5 Bloecke auf einer Halbinsel, dazu Skyline, Villenhuegel, Himmel und Kollision. */
+import { merke } from './gras.js';
 import * as THREE from 'three';
 import { SIGNS, NEONS } from './textures.js';
 import { SPUR } from './road.js';
@@ -20,7 +21,7 @@ class Liste { constructor(T, n) { this.a = new T(n); this.length = 0; } platz(k)
 class Batch {
   constructor() { this.b = new Map(); }
   buf(m, x, z, y = 0) { const k = `${m}|${Math.floor(x / CH)}|${Math.floor(z / CH)}|${y > 200 ? 1 : 0}`; let b = this.b.get(k); if (!b) this.b.set(k, b = { m, p: new Liste(Float32Array, 384), n: new Liste(Int8Array, 512), c: new Liste(Uint8Array, 512), u: new Liste(Float32Array, 256), i: new Liste(Uint32Array, 192) }); return b; }
-  quad(m, a, b, c, d, n, uv, cl) { const q = this.buf(m, a[0], a[2], a[1]), k = q.p.length / 3, C = col(cl); q.p.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) { q.n.push(n8(n[0]), n8(n[1]), n8(n[2]), 0); q.c.push(c8(C.r), c8(C.g), c8(C.b), 255); } q.u.push(...uv); q.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  quad(m, a, b, c, d, n, uv, cl) { merke(m, a, b, c, d, n); const q = this.buf(m, a[0], a[2], a[1]), k = q.p.length / 3, C = col(cl); q.p.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) { q.n.push(n8(n[0]), n8(n[1]), n8(n[2]), 0); q.c.push(c8(C.r), c8(C.g), c8(C.b), 255); } q.u.push(...uv); q.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
   geo(m, g, mx, c, x, z) { const q = this.buf(m, x, z, mx.elements[13]), k = q.p.length / 3, P = g.attributes.position, NN = g.attributes.normal, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(mx), f = typeof c === 'function' ? c : null, C = f || col(c); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mx); q.p.push(v.x, v.y, v.z); const cc = f ? f(v) : C; v.fromBufferAttribute(NN, i).applyMatrix3(nm).normalize(); q.n.push(n8(v.x), n8(v.y), n8(v.z), 0); q.c.push(c8(cc.r), c8(cc.g), c8(cc.b), 255); q.u.push(0, 0); } if (g.index) for (let i = 0; i < g.index.count; i++) q.i.push(k + g.index.getX(i)); else for (let i = 0; i < P.count; i++) q.i.push(k + i); }
   async build(scene, M, list, tick) { for (const [key, q] of this.b) { this.b.delete(key); await tick(); const g = new THREE.BufferGeometry(), P = q.p.length / 3; g.setAttribute('position', new THREE.BufferAttribute(q.p.fertig(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.n.fertig(), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(q.c.fertig(), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(q.u.fertig(), 2)); g.setIndex(new THREE.BufferAttribute(P > 65535 ? q.i.fertig() : Uint16Array.from(q.i.fertig()), 1)); g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(free); g.index.onUpload(free);
       const m = new THREE.Mesh(g, M[q.m]); m.receiveShadow = q.m !== 'neon' && q.m !== 'nsign'; m.castShadow = !NOCAST.has(q.m); m.matrixAutoUpdate = false; if (MIRROR.has(q.m)) m.layers.enable(1); if (q.m === 'decal' || q.m === 'spur') m.renderOrder = 1; if (q.m === 'glass') m.renderOrder = 2; scene.add(m); list.push({ m, k: q.m, cx: (+key.split('|')[1] + .5) * CH, cz: (+key.split('|')[2] + .5) * CH, high: key.endsWith('|1'), x: g.boundingSphere.center.x, z: g.boundingSphere.center.z, r: g.boundingSphere.radius }); } }
@@ -69,7 +70,7 @@ export class World {
     if (f.includes('b')) B.quad(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], [x0 / tw, z0 / tw, x1 / tw, z0 / tw, x1 / tw, z1 / tw, x0 / tw, z1 / tw], c);
     if (o.solid) return this.solid(x0, y, z0, x1, y1, z1, o);
   }
-  p(x, y, z, sx, sy, sz, c, r, m = 'prop') { this.B.geo(m, BOX, mat4(x, y, z, sx, sy, sz, r), c, x, z); }
+  p(x, y, z, sx, sy, sz, c, r, m = 'prop') { if (sx > 1.4 && sz > 1.4 && !(r && (r[0] || r[2]))) { const a = r ? r[1] : 0, C = Math.cos(a), S = Math.sin(a), q = (u, v) => [x + C * u * sx / 2 + S * v * sz / 2, y + sy / 2, z - S * u * sx / 2 + C * v * sz / 2]; merke('p', q(-1, 1), q(1, 1), q(1, -1), q(-1, -1), [0, 1, 0]); } this.B.geo(m, BOX, mat4(x, y, z, sx, sy, sz, r), c, x, z); }
   c(x, y, z, r, h, c, rot, seg = 10, r2 = r, m = 'prop') { this.B.geo(m, cylG(r, r2, h, seg), mat4(x, y, z, 1, 1, 1, rot), c, x, z); }
   s(x, y, z, a, b, d, c, m = 'prop') { this.B.geo(m, SPH, mat4(x, y, z, a, b, d), c, x, z); }
   flat(m, x, z, sx, sz, y, c = '#fff', t = 4) { const X = sx / 2, Z = sz / 2; this.B.quad(m, [x - X, y, z + Z], [x + X, y, z + Z], [x + X, y, z - Z], [x - X, y, z - Z], [0, 1, 0], [(x - X) / t, -(z + Z) / t, (x + X) / t, -(z + Z) / t, (x + X) / t, -(z - Z) / t, (x - X) / t, -(z - Z) / t], c); }

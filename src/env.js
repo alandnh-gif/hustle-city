@@ -8,6 +8,7 @@ import { SEA, floorAt, P as RAST, RH, HALF } from './layout.js';
 import { Sea } from './sea.js';
 void SEA;
 import { schildMat } from './parts.js';
+import { Gras } from './gras.js';
 import { winMat } from './models.js';
 import { ladenLicht } from './shops.js'; import { NEONFARBE } from './textures.js';
 import { SH, Post, Puddles, Rain, Blobs, FarShadow } from './gfx.js';
@@ -53,7 +54,7 @@ export class Env {
     this.sea = new Sea();
     // Ampellichter
     const sg = G.world.signals; this.sig = [0, 1, 2].map(k => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(.115, 10, 8), new THREE.MeshBasicMaterial(), sg.length * 2); m.frustumCulled = false; S.add(m); return m; }); this.sigT = 0; this.phase = 0; this.setSignals();
-    this.puddles = new Puddles(this.sky.uniforms); this.rainFx = new Rain(); this.blobs = new Blobs(); this.wetter = new Wetter(); this.oben = new VonOben(); this.flocken = new Flocken(); for (const l of [this.sun, this.hemi, ...this.pl, this.head, this.heli, this.flash, this.dome]) l.layers.enable(1); this.ferne = new FarShadow(); this.fitShadow(); this.update(0, true);
+    this.gras = new Gras(); this.puddles = new Puddles(this.sky.uniforms); this.rainFx = new Rain(); this.blobs = new Blobs(); this.wetter = new Wetter(); this.oben = new VonOben(); this.flocken = new Flocken(); for (const l of [this.sun, this.hemi, ...this.pl, this.head, this.heli, this.flash, this.dome]) l.layers.enable(1); this.ferne = new FarShadow(); this.fitShadow(); this.update(0, true);
   }
   fitShadow() { const s = this.sun.shadow, q = [1024, 1536, 2560, 4096][G.quality], R = [38, 46, 58, 76][G.quality], c = s.camera; c.left = c.bottom = -R; c.right = c.top = R; c.updateProjectionMatrix(); this.R = R; SH.uSN.value = [4, 7, 12, 18][G.quality]; SH.uSW.value = 1 / (2 * R); if (s.mapSize.x !== q) { s.mapSize.set(q, q); s.map?.dispose(); s.map = null; } }
   get wx() { return this.wetter.w; }
@@ -76,7 +77,7 @@ export class Env {
     const c = G.camera.position, sh = this.R * .55, px = this.R / this.sun.shadow.mapSize.x * 8, tx = Math.round((G.focus.x + G.cf.x * sh) / px) * px, tz = Math.round((G.focus.z + G.cf.z * sh) / px) * px, ty = G.focus.y || 0; this.sun.target.position.set(tx, ty, tz); this.sun.position.set(tx, ty, tz).addScaledVector(this.dir, 160); this.dome.position.copy(c);
     this.ferne?.update(dt, force);
     const M = G.world.M; const w2 = Math.max(n, rn * .3); for (const k of ['brick', 'plaster', 'panel']) M[k].emissiveIntensity = w2 * 1.25; M.far.emissiveIntensity = n * 1.5; winMat.emissiveIntensity = w2 * 1.35; M.wsign.emissiveIntensity = .1 + n * .5; schildMat().emissiveIntensity = .10 + n * .32; M.tower.emissiveIntensity = w2 * 1.7; M.grid.emissiveIntensity = w2 * 1.6; M.neon.color.setScalar(lerp(1, 2.3, w2)); M.nsign.color.setScalar(lerp(1.05, 2.5, w2)); const wa = Math.sqrt(wt); SH.uWet.value = wa; M.spur.opacity = 1 - .9 * smooth(.2, .8, sd); for (const k of ['asphalt', 'paving', 'concrete', 'bord', 'mark', 'cobble']) M[k].envMapIntensity = lerp(.55, 1.5, wa); M.shop.emissiveIntensity = .12 + n * 1.3; M.sign.emissiveIntensity = .2 + n * .8; M.lamp.emissiveIntensity = n * 4; this.pool.material.opacity = n * .95; this.spill.material.opacity = n; this.spill.visible = n > .02; this.halo.material.opacity = n * .9;
-    this.sea.update(dt); this.puddles.update(dt); this.rainFx.update(dt); this.flocken.update(dt); this.oben.update(dt); if (G.player) this.blobs.update(); this.lodT = (this.lodT || 0) - dt; if (this.lodT < 0 || force) { this.lodT = .5; G.world.lod(c.x, c.z, G.quality, c.y); }
+    this.sea.update(dt); this.puddles.update(dt); this.gras.update(dt); this.rainFx.update(dt); this.flocken.update(dt); this.oben.update(dt); if (G.player) this.blobs.update(); this.lodT = (this.lodT || 0) - dt; if (this.lodT < 0 || force) { this.lodT = .5; G.world.lod(c.x, c.z, G.quality, c.y); }
     // Punktlichter an die naechsten Lichtquellen haengen
     this.ltT = (this.ltT || 0) - dt; if (this.ltT <= 0 || force) { this.ltT = .4; const f = G.focus, c2 = []; for (const { 0: x, 1: z, tot } of G.world.lamps) if (!tot && Math.abs(x - f.x) + Math.abs(z - f.z) < 70) c2.push([hyp(x - f.x, z - f.z), x, 5.6, z, '#ffc27a', 62 * n, 24]); for (const [x, y, z, cl, p, k] of G.world.lights) c2.push([hyp(x - f.x, z - f.z) - 12, x, y, z, cl, p * (k === 'fire' ? lerp(.5, 1.6, n) * (G.cine?.on ? .2 : 1) : 1), 17]); for (const r of G.rooms || []) c2.push([hyp(r[0] - f.x, r[2] - f.z) - 22, r[0], r[1], r[2], '#ffe9c8', 24, 14]); c2.sort((p, q) => p[0] - q[0]); this.pl.forEach((l, k) => { const q = c2[k] || [0, 0, -50, 0, '#000', 0, 1]; l.position.set(q[1], q[2], q[3]); l.color.set(q[4]); l.userData.p = q[5]; l.distance = q[6]; l.userData.f = q[4] === '#ff8a35'; }); }
     for (const l of this.pl) l.intensity = l.userData.p * (l.userData.f ? .8 + Math.sin(G.t * 17) * .12 + Math.sin(G.t * 29) * .1 : 1);
