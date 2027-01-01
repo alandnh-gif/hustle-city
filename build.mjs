@@ -1,7 +1,8 @@
-/* Baut alles zu EINER Datei: hustle-city.html */
+/* Baut das Spiel zweimal: rustcrown-city.html (EINE Datei zum Verschicken) und web/ (Webseite) */
 import { build } from 'esbuild';
 import { deflateRawSync } from 'node:zlib';
-import { readFileSync as rd, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync as rd, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 const b64 = f => rd(f).toString('base64'), F = 'node_modules/@fontsource/';
 /* 13 Bit in zwei druckbaren Zeichen, siehe src/pack.js */
 const Z91 = []; for (let c = 33; c < 127; c++) if (c !== 34 && c !== 38 && c !== 60) Z91.push(String.fromCharCode(c));
@@ -13,7 +14,12 @@ const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const slides = ['l-skyline', 'l-autos', 'l-crew', 'l-strand', 'l-schnee', 'l-nacht'].map(n => existsSync(`assets/${n}.webp`) ? `<i style="background-image:url(data:image/webp;base64,${b64(`assets/${n}.webp`)})"></i>` : '<i></i>').join('');
 const star = '<svg viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.700 7.300.8-5.400 5 1.500 7.200L12 17.900l-6.500 3.600L7 14.300l-5.400-5 7.300-.8z"/></svg>'.repeat(6);
-const data = [['d-human', 'human.bin'], ['d-hatlas', 'hatlas.webp'], ['d-hnorm', 'hnorm.webp'], ['d-cars', 'cars.bin'], ['d-props', 'props.bin'], ['d-houses', 'houses.bin'], ['d-voices', 'voices.bin']].map(([id, f]) => `<script type="text/plain" id="${id}">${dicht(rd('assets/v3/' + f))}</script>`).concat(`<script type="text/plain" id="d-dog">${dicht(deflateRawSync(rd('assets/v7/bruno.glb'), { level: 9 }))}</script>`).join('\n');
-const put = { '<!--DATA-->': data, '/*FONTS*/': fonts, '/*CSS*/': rd('src/style.css', 'utf8'), '/*STARS*/': star, '/*SLIDES*/': slides, '/*SONG*/': b64('assets/loading.mp3'), '/*GAME*/': js };
-let h = rd('src/index.html', 'utf8'); for (const [k, v] of Object.entries(put)) h = h.replace(k, () => v);
-writeFileSync('hustle-city.html', h); console.log('hustle-city.html', (h.length / 1048576).toFixed(2), 'MB');
+const DT = [['d-human', 'human.bin'], ['d-hatlas', 'hatlas.webp'], ['d-hnorm', 'hnorm.webp'], ['d-cars', 'cars.bin'], ['d-props', 'props.bin'], ['d-houses', 'houses.bin'], ['d-voices', 'voices.bin']].map(([id, f]) => [id, f, rd('assets/v3/' + f)]).concat([['d-autos', 'autos.webp', rd('assets/v8/autos.webp')]]).concat([['d-dog', 'bruno.bin', deflateRawSync(rd('assets/v7/bruno.glb'), { level: 9 })]]);
+const html = (daten, web) => { let h = rd('src/index.html', 'utf8'); const put = { '<!--DATA-->': daten, '<!--WEB-->': web, '/*FONTS*/': fonts, '/*CSS*/': rd('src/style.css', 'utf8'), '/*STARS*/': star, '/*SLIDES*/': slides, '/*SONG*/': b64('assets/loading.mp3'), '/*GAME*/': js }; for (const [k, v] of Object.entries(put)) h = h.replace(k, () => v); return h; };
+/* 1. Alles in einer Datei, zum Verschicken */
+const eins = html(DT.map(([id, , u]) => `<script type="text/plain" id="${id}">${dicht(u)}</script>`).join('\n'), ''); writeFileSync('rustcrown-city.html', eins);
+/* 2. Webseite: kleine Seite, Daten als Dateien daneben (laedt schneller, der Browser behaelt sie) */
+mkdirSync('web/daten', { recursive: true }); for (const [, f, u] of DT) writeFileSync('web/daten/' + f, u);
+const V = n => '?' + createHash('sha1').update(DT.find(d => d[1] === n)[2]).digest('hex').slice(0, 8);
+const web = html('', `<script>window.DATEN=${JSON.stringify(Object.fromEntries(DT.map(([id, f]) => [id, 'daten/' + f + V(f)])))}</script>`); writeFileSync('web/index.html', web);
+console.log('rustcrown-city.html', (eins.length / 1048576).toFixed(2), 'MB, web/index.html', (web.length / 1048576).toFixed(2), 'MB');

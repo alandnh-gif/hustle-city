@@ -1,6 +1,7 @@
 /* Tuningteile: folgen den echten Kanten jeder Karosserie (Massdaten aus dem Modell). Liefert zwei Netze: Kunststoff/Metall und lackiert. */
 import * as THREE from 'three';
 import { clamp, lerp } from './util.js';
+import { stoss } from './stoss.js';
 const BK = [.020, .021, .024], GR = [.16, .165, .17], CH = [.78, .80, .83], W1 = [1, 1, 1];
 class Netz {
   constructor() { this.p = []; this.c = []; this.n = []; }
@@ -18,11 +19,9 @@ const fluegel = (T, x1, y, z, ch, k, up = 0) => { const P = []; for (let i = 0; 
 export function teile(m, o, extra = {}) {
   const T = new Netz(), L = new Netz(), w = m.w, yl = m.yl, lip = m.lip, rl = m.rlip, deck = m.deck, dach = m.dach, dk = dach ? m.roof[3] : [m.dz, deck[0][1]];
   const entlang = (A, f) => A.map(([x, z]) => f(x, z));
-  if (o.front) { const s = o.front;
-    if (s === 1) T.band(entlang(lip, (x, z) => [[x, yl - .008, z - .16], [x, yl - .012, z + .06], [x, yl + .012, z + .065], [x, yl + .035, z + .01], [x, yl + .03, z - .1]]), BK, true, true);
-    if (s >= 2) { L.band(entlang(lip, (x, z) => [[x, yl - .005, z - .12], [x, yl - .005, z + .07], [x, yl + .05, z + .075], [x, yl + .10, z + .012], [x, yl + .09, z - .08]]), W1, true, true); T.band(entlang(lip, (x, z) => [[x, yl - .03, z - .2], [x, yl - .03, z + (s > 2 ? .17 : .10)], [x, yl - .012, z + (s > 2 ? .17 : .10)], [x, yl - .002, z - .1]]), BK, true, true); const q = lip[lip.length - 1], p = lip[lip.length - 3]; for (const [d, h] of s > 2 ? [[.10, .20], [.16, .31]] : [[.12, .24]]) T.box(q[0] - .015, yl + h, q[1] + d, .20, .012, .17, BK, -.32, true, .5); if (s > 2) { T.box(p[0], yl + .05, p[1] + .12, .012, .12, .012, CH, .5, true); T.box(p[0] * .45, yl + .05, lip[2][1] + .12, .012, .12, .012, CH, .5, true); const e = lip[lip.length - 1]; T.box(e[0] + .045, yl + .06, e[1] - .04, .012, .16, .3, BK, 0, true, .22); } } }
+  if (o.front) stoss(T, L, m, o.typA, true, o.front);
   if (o.seite) { const s = o.seite, a = m.sill, P = a.map(([z, x, y]) => [[x - .08, y - .02, z], [x + .035 + s * .012, y - .02, z], [x + .04 + s * .012, y + .015, z], [x + .015, y + .05 + s * .02, z], [x - .01, y + .06 + s * .03, z]]); (s > 1 ? L : T).band(P, s > 1 ? W1 : BK, true, true); if (s > 1) { T.band(a.map(([z, x, y]) => [[x - .08, y - .04, z], [x + .085, y - .04, z], [x + .085, y - .022, z], [x - .04, y - .018, z]]), BK, true, true); const q = a[0]; T.box(q[1] + .05, q[2] + .05, q[0] + .05, .012, .15, .16, BK, -.3, true); } }
-  if (o.heck) { const s = o.heck, y = m.yr; T.band(entlang(rl, (x, z) => [[x, y - .03, z + .35], [x, y - .005, z - .03], [x, y + .05, z - .035], [x, y + .09, z + .012]]), BK, true); for (let i = 0; i < 2 + s; i++) { const x = .10 + i * (w * .62 - .1) / (1 + s); T.box(x, y - .01, rl[0][1] + .08, .014, .10 + s * .025, .34, BK, .14, true); } if (s > 1) T.box(0, y + .055, rl[0][1] - .035, .07, .05, .02, [.55, .02, .015]); }
+  if (o.heck) stoss(T, L, m, o.typA, false, o.heck);
   const ys = y => y - .01; if (o.spoiler) { const s = o.spoiler, z = dk[0], yd = dk[1], x1 = dach ? m.rw * .92 : deck[deck.length - 1][0], yy = x => { if (dach) return yd - .05 * (x / x1) ** 3; for (let i = 1; i < deck.length; i++) if (x <= deck[i][0]) return lerp(deck[i - 1][1], deck[i][1], (x - deck[i - 1][0]) / (deck[i][0] - deck[i - 1][0])); return deck[deck.length - 1][1]; }, X = [0, .15, .3, .45, .6, .75, .9, 1].map(q => q * x1);
     if (s === 1) L.band(X.map(x => { const y = yy(x); return [[x, ys(y), z + .10], [x, y + .012, z + .03], [x, y + .04, z - .07], [x, y + .025, z - .075], [x, y - .02, z - .05]]; }), W1, true, true);
     if (s === 2) { L.band(X.map(x => { const y = yy(x), h = .11 * (1 - .35 * (x / x1) ** 4); return [[x, ys(y), z + .30], [x, y + h * .25, z + .13], [x, y + h, z - .08], [x, y + h - .018, z - .095], [x, y - .05, z - .04]]; }), W1, true, true); T.band(X.map(x => { const y = yy(x) + .11 * (1 - .35 * (x / x1) ** 4); return [[x, y - .002, z - .06], [x, y + .018, z - .115], [x, y - .012, z - .10]]; }), BK, true, true); }

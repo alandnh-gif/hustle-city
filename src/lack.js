@@ -7,13 +7,13 @@ export const LACKE = { glanz: 'Glanzlack', metallic: 'Metallic', perle: 'Perleff
 export const FOLIEN = { '': 'Keine Folie', streifen: 'Rennstreifen', seite: 'Seitenstreifen', zwei: 'Zweifarbig', flammen: 'Flammen', splitter: 'Splitter', camo: 'Tarnmuster', karo: 'Zielflagge', verlauf: 'Farbverlauf', blitz: 'Blitze' };
 const FI = Object.keys(FOLIEN);
 /* Sticker-Bogen: 4 x 2 Felder */
-export const STICKER = { '': 'Kein Sticker', n7: 'Startnummer 7', n88: 'Startnummer 88', krone: 'Krone', stern: 'Stern', herz: 'Herz', hc: 'Hustle City', hund: 'Bruno', wuerfel: 'Würfel' }; const SI = Object.keys(STICKER);
+export const STICKER = { '': 'Kein Sticker', n7: 'Startnummer 7', n88: 'Startnummer 88', krone: 'Krone', stern: 'Stern', herz: 'Herz', hc: 'Rustcrown City', hund: 'Bruno', wuerfel: 'Würfel' }; const SI = Object.keys(STICKER);
 let stT; const stick = () => { if (stT) return stT; const [c, x] = canvas(1024, 512); x.clearRect(0, 0, 1024, 512); const at = (i, f) => { x.save(); x.translate(128 + (i % 4) * 256, 128 + (i >> 2) * 256); f(); x.restore(); }; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
   const nr = n => () => { x.fillStyle = '#f4f2ea'; x.beginPath(); x.arc(0, 0, 112, 0, 7); x.fill(); x.lineWidth = 8; x.strokeStyle = '#111'; x.stroke(); x.fillStyle = '#111'; x.font = '400 150px Anton,sans-serif'; x.fillText(n, 0, 12); };
   at(0, nr('7')); at(1, nr('88')); at(2, () => { x.fillStyle = '#ffc83d'; x.strokeStyle = '#1a1206'; x.lineWidth = 10; x.beginPath(); x.moveTo(-100, 70); x.lineTo(-110, -50); x.lineTo(-50, 0); x.lineTo(0, -90); x.lineTo(50, 0); x.lineTo(110, -50); x.lineTo(100, 70); x.closePath(); x.stroke(); x.fill(); x.fillStyle = '#e2373f'; for (const s of [-60, 0, 60]) { x.beginPath(); x.arc(s, 44, 12, 0, 7); x.fill(); } });
   at(3, () => { x.fillStyle = '#fff'; x.strokeStyle = '#1b1f2a'; x.lineWidth = 12; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 46 : 112, a = i / 10 * 6.283 - 1.571; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.stroke(); x.fill(); });
   at(4, () => { x.fillStyle = '#ff3d8f'; x.strokeStyle = '#fff'; x.lineWidth = 12; x.beginPath(); x.moveTo(0, 90); x.bezierCurveTo(-150, -10, -90, -120, 0, -50); x.bezierCurveTo(90, -120, 150, -10, 0, 90); x.stroke(); x.fill(); });
-  at(5, () => { x.font = '400 92px "Sedgwick Ave Display",cursive'; x.lineWidth = 16; x.strokeStyle = '#101114'; x.fillStyle = '#28e6d8'; for (const [t, y] of [['Hustle', -42], ['City', 46]]) { x.strokeText(t, 0, y); x.fillText(t, 0, y); } });
+  at(5, () => { x.font = '400 92px "Sedgwick Ave Display",cursive'; x.lineWidth = 16; x.strokeStyle = '#101114'; x.fillStyle = '#28e6d8'; for (const [t, y] of [['Rustcrown', -42], ['City', 46]]) { x.strokeText(t, 0, y); x.fillText(t, 0, y); } });
   at(6, () => { x.fillStyle = '#c98a4a'; x.strokeStyle = '#2a1a0c'; x.lineWidth = 9; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 72, -46, 26, 52, s * .5, 0, 7); x.stroke(); x.fill(); } x.beginPath(); x.ellipse(0, 0, 84, 80, 0, 0, 7); x.stroke(); x.fill(); x.fillStyle = '#f2dfc4'; x.beginPath(); x.ellipse(0, 34, 46, 38, 0, 0, 7); x.fill(); x.fillStyle = '#17110c'; for (const s of [-34, 34]) { x.beginPath(); x.arc(s, -14, 11, 0, 7); x.fill(); } x.beginPath(); x.ellipse(0, 18, 17, 12, 0, 0, 7); x.fill(); });
   at(7, () => { for (const [X, Y, r, n] of [[-44, 20, -.3, 5], [52, -24, .35, 3]]) { x.save(); x.translate(X, Y); x.rotate(r); x.fillStyle = '#f6f6f2'; x.strokeStyle = '#15171b'; x.lineWidth = 9; x.beginPath(); x.roundRect ? x.roundRect(-52, -52, 104, 104, 20) : x.rect(-52, -52, 104, 104); x.stroke(); x.fill(); x.fillStyle = '#15171b'; const d = n === 5 ? [[-26, -26], [26, -26], [0, 0], [-26, 26], [26, 26]] : [[-26, -26], [0, 0], [26, 26]]; for (const [a, b] of d) { x.beginPath(); x.arc(a, b, 11, 0, 7); x.fill(); } x.restore(); } });
   stT = cvTex(c); stT.colorSpace = THREE.SRGBColorSpace; stT.anisotropy = 4; stT.premultiplyAlpha = false; return stT; };
@@ -34,16 +34,16 @@ float folie(vec3 p, vec3 n){ float ax = abs(p.x), z = p.z, y = p.y, w = fwidth(z
 const mats = new Map();
 /* L: { typ, c, c2, folie, fc, sticker, carb, rost 0..1, spach } */
 export function lack(L, d) {
-  const q = G.quality, typ = L.typ || 'glanz', k = [q ? 1 : 0, typ, L.c, L.c2, L.folie, L.fc, L.sticker, L.carb, Math.round((L.rost || 0) * 20), L.spach, L.folie || L.sticker || L.carb ? d.id : ''].join('|'); let m = mats.get(k); if (m) { m.z = G.t; return m; }
+  const q = G.quality, typ = L.typ || 'glanz', k = [q ? 1 : 0, typ, L.c, L.c2, L.folie, L.fc, L.sticker, L.carb, Math.round((L.rost || 0) * 20), L.spach, L.folie || L.sticker || L.carb ? d.id : '', L.eig || ''].join('|'); let m = mats.get(k); if (m) { m.z = G.t; return m; }
   const rost = L.rost || 0, P = { glanz: [.42, .35, 1, .03], metallic: [.34, .72, 1, .03], perle: [.32, .5, 1, .03], wechsel: [.28, .75, 1, .03], matt: [.62, .12, 0, 0], satin: [.42, .3, .35, .35], chrom: [.06, 1, .6, .02] }[typ], lerp = (a, b) => a + (b - a) * Math.min(1, rost * 1.4);
   const o = { color: L.c, vertexColors: true, roughness: lerp(P[0], .75), metalness: lerp(P[1], .1), envMapIntensity: lerp(1.3, .7), side: THREE.DoubleSide, shadowSide: THREE.BackSide };
   m = q ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: lerp(P[2], 0), clearcoatRoughness: P[3] + rost * .4 }) : new THREE.MeshStandardMaterial({ ...o, roughness: Math.min(o.roughness, rost ? .8 : typ === 'matt' ? .6 : .28) });
   const voll = L.folie || L.sticker || L.carb, D = { ROST: rost > 0, FOLIE: !!voll, FLIP: typ === 'wechsel' || typ === 'perle', FLOCK: (typ === 'metallic' || typ === 'perle' || typ === 'wechsel') && q > 1, TROPF: q > 0 }, key = 'lack' + Object.values(D).map(Number).join('') + (q ? 'p' : 's');
-  const U = { uNass: NASS, uLT: LT, uC2: { value: new THREE.Color(L.c2 || '#7a2cff') }, uFl: { value: typ === 'perle' ? .55 : 1 }, uF: { value: Math.max(0, FI.indexOf(L.folie || '')) }, uFc: { value: new THREE.Color(L.fc || '#111317') }, uH: { value: new THREE.Vector3(d.fh || .6, d.l, d.hz || .9) }, uSt: { value: L.sticker ? stick() : null }, uSi: { value: SI.indexOf(L.sticker || '') - 1 }, uCarb: { value: L.carb ? 1 : 0 }, uRo: { value: rost }, uSp: { value: L.spach ? 1 : 0 } };
+  const U = { uNass: NASS, uLT: LT, uC2: { value: new THREE.Color(L.c2 || '#7a2cff') }, uFl: { value: typ === 'perle' ? .55 : 1 }, uF: { value: Math.max(0, FI.indexOf(L.folie || '')) }, uFc: { value: new THREE.Color(L.fc || '#111317') }, uH: { value: new THREE.Vector3(d.fh || .6, d.l, d.hz || .9) }, uSt: { value: L.sticker ? stick() : null }, uSi: { value: SI.indexOf(L.sticker || '') - 1 }, uCarb: { value: L.carb ? 1 : 0 }, uRo: { value: rost }, uSp: { value: L.spach ? 1 : 0 }, uDr: { value: 0 }, uSf: { value: 0 } }; m.eig = L.eig; m.dr = U.uDr; m.sf = U.uSf;
   m.defines.AUTO = 1; m.onBeforeCompile = function (s) { THREE.Material.prototype.onBeforeCompile.call(this, s); Object.assign(s.uniforms, U); const def = Object.entries(D).filter(e => e[1]).map(e => '#define L_' + e[0]).join('\n') + '\n';
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float scr; varying float vScr; varying vec3 vOp, vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvScr = scr; vOp = position; vOn = normal;');
     s.fragmentShader = def + s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vScr; varying vec3 vOp, vOn; uniform float uNass, uLT, uFl, uRo, uSp, uCarb; uniform vec3 uC2, uFc, uH; uniform int uF, uSi; uniform sampler2D uSt; float gR = 0.; ${NOISE}`)
+varying float vScr; varying vec3 vOp, vOn; uniform float uNass, uLT, uFl, uRo, uSp, uCarb, uDr, uSf; float gD = 0.; uniform vec3 uC2, uFc, uH; uniform int uF, uSi; uniform sampler2D uSt; float gR = 0.; ${NOISE}`)
       .replace('#include <color_fragment>', `vec3 ao = vColor; vec3 on = normalize(vOn);
 #ifdef L_FOLIE
  diffuseColor.rgb = mix(diffuseColor.rgb, uFc, folie(vOp, on));
@@ -58,6 +58,8 @@ varying float vScr; varying vec3 vOp, vOn; uniform float uNass, uLT, uFl, uRo, u
 #endif
  float kr = krz(); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.4, .41, .42), kr * .75); diffuseColor.rgb *= ao;
  { float dr = smoothstep(.55, .18, vOp.y) * (.25 + .3 * kn(vOp.zy * 7.)) * .55; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .085, .068) * ao, dr * (1. - uNass * .6)); }
+ if (uDr > .01) { float m = k3(vOp * vec3(3.2, 4.2, 3.2) + 2.) * .55 + k3(vOp * 11.) * .30 + k3(vOp * 31.) * .15, u = smoothstep(1.15, .15, vOp.y), rad = smoothstep(.95, .35, min(distance(vOp.zy, vec2(uH.y * .62, .4)), distance(vOp.zy, vec2(-uH.y * .62, .4)))); gD = smoothstep(1.02 - uDr * .62, 1.22 - uDr * .55, m + u * .42 + rad * .16) * .92; float st = uDr * .34 * (.55 + .45 * k3(vOp * 5.)) * (.45 + .55 * max(on.y, 0.)); gD = max(gD, st); vec3 dc = mix(vec3(.19, .145, .095), vec3(.085, .062, .040), k3(vOp * 17.)); diffuseColor.rgb = mix(diffuseColor.rgb, dc, gD); }
+ if (uSf > .01) { float m = k3(vOp * 5.5 + vec3(0., uLT * .25, 0.)) * .6 + k3(vOp * 17. + vec3(0., uLT * .5, 0.)) * .4, s = smoothstep(1.02 - uSf * .95, 1.12 - uSf * .95, m + .1); vec3 fc = mix(vec3(.93), mix(vec3(.95, .55, .75), vec3(.55, .82, .95), step(.5, fract(vOp.z * .8))), .28); diffuseColor.rgb = mix(diffuseColor.rgb, fc, s * .95); gD = max(gD, s); }
  if (!gl_FrontFacing) diffuseColor.rgb = vec3(.035);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef L_FLIP
@@ -69,13 +71,13 @@ varying float vScr; varying vec3 vOp, vOn; uniform float uNass, uLT, uFl, uRo, u
 #ifdef L_ROST
  { float b = k3(vOp * 42.); roughnessFactor = mix(roughnessFactor, .93, gR); metalnessFactor *= 1. - gR; normal = normalize(normal + (b - .5) * .5 * gR * vec3(1., .6, .4)); }
 #endif
- roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .16), uNass * .8);`)
+ roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .16), uNass * .8); roughnessFactor = mix(roughnessFactor, .92, gD); metalnessFactor *= 1. - gD;`)
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
 #if defined(L_TROPF) && defined(USE_CLEARCOAT)
  if (uNass > .02) { float nah = smoothstep(16., 4., length(vViewPosition)); if (nah > 0.) { vec3 a = abs(on); vec2 q = (a.y > .5 ? vOp.xz : vOp.zy) * 34.; if (a.y <= .5) q.y += uLT * .5 * step(.7, kh(vec2(floor(q.x), 3.))); vec2 i = floor(q), f = fract(q) - .5; float h = kh(i); vec2 o = (vec2(kh(i + 7.), kh(i + 13.)) - .5) * .5; float r = .14 + .26 * h, l = length(f - o); if (h > 1. - uNass * .75 && l < r) { vec2 g = (f - o) / r; clearcoatNormal = normalize(clearcoatNormal + vec3(g.x, -g.y, 0.) * .9 * nah); } } }
 #endif`).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
- material.clearcoat = max(material.clearcoat, uNass * .75);
+ material.clearcoat = max(material.clearcoat, uNass * .75) * (1. - gD);
 #ifdef L_ROST
  material.clearcoat *= 1. - gR * (1. - uNass * .6);
 #endif

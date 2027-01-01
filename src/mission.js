@@ -10,7 +10,7 @@ import { humanGeo } from './human.js';
 import { clamp, damp, hyp, wrap, rnd, pick } from './util.js';
 
 const here = (o, r) => { const p = G.player; return hyp(p.x - o.x, p.z - o.z) < r && Math.abs((p.car ? p.car.y : p.y) - (o.y ?? p.y)) < 9; }, H = (x, z, y) => G.world.height(x, z, y ?? 60);
-const free = (x, z, r = .5, y) => { y = H(x, z, y); if (y < -1) return false; return !G.world.push(x, z, r, y + .35, y + 1.6); };
+export const free = (x, z, r = .5, y) => { y = H(x, z, y); if (y < -1) return false; return !G.world.push(x, z, r, y + .35, y + 1.6); };
 /* freier Platz in der Naehe */
 export function spot(x, z, r = .6, max = 12, y) { for (let d = 0; d <= max; d += .8) for (let k = 0; k < (d ? 10 : 1); k++) { const a = k / 10 * 6.283 + d, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (free(X, Z, r, y)) return { x: X, z: Z, y: H(X, Z, y) }; } return { x, z, y: H(x, z, y) }; }
 /* Parkplatz fuer Autos: drei Kreise muessen frei sein */

@@ -18,7 +18,7 @@ export const SCENES = {
     hour: 6.35, rain: 0, pad: 'dunkel', yaw: 2.85,
     set(k) { k.put('me', bed[0] - .75, bed[1], -PI / 2, .39); k.a.me.a.lie = 1; k.mood('me', 'schlaf'); k.use('joe', c.x + 4, c.z + 1.2, -PI / 2 - .5); },
     shots: [
-      { t: 6.5, cam: fahrt([62, 62, -150], [20, 88, -262], [30, 50, -470], [10, 62, -480], 48, 40), who: 'me', say: 'Hustle City. Hier kannst du alles werden. Oder alles verlieren.' },
+      { t: 6.5, cam: fahrt([62, 62, -150], [20, 88, -262], [30, 50, -470], [10, 62, -480], 48, 40), who: 'me', say: 'Rustcrown City. Hier kannst du alles werden. Oder alles verlieren.' },
       { t: 5, cam: fahrt([v.x + 62, v.y + 20, v.z + 44], [v.x + 46, v.y + 12, v.z + 18], [v.x, v.y + 3, v.z], undefined, 40, 34), who: 'me', say: 'Ganz oben auf dem Hügel wohnen die, die es geschafft haben.' },
       { t: 6, cam: fahrt([c.x + 26, 24, c.z + 34], [c.x + 5, 3.2, c.z + 8], [c.x, 1, c.z], [c.x, .4, c.z - 1.5], 46, 36), who: 'me', say: 'Vor einem Jahr hatte ich eine Wohnung, einen Job und einen besten Freund: Rico.' },
       { cam: kreis('me', [1.7, 1.25], [.75, .6], -.75, -.2, { fov: 36, up: -.05 }), who: 'me', say: 'Dann war das Konto leer. Und Rico war weg.', gest: false },
@@ -150,7 +150,7 @@ export const SCENES = {
       { t: 3.4, cam: fahrt([r.x - 6, 1.5, r.z + 11.5], [r.x + 1.5, 2, r.z + 10.5], [r.x - 1, 1, r.z + 3], [r.x, 1.05, r.z + 2.5], 42, 34) },
       { cam: nah('rico', { side: .4 }), who: 'rico', mood: 'lachen', say: 'Du bist wirklich gekommen! In dem Ding! Fährt das oder schiebst du?', pose: { rico: 'laugh' } },
       { cam: nah('me', { side: -.4 }), who: 'me', mood: 'ernst', say: 'Eine Runde um den Hafen. Wenn ich gewinne, lässt du Mia und mich in Ruhe.', pose: { rico: null } },
-      { cam: ueber('me', 'rico'), who: 'rico', mood: 'frech', say: 'Und wenn ich gewinne, weiß ganz Hustle City, wer hier fährt. Und wer läuft.', pose: { rico: 'point' } },
+      { cam: ueber('me', 'rico'), who: 'rico', mood: 'frech', say: 'Und wenn ich gewinne, weiß ganz Rustcrown City, wer hier fährt. Und wer läuft.', pose: { rico: 'point' } },
       { cam: nah('dex', { side: .25 }), who: 'dex', mood: 'froh', say: 'Ihr kennt die Regeln: Es gibt keine. Ab an die Linie!', pose: { rico: null, dex: 'fist' } },
       { t: 2.4, cam: k => [o.x + 5, .45, o.z + .4, o.x, .75, o.z - .4, 36, 0], do(k) { o.on = true; G.audio.play('startup'); for (const n of ['me', 'rico']) k.a[n].mesh.visible = false; } },
     ], end(k) { k.rc.remove(); if (k.a.rico) k.a.rico.mesh.visible = false; G.player.tp(r.x + 1, r.z + 1.9, 0); } }; },
