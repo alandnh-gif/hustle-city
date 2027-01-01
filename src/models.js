@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { unpack, raw } from './pack.js';
 import { canvas, rng, hyp, clamp, cvTex } from './util.js';
+import { radBauen } from './reifen.js';
 import { part, schildMat } from './parts.js';
 import { laden, warenMat, bild } from './laden.js';
 
@@ -19,7 +20,7 @@ const LEER = () => new THREE.BufferGeometry().setAttribute('position', new THREE
 export const carPart = (t, hd, part, seat) => { const k = t + (hd ? 1 : 0) + '.' + part + (seat || ''); if (!cg.has(k)) { const sc = C.meta.car[t].sc; cg.set(k, mkAuto(part === 'trim' && hd ? [[`${t}1.trim`], [`${t}1.seat`, seat ? { c: new THREE.Color(seat).toArray().map((v, i) => v / Math.max(.02, sc[i])) } : null]] : [[t + (hd ? 1 : 0) + '.' + part]]) || (part === 'liv' ? null : hd ? LEER() : carPart(t, 1, part))); } return cg.get(k); };
 /* Rad aus Felge, Reifen, Bremse und Sattel; r0 = .35 */
 export const RIMS = { fuenf: 'Doppelspeiche', zehn: 'Zehnspeiche', netz: 'Kreuzspeiche', turbine: 'Turbine', tief: 'Tiefbett', stern: 'Fünfstern', klinge: 'Klinge', block: 'Gelände', stahl: 'Stahlfelge' };
-export const wheelGeo = (w, hd) => { const k = ['rad', w.rim, w.col, w.tyre, w.cal, w.b || 1, hd].join(); if (!cg.has(k)) { const ty = w.tyre === 'grob' ? 'g' : w.rim === 'block' || w.rim === 'stahl' ? 'b' : 'n', s = ty === 'n' ? 1 : .62 / .73, h = hd ? 1 : 0, rgb = c => new THREE.Color(c).toArray(), X = w.b || 1; cg.set(k, mkAuto([[`r${w.rim}${h}.w`, { c: rgb(w.col || '#b9bcc2'), r: s, x: X }], [`t${ty}${h}.w`, { x: X, c: w.tyre === 'drift' ? [1.5, 1.1, 1.1] : null }], [`b${h}.w`, { r: s }], ...(hd ? [['s1.w', { c: rgb(w.cal || '#5a5d62'), r: s }]] : [])])); } return cg.get(k); };
+export const wheelGeo = (w, hd) => { const k = ['rad', w.rim, w.col, w.tyre, w.cal, w.b || 1, hd].join(); if (!cg.has(k)) { const ty = w.tyre === 'grob' ? 'g' : w.rim === 'block' || w.rim === 'stahl' ? 'b' : 'n', s = ty === 'n' ? 1 : .62 / .73, h = hd ? 1 : 0, rgb = c => new THREE.Color(c).toArray(), X = w.b || 1; cg.set(k, radBauen(mkAuto([[`r${w.rim}${h}.w`, { c: rgb(w.col || '#b9bcc2'), r: s, x: X }], [`b${h}.w`, { r: s }], ...(hd ? [['s1.w', { c: rgb(w.cal || '#5a5d62'), r: s }]] : [])]), { art: ty, hd: h, B: X, farbe: w.tyre === 'drift' ? [1.7, 1.05, 1.05] : null, c: w.col, stahl: w.rim === 'stahl' })); } return cg.get(k); };
 export const model = k => { if (!pg.has(k)) { const D = P[k + '.p'] ? P : H, g = mk(D, k, D.meta[k]) || part(k) || (k[0] === 'x' ? k === 'xauto' ? autoGeo() : laden(k) : k[0] === 'p' ? bild(k.slice(1)) : null); if (g && D[k + '.uv']) g.setAttribute('uv', new THREE.BufferAttribute(D[k + '.uv'], 2, true)); pg.set(k, g); } return pg.get(k); };
 
 /* Auto auf der Hebebuehne */

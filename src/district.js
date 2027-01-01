@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { rooms } from './rooms.js';
 import { initInn, frame } from './shops.js';
 import { buildWest, initSigns } from './west.js';
+import { rote } from './bruecken.js';
 import { World, P, RH, HALF, BH, SEA, LAND, BEACH, BOUNDS, BRIDGES, EDGES, NODES, CELLS, RAIL_X, RAIL0, RAIL1, roadC, blockC, isCell, isBridge, degree, signal, floorAt, onRoad, beachY, PLACES } from './world.js';
 import { ECK, eckeRund } from './layout.js';
 import { rng, mat4, lerp, TAU, cylG, Geo, hyp, noise3 } from './util.js';
@@ -181,14 +182,7 @@ function margins(W) {
       for (let q = A + 14; q < B - 6; q += 34) { const X = hz ? q : mid, Z = hz ? mid : q, a = Math.atan2(hz ? 0 : sg, hz ? sg : 0); if (dock) { W.c(hz ? q : edge - sg * 1.8, .4, hz ? edge - sg * 1.8 : q, .28, .5, '#2b2f33', null, 12); W.crate(X, Z, .15, r.r(.7, 1.1)); } else { W.bench(X, Z, a); open || l.id === 'city' ? palm(W, X + (hz ? 9 : 0), .15, Z + (hz ? 0 : 9), r.r(5.5, 7.5), 1) : W.tree(X + (hz ? 9 : 0), Z + (hz ? 0 : 9), 1); W.pois.push({ k: 'watch', x: hz ? q + 4 : edge - sg * 1.4, z: hz ? edge - sg * 1.4 : q + 4, h: a }); } spot(W, X + (hz ? 4 : 0), Z + (hz ? 0 : 4), 1, 2.5); } } }
   for (const [x, z, a, n] of [[roadC(3) + 9.6, LAND[0].z0 + 5, 0, 'INNENSTADT'], [roadC(3) + 9.6, LAND[0].z0 + 5, PI, 'INNENSTADT'], [LAND[0].x1 - 5, roadC(2) - 9.6, -PI / 2, 'HAFEN'], [LAND[1].x1 - 5, roadC(-3) - 9.6, -PI / 2, 'HAFEN'], [roadC(3) - 9.2, LAND[1].z1 - 9, 0, 'GARAGENHOF']]) { if (n === 'GARAGENHOF') continue; W.sign(x, 3.4, z, 4.4, a, n); W.c(x, 1.5, z + .1, .06, 3, '#555', null, 6); }
 }
-function bridges(W) { // Haengebruecken und der Bogen zum Hafen
-  const c = '#a8523f', deck = (x0, z0, x1, z1) => { W.box('concrete', (x0 + x1) / 2, -1.15, (z0 + z1) / 2, x1 - x0, 1.1, z1 - z0, '#97917f', { faces: 'nsewb' }); }, side = (x0, z0, x1, z1) => { rail2(W, x0, z0, x1, z1, '#8e4636'); };
-  const span = (a, cc, f, t) => { const L = t - f; a ? deck(cc - 7.7, f, cc + 7.7, t) : deck(f, cc - 7.7, t, cc + 7.7); for (const s of [-1, 1]) { const n = Math.max(1, Math.round(L / 60)); for (let k = 0; k <= n; k++) { const q = f + L * (k + .5) / (n + 1), X = a ? cc + s * 7.9 : q, Z = a ? q : cc + s * 7.9; W.box('metal', X, -7, Z, 1.3, 25, 1.3, c, { uv: [1.4, 1.4] }); W.p(X, 18.3, Z, 1.6, .6, 1.6, '#ffc53d', null, 'neon'); if (s > 0) for (const y of [9, 16]) W.p(a ? cc : q, y, a ? q : cc, a ? 15 : .8, .8, a ? .8 : 15, c);
-        for (const e of [-1, 1]) { const len = L / (n + 1) / 2, N2 = 6; for (let u = 0; u < N2; u++) { const y = v => 17.6 - 15.4 * Math.sin(v * PI / 2) ** .8, v0 = u / N2, v1 = (u + 1) / N2, Y0 = y(v0), Y1 = y(v1), d = len / N2, qq = q + e * (v0 + v1) / 2 * len, an = Math.atan2(Y1 - Y0, d) * e, l = Math.hypot(d, Y1 - Y0) + .1; W.p(a ? X : qq, (Y0 + Y1) / 2, a ? qq : Z, a ? .16 : l, .16, a ? l : .16, c, a ? [-an, 0, 0] : [0, 0, an]); W.p(a ? X : q + e * v1 * len, Y1 / 2 + .5, a ? q + e * v1 * len : Z, .05, Math.max(.1, Y1 - 1), .05, '#7d4a3c'); } } } } };
-  const e = 7.35, zc = LAND[1].z1, zr = LAND[0].z0, x3 = roadC(3), z2 = roadC(2), xr = LAND[0].x1, xh = LAND[2].x0, xc = LAND[1].x1, zm = roadC(-3), x7 = roadC(7), zh = LAND[2].z0;
-  span(1, x3, zc, zr); for (const s of [-1, 1]) side(x3 + s * e, zc, x3 + s * e, zr); span(0, z2, xr, xh); for (const s of [-1, 1]) side(xr, z2 + s * e, xh, z2 + s * e);
-  span(0, zm, xc, x7 - 7); span(1, x7, zm + 7, zh); deck(x7 - 7.7, zm - 7.7, x7 + 7.7, zm + 7.7); side(xc, zm - e, x7 + e, zm - e); side(xc, zm + e, x7 - e, zm + e); side(x7 + e, zm - e, x7 + e, zh); side(x7 - e, zm + e, x7 - e, zh); for (const s of [-1, 1]) for (const t of [-1, 1]) W.box('concrete', x7 + s * 6, -7, zm + t * 6, 1.6, 6, 1.6, '#8d867b');
-}
+function bridges(W) { rote(W, { zc: LAND[1].z1, zr: LAND[0].z0, x3: roadC(3), z2: roadC(2), xr: LAND[0].x1, xh: LAND[2].x0, xc: LAND[1].x1, zm: roadC(-3), x7: roadC(7), zh: LAND[2].z0 }); }
 function far(W) { // Innenstadt-Skyline im Norden, Villenhuegel im Westen
   const r = W.r; for (let i = 0; i < 120; i++) { const x = r.r(-560, 820), z = -r.r(900, 1120), c = 1 - Math.min(1, Math.abs(x - 160) / 560), h = 26 + r() * 45 + c * c * r.r(20, 175), w = r.r(18, 34), d = r.r(18, 34), t = r.pick(['#7f96a3', '#a99b8b', '#5f7482', '#8d8f94', '#b08f78', '#6c8088']); W.box('far', x, -2, z, w, h, d, t, { uv: [24, 25.6], ou: r.i(0, 7) / 8, ov: r.i(0, 7) / 8, fit: true }); if (h > 90) { W.box('far', x, h - 2, z, w * .6, 14, d * .6, t, { uv: [24, 25.6], fit: true }); W.c(x, h + 24, z, .5, 26, '#8b9095', null, 5, .15); W.p(x, h + 37, z, 1.3, 1.3, 1.3, '#ff3a28', null, 'neon'); } }
   W.box('concrete', 130, -3, -1010, 1500, 3.6, 300, '#8d867b');

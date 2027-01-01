@@ -50,7 +50,7 @@ for (const q of samples) { q.bw = 0; if (q.e.kind === 'mw') for (const [k, s] of
 /* halbe Fahrbahnbreite an dieser Stelle; lat > 0 = Westseite der Autobahn */
 /* Die Auffahrt schmiegt sich an die Fahrbahn der Autobahn an: ohne das stuende dort eine Kante */
 const MWJ = samples.filter(q => q.auf);
-export function oberY(q, x, z, y) { if (q.e.kind !== 'ramp') return y; const sj = q.e.a[0] === 'J' ? q.s : q.e.len - q.s; if (sj > 48) return y; let b = null, bd = 2500; for (const o of MWJ) { const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d < bd) { bd = d; b = o; } } if (!b) return y; const p = project(b, x, z), w = max(sm(.5, 15, abs(p.lat) - breite(b, p.lat)), sm(26, 46, sj)); return p.y + (y - p.y) * w; }
+export function oberY(q, x, z, y) { if (q.e.kind !== 'ramp') return y; const sj = q.e.a[0] === 'J' ? q.s : q.e.len - q.s; if (sj > 60) return y; let b = null, bd = 2500; for (const o of MWJ) { const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d < bd) { bd = d; b = o; } } if (!b) return y; const p = project(b, x, z), w = max(sm(.5, 15, abs(p.lat) - breite(b, p.lat)), sm(36, 58, sj)); return p.y + (y - p.y) * w; }
 export const breite = (q, lat) => q.e.hw + (q.e.kind === 'mw' ? lat > 0 ? q.bw : 0 : q.bw);
 /* Suche nach nahen Strassenpunkten */
 const SC = 14, sh = new Map(); for (const q of samples) { const k = floor(q.x / SC) * 5000 + floor(q.z / SC); let c = sh.get(k); if (!c) sh.set(k, c = []); c.push(q); }
