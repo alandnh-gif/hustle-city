@@ -1,9 +1,9 @@
 /* Bruno, der Strassenhund: folgt dir, sucht Pfand und warnt vor der Police. */
 import * as THREE from 'three';
 import { G } from './state.js';
-import { Geo, damp, dampAng, hyp, rnd, clamp, noise3, wrap } from './util.js';
+import { Geo, ohne, damp, dampAng, hyp, rnd, clamp, noise3, wrap } from './util.js';
 const FUR = new THREE.Color('#a8743f'), DARK = new THREE.Color('#4a2f1c'), WHITE = new THREE.Color('#efe4d0');
-const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
+const mat = ohne(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }));
 function fur(t, p) { const n = noise3(p[0] * 7 + 3, p[1] * 7, p[2] * 6); return n > .62 ? DARK : p[1] < .36 ? WHITE : FUR; }
 export class Dog {
   constructor(x, z) {

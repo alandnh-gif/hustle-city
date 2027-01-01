@@ -35,6 +35,7 @@ export function seaMesh(wn, bed) {
 ${SWASH}float ruhe(vec2 q){return ((q.x>205.&&q.y<150.)||(q.x>-215.&&q.x<205.&&q.y<${(BEACH.z0 - 20).toFixed(1)}))?.34:q.x<-203.?.55:1.;}
 /* Brecher: laeuft mit der Tiefe auf das Ufer zu. x = Hoehe, y = Phase, z = Staerke */
 vec3 brech(vec2 q,float dp,float k){float n=texture2D(uWeb,q*vec2(.0065,.0045)).g,m=texture2D(uWeb,q*.0021+.3).g,f=fract(dp*.72+sT*.135+n*1.5);float a=smoothstep(.12,.75,dp)*smoothstep(3.6,1.6,dp)*smoothstep(.30,.62,m+.12)*k*(1.+sRain*.4);return vec3(smoothstep(.36,.5,f)*(1.-smoothstep(.5,.96,f))*.78*a,f,a);}`;
+  m.defines.KEINSCHNEE = 1;
   m.onBeforeCompile = function (s) {
     THREE.Material.prototype.onBeforeCompile.call(this, s); Object.assign(s.uniforms, U);
     s.vertexShader = 'varying vec3 sW;varying vec2 sG;varying float sH;' + B + '\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvec2 q=position.xz+vec2(modelMatrix[3].x,modelMatrix[3].z);vNormalMapUv=q*.05+vec2(sT*.014,sT*.019);').replace('#include <begin_vertex>', `float y=0.;vec2 g=vec2(0.),o=vec2(0.);${WG}

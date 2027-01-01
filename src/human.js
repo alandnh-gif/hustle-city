@@ -1,7 +1,7 @@
 /* Figuren: glatte Koerper aus Ringen, ein Skelett, alle Bewegungen per Code. */
 import * as THREE from 'three';
 import { G } from './state.js';
-import { clamp, damp, lerp, smooth, TAU } from './util.js';
+import { clamp, damp, lerp, smooth, TAU, ohne } from './util.js';
 import { makeBody, MORPHS } from './body.js';
 import CLIPS from './clips.json';
 import { figurMat, verschieden, farbe, FEIN } from './figur.js'; export { verschieden, FEIN };
@@ -20,7 +20,7 @@ function rig(J) { // Gelenke -> lokale Lage und Bindung
 }
 export function humanGeo(o) { const g = makeBody(o); g.fem = !!o.fem; g.look = o; let f = null; if (!o.hd) g.far = () => f ||= makeBody(o, 1); g.weg = () => { g.dispose(); f?.dispose(); f = null; }; return g; }
 
-export const humanMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5), roughness: 1, metalness: 0, envMapIntensity: .75, alphaTest: .42, side: THREE.DoubleSide, alphaToCoverage: true, normalScale: new THREE.Vector2(.9, .9) });
+export const humanMat = ohne(new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5), roughness: 1, metalness: 0, envMapIntensity: .75, alphaTest: .42, side: THREE.DoubleSide, alphaToCoverage: true, normalScale: new THREE.Vector2(.9, .9) }));
 /* Normalen-Textur: rg = Richtung, b = Rauheit */
 figurMat(humanMat);
 

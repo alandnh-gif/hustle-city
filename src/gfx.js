@@ -91,10 +91,10 @@ export class Puddles {
   constructor(sky) {
     const L = G.world.puddles, p = [], u = [], s = [], ix = []; for (const [x, z, w, d, k] of L) { const n = p.length / 3, W = w * .62, D = d * .62, y = .0165; p.push(x - W, y, z + D, x + W, y, z + D, x + W, y, z - D, x - W, y, z - D); u.push(-1, 1, 1, 1, 1, -1, -1, -1); for (let i = 0; i < 4; i++) s.push(k, (x * 7.3 + z * 3.1) % 50); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('s', new THREE.Float32BufferAttribute(s, 2)); g.setIndex(ix);
-    this.u = { sky: sky.sky, zen: sky.zen, hor: sky.hor, sc: sky.sc, sun: sky.sun, t: { value: 0 }, wet: { value: 0 }, rain: { value: 0 }, night: sky.night, tR: { value: null }, mR: { value: new THREE.Matrix4() }, on: { value: 0 }, fogColor: { value: new THREE.Color() } };
+    this.u = { sky: sky.sky, zen: sky.zen, hor: sky.hor, sc: sky.sc, sun: sky.sun, t: { value: 0 }, wet: { value: 0 }, rain: { value: 0 }, night: sky.night, tR: { value: null }, mR: { value: new THREE.Matrix4() }, on: { value: 0 }, sn: { value: 0 }, fogColor: { value: new THREE.Color() } };
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, uniforms: this.u,
       vertexShader: 'attribute vec2 q,s;varying vec2 k,z;varying vec3 w;varying vec4 r;uniform mat4 mR;void main(){k=q;z=s;w=position;r=mR*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform sampler2D sky;${SKYF}varying vec2 k,z;varying vec3 w;varying vec4 r;uniform vec3 zen,hor,sc,sun,fogColor;uniform float t,wet,rain,night,on;uniform sampler2D tR;
+      fragmentShader: `uniform sampler2D sky;${SKYF}varying vec2 k,z;varying vec3 w;varying vec4 r;uniform vec3 zen,hor,sc,sun,fogColor;uniform float t,wet,rain,night,on,sn;uniform sampler2D tR;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec2 rip(vec2 p){vec2 i=floor(p),o=vec2(0.);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 c=i+vec2(a,b);float s=h(c);vec2 d=p-c-vec2(s,h(c+7.));float e=fract(t*1.4+s*9.),l=length(d);o+=normalize(d+1e-4)*sin((l-e*1.1)*26.)*smoothstep(.16,.0,abs(l-e*1.1))*(1.-e);}return o;}
@@ -103,14 +103,14 @@ vec2 nn=(vec2(n(w.xz*2.+t*.35),n(w.zx*2.-t*.3))-.5)*.035+rip(w.xz*3.2)*rain*.075
 rf.y=max(rf.y,.01);vec4 sq=texture2D(sky,skyUv(normalize(rf)));vec3 c=sq.rgb;float sm=max(dot(rf,sun),0.)*sq.a;c+=sc*(pow(sm,700.)*8.+pow(sm,40.)*.5)*(1.-night*.8);c*=mix(1.,.55,rain);
 if(on>.5){vec2 p=r.xy/r.w;c=texture2D(tR,clamp(p+nn*.55,.002,.998)).rgb;}
 float f=.12+.88*pow(1.-max(dot(-v,N),0.),3.2);vec3 o=mix(vec3(.03,.032,.035)*(1.-night*.6),c,f);float d=length(w-cameraPosition);o=mix(o,fogColor,1.-exp(-d*.0035));
-gl_FragColor=vec4(o,a*mix(.72,.93,f)*smoothstep(130.,70.,d));
+gl_FragColor=vec4(o,a*(1.-sn)*mix(.72,.93,f)*smoothstep(130.,70.,d));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` })); this.m.frustumCulled = false; this.m.renderOrder = 1; G.scene.add(this.m);
     this.cam = new THREE.PerspectiveCamera(); this.cam.layers.set(1); this.k = 0; this.near = []; this.nt = 0;
   }
   size(w, h) { this.rt?.dispose(); this.rt = null; if (G.quality > 1) this.rt = new THREE.WebGLRenderTarget(w * .42 | 0, h * .42 | 0, { type: THREE.HalfFloatType, samples: 0 }); this.u.tR.value = this.rt?.texture || null; }
-  update(dt) { const u = this.u; u.t.value = G.t; u.wet.value = G.wet || 0; u.rain.value = G.rain || 0; u.fogColor.value.copy(G.scene.fog.color); this.nt -= dt; if (this.nt < 0) { this.nt = .4; const P = G.player; this.near = G.world.puddles.filter(q => Math.abs(q[0] - P.x) + Math.abs(q[1] - P.z) < 90); } }
+  update(dt) { const u = this.u; u.t.value = G.t; u.wet.value = G.wet || 0; u.rain.value = G.rain || 0; u.sn.value = clamp((G.decke || 0) * 2.5, 0, 1); this.m.visible = u.sn.value < .98; u.fogColor.value.copy(G.scene.fog.color); this.nt -= dt; if (this.nt < 0) { this.nt = .4; const P = G.player; this.near = G.world.puddles.filter(q => Math.abs(q[0] - P.x) + Math.abs(q[1] - P.z) < 90); } }
   hit(x, z) { for (const q of this.near) if (Math.abs(q[0] - x) < q[2] * .5 && Math.abs(q[1] - z) < q[3] * .5) return true; return false; }
   mirror() { // echte Spiegelung (nur Hoch): Welt an y=0 gespiegelt in ein kleines Bild
     const C = G.camera, se = G.env.sea, wet = this.rt && C.position.y < 60 && !G.room && !G.tauch && se.near() && !(G.wet > .2 && C.position.z < 215), on = this.rt && !G.room && C.position.y < 22 && (this.near.length > 0 || G.wet > .12) && !wet; SH.uMirO.value = 0; SH.uMir.value = null; this.u.on.value = on ? 1 : 0; se.u.sOn.value = wet ? 1 : 0; if (!on && !wet) return; const m = this.cam, R = G.renderer, Y = wet ? SEA : 0;

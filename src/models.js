@@ -1,7 +1,7 @@
 /* Modelle aus Blender: Autos, Strassenmoebel, Waffen, Boote, Baeume. */
 import * as THREE from 'three';
 import { unpack, raw } from './pack.js';
-import { canvas, rng, hyp, clamp, cvTex } from './util.js';
+import { canvas, rng, hyp, clamp, cvTex, ohne } from './util.js';
 import { radBauen } from './reifen.js';
 import { part, schildMat } from './parts.js';
 import { laden, warenMat, bild } from './laden.js';
@@ -32,7 +32,7 @@ const wind = (m, key) => { m.onBeforeCompile = function (s) { THREE.Material.pro
 {float ph=instanceMatrix[3].x*.23+instanceMatrix[3].z*.17,hy=max(position.y,0.),r=length(position.xz),b=sin(uSeaT*1.1+ph)*.6+sin(uSeaT*2.3+ph*2.1)*.4+.5;transformed.xz+=vec2(.8,.45)*b*hy*hy*.0018*uWind;float w=smoothstep(.5,2.6,r)*smoothstep(2.2,4.,hy);transformed.y+=sin(uSeaT*2.7+ph+r*1.7+atan(position.z,position.x)*3.)*.085*w*uWind;transformed.xz+=vec2(sin(uSeaT*3.3+position.y*3.+ph),cos(uSeaT*2.9+position.x*3.+ph))*.035*w*uWind;}
 #endif`); }; m.customProgramCacheKey = () => key; return m; };
 let palmM; const palmMat = () => palmM ||= wind(propMat.clone(), 'palme');
-export const gunMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .55, envMapIntensity: 1.4 });
+export const gunMat = ohne(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .55, envMapIntensity: 1.4 }));
 export const glassMat = new THREE.MeshPhysicalMaterial({ color: '#7f979c', roughness: .03, metalness: 0, transparent: true, opacity: .34, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide });
 export const houseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84, metalness: 0, envMapIntensity: .6 });
 export const winMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .05, metalness: .25, envMapIntensity: .95, emissive: '#fff', emissiveIntensity: 0 }); // Farbe = Licht im Zimmer

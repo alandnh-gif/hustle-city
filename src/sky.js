@@ -32,7 +32,7 @@ c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.82,.9,1.)*.74,storm*.72);gl_FragColor=vec4(
   size() { const n = window.HIMMEL || [512, 896, 1280, 1792][G.quality]; if (n === this.N) return; this.N = n; this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.tex.value = this.rt.texture; this.voll(); }
   draw(a, b) { const R = G.renderer, o = R.getRenderTarget(), ac = R.autoClear; this.u.seg.value.set(a, b); R.autoClear = false; R.setRenderTarget(this.rt); R.render(this.s, this.c); R.setRenderTarget(o); R.autoClear = ac; }
   voll() { this.draw(0, 1); }
-  update() { this.size(); this.u.dek.value = clamp(.42 + Math.sin(G.hour * .9 + 1.3) * .2 + (G.rain || 0) * .62, 0, 1); const S = 24; this.k = (this.k + 1) % S; const sp = Math.abs(G.hour - (this.h0 ?? 99)); this.h0 = G.hour; if (sp > .08 && sp < 23.9) return this.voll(); this.draw(this.k / S, (this.k + 1) / S); }
+  update() { this.size(); this.u.dek.value = clamp(.42 + Math.sin(G.hour * .9 + 1.3) * .2 + Math.max(G.rain || 0, (G.trueb || 0) * .9) * .62, 0, 1); const S = 24; this.k = (this.k + 1) % S; const sp = Math.abs(G.hour - (this.h0 ?? 99)); this.h0 = G.hour; if (sp > .08 && sp < 23.9) return this.voll(); this.draw(this.k / S, (this.k + 1) / S); }
 }
 export const SKY_VS = 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}';
 export const SKY_FS = `uniform sampler2D sky;uniform vec3 hor,sun,sc;uniform float night,t,sd,storm;varying vec3 d;${SKYF}

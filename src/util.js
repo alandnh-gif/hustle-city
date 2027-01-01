@@ -137,3 +137,6 @@ export function normalFrom(c, strength = 2) { // Hoehenbild -> Normalmap
   x.putImageData(im, 0, 0); return tex(o, { srgb: false });
 }
 export const euro = n => Math.round(n).toLocaleString('de-DE') + ' €';
+
+/* auf diesem Material bleibt kein Schnee liegen */
+export const ohne = m => { m.defines ||= {}; m.defines.KEINSCHNEE = 1; return m; };
