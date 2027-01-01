@@ -47,6 +47,7 @@ export class Npc {
     else if (this.state === 'down') { a.fall = damp(a.fall, 1, 9, dt); this.move(0, 0, 0, dt); h.f.lid = this.dead ? 1 : h.f.lid; if (this.dead) { if (this.t < 0 && (!inView(p.x, p.z) || D > 40 || this.t < -25)) { G.fx.mark(h, null); this.remove(); return; } } else if (this.t <= 0) { this.state = 'up'; this.t = .9; this.hp = this.max * .5; G.fx.mark(h, null); } }
     else if (this.state === 'up') { a.fall = damp(a.fall, 0, 6, dt); this.move(0, 0, 0, dt); if (this.t <= 0) { a.fall = 0; if (this.kind === 'ped') this.flee(12); else this.state = G.wanted.level ? 'chase' : 'walk'; } }
     else if (this.stun > 0) this.move(0, 0, 0, dt);
+    else if (this.aus && this.kind === 'ped') { const q = this.aus; q.t -= dt; this.move(q.x, q.z, 5.6, dt); if (this.blocked && q.t < 1.2) { q.x = -q.x; q.z = -q.z; q.t = Math.min(q.t, .6); } if (q.t <= 0) this.aus = null; }
     else if (this.kind !== 'ped') { [guard, grab] = this.cop(dt, dx, dz, D); if (this.gone) return; }
     else if (this.state === 'guard') { this.move(0, 0, 0, dt); if (D < 30) h.h = dampAng(h.h, D < 16 ? Math.atan2(dx, dz) : this.h0, 3, dt); a.guard = 0; }
     else if (this.state === 'fight' && this.boss) guard = this.brawl(dt, dx, dz, D);
