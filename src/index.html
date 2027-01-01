@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hustle City</title>
-<meta name="claude:search" content="Hustle City ist ein 3D-Open-World-Spiel im Browser für iPad und PC. Version 6: drei Spielstände, Schnee, neue Brücken, eigenes Imperium mit Firmen und Crew, Tuning für 15 Autos, Story mit 10 Kapiteln und drei Enden, deutsche Stimmen, große Stadt mit Bergen, Strand und Hafen, Jobs, Kämpfe ohne Blut, Boote und Police mit sechs Sternen.">
+<meta name="claude:search" content="Hustle City ist ein 3D-Open-World-Spiel im Browser für iPad und PC. Version 7: Hund Bruno mit Befehlen, Autoradio mit sechs Sendern, Taxi und Bus, Controller, Erfolge, Fotomodus, drei Spielstände, eigenes Imperium mit Firmen und Crew, Tuning für 15 Autos, Story mit 10 Kapiteln und drei Enden, deutsche Stimmen, große Stadt mit Bergen, Strand und Hafen, Jobs, Kämpfe ohne Blut, Boote und Police mit sechs Sternen.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,6 +25,7 @@
   <div id="say"></div><div id="prompt"><kbd>E</kbd><span id="prT"></span></div>
   <div id="work"><i id="workB"></i></div><div id="arrest"><b>Festnahme! Weich aus oder renn!</b><span><i id="arB"></i></span></div>
   <div id="speed" hidden><canvas id="gauge"></canvas><i id="nit"><i id="nitV"></i></i><small id="carS"></small></div>
+  <div id="radio"></div>
   <div id="big"><b id="bigA"></b><span id="bigB"></span></div><div id="count"></div><div id="pain"></div><div id="hid"><span id="hidT"></span></div>
   <div id="xh"><i></i><i></i><i></i><i></i></div>
   <div id="stick"><i id="knob"></i></div>
@@ -32,13 +33,16 @@
     <button data-k="punch" class="foot xl"><svg viewBox="0 0 24 24"><path d="M5 9.5C5 7.6 6.400 6 8.300 6H16c2.200 0 4 1.800 4 4v3.500c0 2.500-2 4.500-4.500 4.500H15v2H8v-3c-1.800-.8-3-2.200-3-4.300zM9 8v3.500M12 8v3.500M15 8v3.500" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg><span id="puT">Schlagen</span></button>
     <button data-k="jump" class="foot">Springen</button><button data-k="sprint" class="foot">Sprinten</button><button data-k="crouch" class="foot"><span id="crT">Ducken</span></button><button data-k="block" class="foot"><span id="blT">Blocken</span></button>
     <button data-k="wheel">Rad</button><button data-k="use"><span id="useT">Aktion</span></button>
-    <button data-k="gas" class="car xl">Gas</button><button data-k="brake" class="car">Bremse</button><button data-k="hand" class="car">Hand&shy;bremse</button><button data-k="horn" class="car">Hupe</button><button data-k="nitro" class="car" id="nitB">Nitro</button>
+    <button data-k="gas" class="car xl">Gas</button><button data-k="brake" class="car">Bremse</button><button data-k="hand" class="car">Hand&shy;bremse</button><button data-k="horn" class="car">Hupe</button><button data-k="radio" class="car">Radio</button><button data-k="nitro" class="car" id="nitB">Nitro</button>
   </div>
   <div id="wheel"></div>
 </div>
 <div id="rhy"><canvas id="rhyC"></canvas></div>
 <div id="cine"><i class="lb t"></i><i class="lb b"></i><div id="ctit"></div><p id="csub"></p><div id="cch"></div><button id="cskip">Überspringen</button></div><div id="cblk"></div>
+<div id="erf"></div>
 <div id="menu"></div>
+<div id="foto"></div><div id="fvi"></div><div id="fvb"></div><div id="fotoB"><div><img id="fotoI" alt="Dein Foto"><p>Am iPad kannst du auch lange auf das Bild drücken und es sichern.</p><div><button data-b="sich">Sichern</button><button data-b="zu">Weiter</button></div></div></div>
+<div id="knl"><p>Zieh die Knöpfe dorthin, wo du sie haben willst.</p><div><button id="knF">Zu Fuß</button><button id="knA">Im Auto</button><button id="knK">Kleiner</button><button id="knG">Größer</button><button id="knR">Zurücksetzen</button><button id="knE">Fertig</button></div></div>
 <div id="fade"><b id="fadeT"></b><span id="fadeS"></span></div>
 <noscript><p style="position:fixed;inset:0;z-index:99;margin:0;padding:18vh 10vw;background:#14101f;color:#fff;font:600 24px/1.5 sans-serif">Das ist nur eine Vorschau, hier kann das Spiel nicht starten. Bitte öffne das Spiel über den Link in Safari.</p></noscript>
 <div id="boot"><div id="slides">/*SLIDES*/</div><div class="shade"></div>

@@ -13,6 +13,8 @@ export class Fx {
   }
   add(x, y, z, o = {}) { const p = this.p[this.n = (this.n + 1) % MAX], s = o.v || 0; Object.assign(p, { x, y, z, vx: (o.vx || 0) + rnd(-s, s), vy: (o.vy || 0) + rnd(-s, s), vz: (o.vz || 0) + rnd(-s, s), l: o.life || 1, L: o.life || 1, s: o.size || .4, gr: o.grow || 0, a: o.a ?? .5, c: o.c || [1, 1, 1], g: o.g || 0, star: o.star ? 1 : 0 }); }
   smoke(x, y, z, k = .25, c) { this.add(x, y, z, { vy: .8, v: .25, life: 1.5, size: .35, grow: 1.1, a: k, c: c || [.32, .31, .3] }); }
+  /* Schlag trifft auf die Unterarme: heller Stoss und etwas Staub aus der Kleidung */
+  abfang(x, y, z, dx, dz) { for (let i = 0; i < 3; i++) this.add(x, y, z, { v: 1.5, life: .2, size: .2, a: .9, c: [1, .97, .88], star: 1, g: 1 }); for (let i = 0; i < 5; i++) this.add(x + rnd(-.1, .1), y + rnd(-.14, .14), z + rnd(-.1, .1), { vx: -dz * rnd(-1.4, 1.4) - dx * .5, vz: dx * rnd(-1.4, 1.4) - dz * .5, vy: .3, v: .25, life: .4, size: .12, grow: .8, a: .22, c: [.85, .82, .76] }); }
   dust(x, z, n = 4) { for (let i = 0; i < n; i++) this.add(x + rnd(-.3, .3), .25, z + rnd(-.3, .3), { vy: .4, v: .5, life: .7, size: .3, grow: .9, a: .28, c: [.62, .55, .46] }); }
   hit(x, y, z, big) { for (let i = 0; i < (big ? 9 : 6); i++) this.add(x, y, z, { v: 2.6, life: .38, size: big ? .34 : .24, a: 1, c: i % 2 ? [1, .86, .35] : [1, 1, .92], star: 1, g: 2 }); }
   sparks(x, y, z, n = 8) { for (let i = 0; i < n; i++) this.add(x, y, z, { v: 3.6, vy: 1.6, life: .45, size: .09, a: 1, c: [1.6, 1, .4], g: 9 }); }

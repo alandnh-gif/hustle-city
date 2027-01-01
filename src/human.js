@@ -24,6 +24,8 @@ export const humanMat = ohne(new THREE.MeshStandardMaterial({ vertexColors: true
 /* Normalen-Textur: rg = Richtung, b = Rauheit */
 figurMat(humanMat);
 
+/* Geballte Faust: die Finger rollen um die Querachse der Hand ein, der Daumen legt sich darueber */
+const faust = (k1, k2, tw, tk, ta = .385, tb = 0) => { const E = (...R) => { const q = new THREE.Quaternion(); for (const [x, y, z, a] of R) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z).normalize(), a)); const e = new THREE.Euler().setFromQuaternion(q); return [e.x, e.y, e.z]; }; return [E([-ta, 0, .923, -k1]), E([-ta, 0, .923, -k2]), E([0, 1, 0, tw], [-ta, 0, .923, -tk], [1, 0, 0, tb])]; }, FAUST = faust(1.5, 1.85, 0, .5, .385, .4);
 export class Human {
   constructor(geo) {
     const bones = this.bones = Array.from({ length: NB }, () => new THREE.Bone()); PAR.forEach((p, i) => { if (p >= 0) bones[p].add(bones[i]); });
@@ -64,12 +66,25 @@ export class Human {
     t[ARM_L * 3 + 2] += .05; t[ARM_R * 3 + 2] -= .05; add(CHEST, br); if (s < .15) { rate = 9; t[TH_L * 3 + 2] += .05; t[TH_R * 3 + 2] -= .05; add(HEAD, 0, Math.sin(ti * .4) * .16); } else if (this.back) { /* rueckwaerts */ }
     void run; void mv; void spr; void sn;
     if (a.crouch > .01) { const c = a.crouch; add(TH_L, -1.0 * c); add(TH_R, -1.0 * c); add(SH_L, 1.45 * c); add(SH_R, 1.45 * c); add(FT_L, -.45 * c); add(FT_R, -.45 * c); add(SPINE, .42 * c); add(CHEST, .2 * c); add(HEAD, -.5 * c); add(FORE_L, -.7 * c); add(FORE_R, -.7 * c); }
-    if (a.guard > .01 || a.block > .01) { const g = Math.max(a.guard, a.block), b = a.block; const L = [-1.0 - b * .55, .2 + b * .35, .2, -2.05 - b * .2], r = [-.85 - b * .7, -.2 - b * .35, -.2, -2.1 - b * .2];
-      for (const [B1, F1, v] of [[ARM_L, FORE_L, L], [ARM_R, FORE_R, r]]) { t[B1 * 3] = lerp(t[B1 * 3], v[0], g); t[B1 * 3 + 1] = lerp(t[B1 * 3 + 1], v[1], g); t[B1 * 3 + 2] = lerp(t[B1 * 3 + 2], v[2], g); t[F1 * 3] = lerp(t[F1 * 3], v[3], g); }
-      add(SPINE, .1 * g + .12 * b); add(HEAD, .12 * b); add(CHEST, 0, -.25 * g); add(HEAD, 0, .25 * g); if (s < .3) { add(TH_L, -.35 * g); add(SH_L, .4 * g); add(TH_R, .15 * g); add(SH_R, .35 * g); } }
+    /* Deckung: Arme, Rumpf und Beine folgen einer weichen Feder, damit nichts ruckt. Die Winkel sind so berechnet,
+       dass die Faeuste vor Kinn und Wangen stehen und die Ellenbogen am Koerper bleiben */
+    { const D = this.dk ||= { g: 0, gv: 0, b: 0, bv: 0, s: 0, sv: 0 }, F = (k, v, z, w) => { const n = Math.max(1, Math.ceil(dt / .012)), q = dt / n; for (let i = 0; i < n; i++) { D[v] += ((z - D[k]) * w * w - 2 * w * D[v]) * q; D[k] += D[v] * q; } };
+      F('g', 'gv', a.guard > .5 || a.block > .5 ? 1 : 0, 13); F('b', 'bv', a.block > .4 ? 1 : 0, a.block > .4 ? 21 : 12);
+      if (a.stoss > 0) { D.sv += a.stoss * 15; this.stS = a.stS || 0; a.stoss = 0; } { const n = Math.max(1, Math.ceil(dt / .012)), q = dt / n; for (let i = 0; i < n; i++) { D.sv += (-D.s * 210 - D.sv * 15) * q; D.s += D.sv * q; } }
+      const g = clamp(D.g, 0, 1), b = clamp(D.b, 0, 1);
+      if (g > .004) { rate = Math.max(rate, 24); const st = clamp(D.s, -.5, 1), L = lerp, w = Math.sin(ti * 5.2 + this.phase * .1) * (1 - b) * g, auf = Math.sin(b * Math.PI) * .12, sd = this.stS || 0;
+        /* beim Abfangen druecken die Unterarme kurz nach hinten und federn zurueck */
+        const A = [L(-.62, -1.03, b) + w * .035 + st * .20, L(-.03, -.281, b), L(.27, -.016, b) + auf, L(-2.16, -2.122, b) + w * .03 - st * .16], R = [L(-.79, -1.13, b) - w * .035 + st * .20, L(.50, .407, b), L(.20, .314, b) - auf, L(-2.09, -1.969, b) - w * .03 - st * .16];
+        for (const [B1, F1, v] of [[ARM_L, FORE_L, A], [ARM_R, FORE_R, R]]) { for (let i = 0; i < 3; i++) t[B1 * 3 + i] = L(t[B1 * 3 + i], v[i], g); t[F1 * 3] = L(t[F1 * 3], v[3], g); t[F1 * 3 + 1] *= 1 - g; t[F1 * 3 + 2] *= 1 - g; }
+        t[SPINE * 3] = L(t[SPINE * 3], L(.12, .16, b) - st * .20, g); t[SPINE * 3 + 1] = L(t[SPINE * 3 + 1], sd * st * .18, g); t[CHEST * 3] = L(t[CHEST * 3], L(.08, .12, b) + br, g); t[CHEST * 3 + 1] = L(t[CHEST * 3 + 1], L(-.30, -.14, b) + sd * st * .14, g);
+        t[HEAD * 3] = L(t[HEAD * 3], L(.10, .20, b) + st * .10, g); t[HEAD * 3 + 1] = L(t[HEAD * 3 + 1], L(.28, .12, b) - sd * st * .16, g); t[HEAD * 3 + 2] *= 1 - g;
+        const steh = 1 - smooth(.25, 1.6, s), k = (1 + b * .35) * g, tief = clamp(st, 0, 1) * .22 + w * .012; /* Knie leicht gebeugt, ein Fuss vorn */
+        t[HIPS * 3 + 1] = L(t[HIPS * 3 + 1], -.16, g * steh); for (const B1 of [TH_L, TH_R, SH_L, SH_R, FT_L, FT_R]) t[B1 * 3] *= 1 - g * steh;
+        const vl = -.40 * k - tief, kl = .52 * k + tief * 2, vr = .06 * k - tief, kr = .44 * k + tief * 2; add(TH_L, vl * steh, .12 * g * steh, .09 * g * steh); add(SH_L, kl * steh); add(FT_L, -(vl + kl) * steh); add(TH_R, vr * steh, -.22 * g * steh, -.09 * g * steh); add(SH_R, kr * steh); add(FT_R, -(vr + kr) * steh * .72);
+        if (steh < 1) { const m = (1 - steh) * g * .5; add(TH_L, -.22 * m); add(TH_R, -.22 * m); add(SH_L, .40 * m); add(SH_R, .40 * m); } } }
     if (a.punch >= 0) { const u = a.punch, S = a.side, ex = u < .22 ? -u / .22 * .35 : u < .45 ? lerp(-.35, 1, smooth(.22, .42, u)) : 1 - smooth(.5, 1, u), AR = S > 0 ? ARM_R : ARM_L, FR = S > 0 ? FORE_R : FORE_L, hook = a.hook ? 1 : 0; rate = 38;
       const e = Math.max(0, ex); t[AR * 3] = lerp(-.75, -1.55, e); t[AR * 3 + 1] = S * (hook ? lerp(-.9, .75, e) : lerp(-.1, .25, e)); t[AR * 3 + 2] = -S * (hook ? .5 : .12); t[FR * 3] = lerp(-2.2, hook ? -1.1 : -.05, e);
-      add(CHEST, 0, S * .75 * ex); add(SPINE, .12 * e, S * .35 * ex); add(HEAD, 0, -S * .8 * ex); add(TH_L, -.3 * e); add(TH_R, .25 * e); }
+      add(CHEST, 0, S * .75 * ex); add(SPINE, .12 * e, S * .35 * ex); add(HEAD, 0, -S * .8 * ex); add(TH_L, -.3 * e); add(TH_R, .25 * e); if (a.prall > 0) { a.prall = Math.max(0, a.prall - dt * 3.4); const q = a.prall * a.prall; t[FR * 3] = lerp(t[FR * 3], -1.5, q); t[AR * 3] = lerp(t[AR * 3], -.95, q); t[AR * 3 + 2] -= S * .35 * q; add(CHEST, -.06 * q, -S * .5 * q); add(SPINE, -.14 * q); } }
     if (a.air > .01) { const c = a.air; add(TH_L, -.75 * c); add(SH_L, .9 * c); add(TH_R, -.1 * c); add(SH_R, .55 * c); add(ARM_L, -.4 * c, 0, .55 * c); add(ARM_R, -.4 * c, 0, -.55 * c); }
     if (a.climb >= 0) { const u = a.climb, r = 1 - smooth(.35, .8, u); rate = 26; set(ARM_L, lerp(-.3, -2.7, r), 0, .1); set(ARM_R, lerp(-.3, -2.7, r), 0, -.1); set(FORE_L, -.5); set(FORE_R, -.5); set(TH_L, -1.6 * smooth(.2, .6, u)); set(SH_L, 1.7 * smooth(.2, .6, u)); set(TH_R, -.4); set(SH_R, .9); set(SPINE, .35); }
     if (a.slide > .01) { const c = a.slide; rate = 20; set(TH_L, -1.45 * c); set(SH_L, .25 * c); set(TH_R, -1.1 * c); set(SH_R, 1.6 * c); set(SPINE, -.25 * c); set(CHEST, .1); set(HEAD, .35 * c); set(ARM_L, .8 * c, 0, .5); set(ARM_R, .6 * c, 0, -.5); }
@@ -97,7 +112,7 @@ export class Human {
     if (this.lookAt) { add(HEAD, clamp(this.lookAt[1], -.5, .5), clamp(this.lookAt[0], -.9, .9)); }
     if (a.fall > .01) { rate = 10; const c = a.fall; set(ARM_L, -.3, 0, 1.2 * c); set(ARM_R, -.9, 0, -.9 * c); set(FORE_L, -.6); set(FORE_R, -.9); set(TH_L, -.5 * c, 0, .15); set(TH_R, -.08, 0, -.2); set(SH_L, .9 * c); set(SH_R, .25); set(SPINE, 0); set(CHEST, 0); set(HEAD, 0, .5 * c); }
     if (a.roll >= 0) { rate = 25; set(SPINE, 1); set(CHEST, .6); set(HEAD, .7); set(TH_L, -2); set(TH_R, -2); set(SH_L, 2.1); set(SH_R, 2.1); set(ARM_L, -1.3); set(ARM_R, -1.3); set(FORE_L, -1.4); set(FORE_R, -1.4); }
-    { const fi = clamp(Math.max(a.punch >= 0 ? 1 : 0, a.guard, a.block, a.grip || 0, this.pose === 'fist' ? 1 : 0, run * .7, a.guitar), 0, 1), pt = this.pose === 'point' ? 1 : 0; for (const [h, s] of [[HA_L, 1], [HA_R, -1]]) { const k = pt && s < 0 ? .1 : lerp(.50 + br * 2, 1.35, h === HA_R ? Math.max(fi, a.gripR || 0) : fi); t[(h + 1) * 3 + 2] = -s * k; t[(h + 2) * 3 + 2] = -s * k * 1.15; t[(h + 3) * 3 + 2] = -s * k * .35; t[(h + 3) * 3] = -.25 * k; t[h * 3] = -.05; } if (this.aim) this.aim(t, set, add); }
+    { const fi = clamp(Math.max(a.punch >= 0 ? 1 : 0, a.guard, a.block, a.grip || 0, this.pose === 'fist' ? 1 : 0, run * .7, a.guitar), 0, 1), pt = this.pose === 'point' ? 1 : 0; for (const [h, s] of [[HA_L, 1], [HA_R, -1]]) { const k = pt && s < 0 ? .1 : lerp(.50 + br * 2, 1.35, h === HA_R ? Math.max(fi, a.gripR || 0) : fi); const fz = smooth(.9, 1.35, k), E = FAUST; t[(h + 1) * 3 + 2] = -s * k; t[(h + 2) * 3 + 2] = -s * k * 1.15; t[(h + 3) * 3] = -.25 * k; t[(h + 3) * 3 + 2] = -s * k * .35; for (let b = 1; b < 4; b++) { const q = (h + b) * 3, e = E[b - 1]; t[q] = lerp(t[q], e[0], fz); t[q + 1] = s * e[1] * fz; t[q + 2] = lerp(t[q + 2], s * e[2], fz); } t[h * 3] = -.05; } if (this.aim) this.aim(t, set, add); }
     const c = this.cur, e = 1 - Math.exp(-rate * dt);
     for (let i = 0; i < 66; i++) c[i] += (t[i] - c[i]) * e;
     for (let i = 0; i < 22; i++) this.bones[i].rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);

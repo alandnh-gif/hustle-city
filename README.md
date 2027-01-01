@@ -1,4 +1,4 @@
-# Hustle City – Version 6
+# Hustle City – Version 7
 
 Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `hustle-city.html`** (etwa 15 MB, läuft ohne Installation und ohne Internet).
 
@@ -10,7 +10,7 @@ Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft di
 
 **iPad:** Eine heruntergeladene HTML-Datei öffnet das iPad meist nur als Vorschau. Besser ist ein Link über GitHub Pages: *Settings → Pages → Branch `main` → Save*. Danach liegt das Spiel unter `https://alandnh-gif.github.io/hustle-city/`. Mit einem kostenlosen GitHub-Konto geht das nur, wenn das Repo öffentlich ist.
 
-Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser in den gewählten Spielstand. Spielstände aus Version 2 bis 5 laufen weiter.
+Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch im Browser in den gewählten Spielstand. Spielstände aus Version 2 bis 6 laufen weiter.
 
 ## Steuerung
 
@@ -30,9 +30,25 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf 
 | M | Minimap antippen | Große Karte (tippen setzt ein Ziel) |
 | V | Rad → Maske | Maske auf oder ab |
 | H | Hupe | Hupe |
+| N | Radio | Nächster Radiosender (im Auto) |
+| B | Rad → Bruno | Befehle für Bruno |
+| K | Handy → Foto | Fotomodus |
 | Esc oder P | Pause-Knopf | Pause, Grafik, Ton |
 
+**Controller** (Xbox, PlayStation und ähnliche, per Bluetooth oder Kabel): einfach verbinden und eine Taste drücken. Linker Stick laufen und lenken, rechter Stick Kamera, A springen, B ducken, X schlagen, Y Aktion, RT Gas oder schlagen, LT Bremse oder blocken, LB Auswahlrad, RB ausweichen oder Sender wechseln, Steuerkreuz Handy, Bruno, Waffe und Maske. Die ganze Liste steht in *Pause → Einstellungen*.
+
 Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspringen“ für alles.
+
+## Neu in Version 7
+
+- **Blocken:** Fäuste vor dem Gesicht, Ellbogen am Körper, Kinn gesenkt, Knie gebeugt. Die Arme gehen weich hoch und runter, und ein abgefangener Schlag ist zu sehen. Gegner decken sich auch. Die Reaktionszeit ist gleich geblieben.
+- **Bruno:** in Blender neu gebaut (Quellen in `tools/bruno`), mit Fell, Augen, Ohren und eigenem Skelett. Er läuft, rennt, sitzt, liegt, schläft, springt, schwimmt, schüttelt sich und wedelt. Er steigt ins Auto, wartet vor Läden und sucht Pfand. Du kannst ihn streicheln, füttern, ihm Befehle geben und Halsbänder kaufen. Er kann nicht sterben.
+- **Autoradio:** 6 Sender mit je 3 eigenen Liedern und eigenem Moderator.
+- **Schnellreise:** Handy → *Taxi & Bus*. Das Taxi holt dich überall draußen ab, der Bus fährt von 8 Haltestellen und kostet weniger. Nur zu Orten, an denen du schon warst, und nicht, während dich die Police sucht.
+- **Controller** mit Menüs, Auswahlrad und Vibration (Vibration nur, wo der Browser sie erlaubt).
+- **Einstellungen:** Kamera, Controller, Lautstärke für Musik, Effekte und Stimmen, Knöpfe auf dem iPad verschieben und vergrößern.
+- **42 Erfolge** mit Belohnung.
+- **Fotomodus:** freie Kamera, 9 Filter, 13 Posen, 8 Posen für Bruno, Zoom, Neigung und Uhrzeit.
 
 ## Neu in Version 6
 
