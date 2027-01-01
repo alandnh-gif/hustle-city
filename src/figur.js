@@ -43,6 +43,7 @@ if(k>1)vBeug=(1.-dot(normalize(boneMatX[1].xyz),normalize(boneMatY[1].xyz)))*min
 vec2 fq=fract(vMapUv)*2048.;float fZ=step(1.,vMapUv.x);{float mw=max(1.,max(length(dFdx(fq)),length(dFdy(fq)))),ml=log2(mw);if(fq.x>1024.&&fq.x<1280.&&fq.y>1792.&&fq.y<1920.){float y=mod(fq.y,64.)/64.,u=(fq.x-1024.)/256.,weib=step(1856.,fq.y),mi=.47-.2*sin(u*2.35)+.1*u*u,di=mix(.17,.115,weib)*smoothstep(-.06,.12,u)*(1.-.72*smoothstep(.45,1.,u)),st=fN(vec3(u*58.-y*16.,y*3.,weib*9.))-.5;diffuseColor.a=clamp(.9-(abs(y-mi)/max(di,.01)-.75)*1.1+st*1.5*(1.-smoothstep(.6,3.2,ml)),0.,1.)*step(u,.95);}else if(fq.y>1536.&&fq.x>=512.&&fq.x<1022.)diffuseColor.a*=1.+min(ml,3.)*.3;}float fD=length(vViewPosition),fNah=uFein*(1.-smoothstep(5.,15.,fD));
 float fMet=0.;float fHaut=float(fq.x<512.||fq.x>1552.&&fq.y>1552.),fHaar=float(fq.y>1536.&&fq.x>=512.&&fq.x<1022.),fAuge=float(fq.x>1024.&&fq.x<1280.&&fq.y>1536.&&fq.y<1792.),fStoff=float(fq.x>=512.&&fq.y<1536.),fRipp=0.;
 float fS=sign(vBP.x+1e-5),fArm=0.,fSch=0.;vec2 fP=vec2(0.);
+{/* gemalte Flecken im Stoff glaetten, Naehte und Knoepfe bleiben scharf */ float am=step(512.,mod(fq.x-512.,768.))*step(fq.y,1024.),lo=dot(mix(texture2D(map,vMapUv,4.6).rgb,texture2D(map,vMapUv,1.6).rgb,am),vec3(.3333));if(fStoff>.5)diffuseColor.rgb*=mix(1.,clamp(.80/max(lo,.2),.7,1.5),.85*(1.-smoothstep(6.,18.,fD)));}
 if(fStoff>.5&&fq.y<1024.){vec2 so=vec2(fS*.175,1.405),dp=vBP.xy-so,ar=vec2(fS*.64,-.77);fArm=step(512.,mod(fq.x-512.,768.));fSch=1.-smoothstep(.085,.185,length(vBP-vec3(so,-.03)));vec2 A=vec2(dot(dp,vec2(-ar.y,ar.x))+vBP.z*.5,1.405-dot(dp,ar)),B=vec2(vBP.x+vBP.z*.5*fS,vBP.y);fP=mix(B,A,fArm*(1.-smoothstep(.0,1.,fSch)));
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*.6*vColor.rgb,fSch*.85);}
 if(vMus.x>.5&&fStoff>.5){vec2 g=fP*2.;float w=0.,a=max(fwidth(g.y),1e-4),b=max(fwidth(g.x),1e-4),n=vMus.y;
@@ -60,13 +61,13 @@ if(fHaar>.5)diffuseColor.rgb*=mix(.8,1.12,fN(vec3(fq.x*.6,fq.y*.05,vBP.x*60.)));
 if(fAuge>.5)diffuseColor.rgb*=vec3(.86,.85,.84);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * 1.25 * texture2D(normalMap, vNormalMapUv).b;if(fAuge>.5)roughnessFactor=.07;if(fHaut>.5)roughnessFactor=clamp(roughnessFactor*mix(1.,.82+.36*fN(vBP*260.),fNah),.3,1.);if(fHaar>.5)roughnessFactor=.62;roughnessFactor*=mix(1.,fHaut>.5?.42:.55,fNs);if(fMet>.5)roughnessFactor=.2;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness;if(fMet>.5)metalnessFactor=.8;')
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.xy*=1.-fSch*.9; mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));') + `
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.xy*=(1.-fSch*.9)*(fStoff>.5&&fq.y<1024.&&mod(fq.x-512.,768.)>512.?.5:1.); mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));') + `
 if(fNah>.01&&fAuge<.5&&fHaar<.5){float h=0.;float fx=length(fwidth(vBP)),fein=1.-smoothstep(.00025,.0007,fx);
 if(fHaut>.5)h=(fN(vBP*1500.)*.00007+fN(vBP*620.)*.00012)*fein;
 else if(fStoff>.5){vec2 g=vec2(mod(fq.x-512.,768.),mod(fq.y,256.));bool ar=g.x>512.;float x=(ar?(g.x-512.)/256.:g.x/512.)*6.2832,y=g.y/256.;vec3 c=vec3(cos(x)*1.3,sin(x)*1.3,y*(ar?7.:6.));c.z+=fN(c*vec3(1.1,1.1,.6)+7.)*1.6+sin(x)*.5;
 float b=clamp((vBeug-.24)*1.9,0.,1.),n=fN(c)*2.-1.,k=1.-abs(fN(vec3(c.xy*.9,c.z*2.3)+3.)*2.-1.),gr=.0022*n+.0016*k*k+b*.0085*pow(k,2.);
 if(fq.y>1024.&&!ar)gr+=.0034*smoothstep(.72,.98,y)*(1.-abs(fN(vec3(c.xy*.6,y*26.))*2.-1.));
-gr*=1.-fSch*.8;h=gr+(sin(vBP.y*2600.)*sin((vBP.x+vBP.z)*2600.)*.00005+fN(vBP*900.)*.00007)*fein;fRipp=b*k;}
+gr*=(1.-fSch*.8)*(ar?.45:1.);h=gr+(sin(vBP.y*2600.)*sin((vBP.x+vBP.z)*2600.)*.00005+fN(vBP*900.)*.00007)*fein;fRipp=b*k;}
 vec2 dh=vec2(dFdx(h),dFdy(h))*fNah;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),R1=cross(sy,normal),R2=cross(normal,sx);float dt=dot(sx,R1)*faceDirection;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*R1+dh.y*R2)+1e-9);}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 {vec3 V=normalize(vViewPosition);float nv=clamp(dot(normal,V),0.,1.);

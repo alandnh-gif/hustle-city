@@ -23,7 +23,7 @@ export class Player {
   }
   get x() { return this.car ? this.car.x : this.h.pos.x; } get y() { return this.car ? this.car.y : this.h.pos.y; } get z() { return this.car ? this.car.z : this.h.pos.z; }
   get face() { return `${this.hair.s}${this.hair.c}${this.hair.b}`; }
-  dress() { const o = { ...BASE, hair: this.hair.c, hairStyle: this.hair.s, beard: this.hair.b, ...OUTFITS[this.outfit][1], pack: ['anzug', 'leder'].includes(this.outfit) ? null : '#5c4633' }; if (this.mask === 'brille') { o.cap = '#26304a'; } this.h.geo(humanGeo({ ...o, mask: this.mask })); }
+  dress() { const o = { ...BASE, hair: this.hair.c, hairStyle: this.hair.s, beard: this.hair.b, ...OUTFITS[this.outfit][1], pack: ['anzug', 'leder'].includes(this.outfit) ? null : '#5c4633' }; if (this.mask === 'brille') { o.cap = '#26304a'; } const alt = this.h.g0; this.h.geo(humanGeo({ ...o, mask: this.mask })); alt?.weg?.(); }
   setMask(m) { if (this.car && 0) return; this.mask = m; if (m) this.lastMask = m; this.dress(); G.audio.play('cloth'); G.ui.wear(); if (G.wanted.level) G.ui.toast(G.wanted.seen ? 'Zu spät – die Police hat es gesehen' : m ? 'Maske auf: Dein Gesicht ist verdeckt' : 'Maske ab', G.wanted.seen ? 'bad' : ''); }
   toggleMask() { if (!this.masks.length) { G.ui.toast('Du hast noch keine Maske. Im Späti gibt es welche.'); G.audio.play('no'); return; } this.setMask(this.mask ? null : this.lastMask || this.masks[0]); }
   pay(n) { if (this.money < n) { G.ui.toast(`Dir fehlen ${euro(n - this.money)}`, 'bad'); G.audio.play('no'); return false; } this.money -= n; G.ui.cash(-n); G.audio.play('cash'); return true; }

@@ -18,7 +18,7 @@ function rig(J) { // Gelenke -> lokale Lage und Bindung
   for (let i = 0; i < NB; i++) { const p = i < 22 ? at(i) : at(27).setX(J[81] * (i === 22 ? 1 : -1)); const q = new THREE.Quaternion(); if (TO[i]) q.setFromUnitVectors(DOWN, at(TO[i]).sub(p).normalize()); const P = PAR[i]; pos.push(P < 0 ? p.clone() : p.clone().sub(w[P].p).applyQuaternion(w[P].q.clone().invert())); w.push({ p, q }); inv.push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)).invert()); }
   const L1 = pos[9].length(), L2 = pos[10].length(), r = { pos, inv, L1, L2, hip: w[0].p.y, leg: w[8].p.y, ank: w[10].p.y, k: w[0].p.y / .96 }; JC.set(J, r); return r;
 }
-export function humanGeo(o) { const g = makeBody(o); g.fem = !!o.fem; g.look = o; if (!o.hd) { let f = null; g.far = () => f ||= makeBody(o, 1); } return g; }
+export function humanGeo(o) { const g = makeBody(o); g.fem = !!o.fem; g.look = o; let f = null; if (!o.hd) g.far = () => f ||= makeBody(o, 1); g.weg = () => { g.dispose(); f?.dispose(); f = null; }; return g; }
 
 export const humanMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5), roughness: 1, metalness: 0, envMapIntensity: .75, alphaTest: .42, side: THREE.DoubleSide, alphaToCoverage: true, normalScale: new THREE.Vector2(.9, .9) });
 /* Normalen-Textur: rg = Richtung, b = Rauheit */
