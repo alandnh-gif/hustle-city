@@ -13,7 +13,7 @@ export const PLACES = {};
 const NOCAST = new Set(['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'mark', 'decal', 'spur', 'bord', 'glass', 'neon', 'far', 'rand', 'pool', 'sand', 'nsign', 'inn', 'floorT', 'floorW', 'waren', 'innlamp', 'shopfar']);
 const MIRROR = new Set(['brick', 'plaster', 'panel', 'tower', 'grid', 'nsign', 'shop', 'sign', 'lamp', 'neon', 'far', 'metal', 'concrete', 'sockel']);
 const FARM = new Set(['far', 'tower', 'grid', 'nsign']), NEAR = new Set(['prop', 'decal', 'spur', 'mark', 'glass', 'shop', 'lamp', 'gloss']), INN = new Set(['inn', 'floorT', 'floorW', 'waren', 'innlamp']);
-const free = function () { this.array = null; }, CH = 100, n8 = v => Math.round(v * 127), c8 = v => Math.max(0, Math.min(255, Math.round(v * 255)));
+const free = function () { if (!globalThis.KEEP) this.array = null; }, CH = 100, n8 = v => Math.round(v * 127), c8 = v => Math.max(0, Math.min(255, Math.round(v * 255)));
 
 /* wachsende Zahlenliste mit fester Zahlenart: braucht ein Viertel des Speichers einer normalen Liste */
 class Liste { constructor(T, n) { this.a = new T(n); this.length = 0; } platz(k) { if (this.length + k > this.a.length) { const b = new this.a.constructor(Math.max(this.a.length * 1.6 | 0, this.length + k)); b.set(this.a); this.a = b; } } push(...v) { this.platz(v.length); this.a.set(v, this.length); this.length += v.length; } fertig() { const b = this.a.slice(0, this.length); this.a = null; return b; } }

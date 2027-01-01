@@ -39,8 +39,11 @@ export const signal = (i, j) => degree(i, j) === 4;
 
 /* Runde Bordstein-Ecken */
 export const ECK = 2.4, eckeRund = (i, j, sx, sz) => hasZ(i + (sx > 0 ? 1 : 0), j) && hasX(i, j + (sz > 0 ? 1 : 0));
+/* Brueckenkoepfe am Westrand: [Mitte z, halbe Breite] */
+export const KOPF = [[-37, 7], [-481, 9.75]];
+export const imKopf = (x, z) => x < -191.9 && x > -203.1 && KOPF.some(k => Math.abs(z - k[0]) < k[1]);
 export function onRoad(x, z) {
-  if (inWest(x)) return westRoad(x, z);
+  if (inWest(x)) return westRoad(x, z); if (imKopf(x, z)) return true;
   const u = (x + HALF) / P, v = (z + HALF) / P, ni = Math.round(u), nj = Math.round(v), dx = Math.abs(u - ni) * P, dz = Math.abs(v - nj) * P;
   if (dx >= RH && dz >= RH && dx < RH + ECK && dz < RH + ECK && Math.hypot(RH + ECK - dx, RH + ECK - dz) > ECK) return hasZ(ni, Math.floor(v)) && hasX(Math.floor(u), nj);
   if (dx < RH && (hasZ(ni, Math.floor(v)) || (dz < RH && isNode(ni, nj)))) return true;

@@ -39,6 +39,7 @@ for (const [kind, name, P] of DEF) {
     let k = 0; for (let s = 0; s <= m; s++) { const w = L * s / m; while (k < D.length - 2 && D[k + 1] < w) k++; const u = (w - D[k]) / (D[k + 1] - D[k] || 1), A = F[k], B = F[k + 1]; e.p.push({ x: A.x + (B.x - A.x) * u, z: A.z + (B.z - A.z) * u, y: A.y != null && B.y != null ? A.y + (B.y - A.y) * u : null, s: w }); }
     const p = e.p; p[0].y = nodes[e.a].y; p[m].y = nodes[e.b].y; const fix = p.map(q => q.y != null); for (const q of p) if (q.y == null) q.y = max(.5, natural(q.x, q.z)); // Hoehe glaetten, Enden fest
     for (let r = 0; r < 500; r++) for (let s = 1; s < m; s++) if (!fix[s]) p[s].y = (p[s - 1].y + p[s + 1].y) / 2;
+    if (!['mw', 'br', 'ring'].includes(kind)) for (let s = 1; s < m; s++) for (const [nd, d] of [[e.a, p[s].s], [e.b, L - p[s].s]]) if (nd[0] !== 'J' && d < 15) { const y = nodes[nd].y; p[s].y = y + (p[s].y - y) * sm(3.5, 15, d); } // Kreuzungen liegen eben
     for (let s = 0; s <= m; s++) { const A = p[max(0, s - 1)], B = p[min(m, s + 1)], l = hypot(B.x - A.x, B.z - A.z) || 1, q = p[s]; q.tx = (B.x - A.x) / l; q.tz = (B.z - A.z) / l; q.e = e; q.k = s; const g = natural(q.x, q.z), nb = min(g, natural(q.x - q.tz * K.hw, q.z + q.tx * K.hw), natural(q.x + q.tz * K.hw, q.z - q.tx * K.hw)); q.br = q.y - nb > 3 && (kind === 'mw' || kind === 'br'); q.tu = kind === 'mw' && g - q.y > 8; samples.push(q); }
     e.st = L / m; edges.push(e); nodes[e.a].out.push([e, 1]); if (!K.one) nodes[e.b].out.push([e, -1]); from = i; }
 }
@@ -47,6 +48,9 @@ export const SPURL = 56, SPURB = 4;
 for (const q of samples) { q.bw = 0; if (q.e.kind === 'mw') for (const [k, s] of [[q.e.a, q.s], [q.e.b, q.e.len - q.s]]) if (k[0] === 'J' && s < SPURL + 4) { q.br = false; q.auf = true; q.bw = max(q.bw, SPURB * cl((SPURL - s) / 30, 0, 1)); }
   if (q.e.kind === 'ramp') { const s = q.e.a[0] === 'J' ? q.s : q.e.len - q.s; q.bw = 11 * cl(1 - (s - 11) / 26, 0, 1) ** 2 * cl((s - 3) / 6, 0, 1); q.muend = s < 38; } }
 /* halbe Fahrbahnbreite an dieser Stelle; lat > 0 = Westseite der Autobahn */
+/* Die Auffahrt schmiegt sich an die Fahrbahn der Autobahn an: ohne das stuende dort eine Kante */
+const MWJ = samples.filter(q => q.auf);
+export function oberY(q, x, z, y) { if (q.e.kind !== 'ramp') return y; const sj = q.e.a[0] === 'J' ? q.s : q.e.len - q.s; if (sj > 48) return y; let b = null, bd = 2500; for (const o of MWJ) { const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d < bd) { bd = d; b = o; } } if (!b) return y; const p = project(b, x, z), w = max(sm(.5, 15, abs(p.lat) - breite(b, p.lat)), sm(26, 46, sj)); return p.y + (y - p.y) * w; }
 export const breite = (q, lat) => q.e.hw + (q.e.kind === 'mw' ? lat > 0 ? q.bw : 0 : q.bw);
 /* Suche nach nahen Strassenpunkten */
 const SC = 14, sh = new Map(); for (const q of samples) { const k = floor(q.x / SC) * 5000 + floor(q.z / SC); let c = sh.get(k); if (!c) sh.set(k, c = []); c.push(q); }
@@ -55,7 +59,7 @@ export function nearSample(x, z, r = 14, f) { let b = null, bd = r * r; const i 
 export function project(q, x, z) { const u = (x - q.x) * q.tx + (z - q.z) * q.tz, p = q.e.p, o = p[cl(q.k + (u > 0 ? 1 : -1), 0, p.length - 1)], t = cl(abs(u) / q.e.st, 0, 1); return { u, lat: (x - q.x) * -q.tz + (z - q.z) * q.tx, y: q.y + (o.y - q.y) * t, s: q.s + u }; }
 /* Hoehenraster: Gelaende, an Strassen eingeebnet */
 export const HC = 2.5, HS = Math.ceil((WEST.x1 - WEST.x0) / HC) + 1, HT = Math.ceil((WEST.z1 - WEST.z0) / HC) + 1, HG = new Float32Array(HS * HT), RD = new Float32Array(HS * HT).fill(99); // RD: Abstand zum Strassenrand
-{ const RY = new Float32Array(HS * HT); for (const q of samples) { if (q.br || q.tu) continue; const w = q.e.hw + q.bw + (q.e.walk || 0) + 1.2, R = w + 17, i0 = max(0, floor((q.x - R - WEST.x0) / HC)), i1 = min(HS - 1, Math.ceil((q.x + R - WEST.x0) / HC)), j0 = max(0, floor((q.z - R - WEST.z0) / HC)), j1 = min(HT - 1, Math.ceil((q.z + R - WEST.z0) / HC)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = WEST.x0 + i * HC, z = WEST.z0 + j * HC, d = hypot(x - q.x, z - q.z) - w, k = j * HS + i; if (d < RD[k]) { RD[k] = d; RY[k] = project(q, x, z).y; } } }
+{ const RY = new Float32Array(HS * HT); for (const q of samples) { if (q.br || q.tu) continue; const w = q.e.hw + q.bw + (q.e.walk || 0) + 1.2, R = w + 17, i0 = max(0, floor((q.x - R - WEST.x0) / HC)), i1 = min(HS - 1, Math.ceil((q.x + R - WEST.x0) / HC)), j0 = max(0, floor((q.z - R - WEST.z0) / HC)), j1 = min(HT - 1, Math.ceil((q.z + R - WEST.z0) / HC)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = WEST.x0 + i * HC, z = WEST.z0 + j * HC, d = hypot(x - q.x, z - q.z) - w, k = j * HS + i; if (d < RD[k]) { RD[k] = d; RY[k] = oberY(q, x, z, project(q, x, z).y); } } }
   for (let j = 0; j < HT; j++) for (let i = 0; i < HS; i++) { const k = j * HS + i, g = natural(WEST.x0 + i * HC, WEST.z0 + j * HC); HG[k] = RD[k] < 16 ? RY[k] + (g - RY[k]) * sm(0, 16, RD[k]) : g; }
   // Ueber dem Tunnel liegt der Hang immer ueber der Roehre, sonst klafft dort ein Loch im Berg
   for (const e of edges) { const T = e.p.filter(q => q.tu); if (!T.length) continue; const a = T[0].k, b = T[T.length - 1].k; for (const q of e.p) { if (q.k < a || q.k > b) continue; const R = e.hw + 9; for (let j = floor((q.z - R - WEST.z0) / HC); j <= (q.z + R - WEST.z0) / HC; j++) for (let i = floor((q.x - R - WEST.x0) / HC); i <= (q.x + R - WEST.x0) / HC; i++) { const x = WEST.x0 + i * HC, z = WEST.z0 + j * HC, p = project(q, x, z), l = abs(p.lat); if (abs(p.u) > 1.3 || l > e.hw + 8) continue; const k = j * HS + i, y = q.y + 8.2 - sm(e.hw + 3.5, e.hw + 8, l) * 5; if (HG[k] < y) { HG[k] = y; RD[k] = max(RD[k], 3); } } } for (const o of [a - 2, a - 1, b + 1, b + 2]) if (e.p[o]) e.p[o].tu = true; }
@@ -72,7 +76,16 @@ export function padsFertig() {
 export function westH(x, z) { const u = (x - WEST.x0) / HC, v = (z - WEST.z0) / HC; if (u < 0 || v < 0 || u >= HS - 1 || v >= HT - 1) return -6; const i = floor(u), j = floor(v), a = u - i, b = v - j, k = j * HS + i; return (HG[k] * (1 - a) + HG[k + 1] * a) * (1 - b) + (HG[k + HS] * (1 - a) + HG[k + HS + 1] * a) * b; }
 /* Bruecke/Tunnel als zweite Ebene. y = Hoehe des Fragenden */
 export function layer(x, z, y) { if (x > -192 || x < -520) return null; const q = nearSample(x, z, 13, q => q.br || q.tu); if (!q) return null; const p = project(q, x, z); if (abs(p.lat) > q.e.hw + .5 || abs(p.u) > 1.6) return null; if (y === undefined ? q.tu || westH(q.x, q.z) > -.5 : q.br ? y < p.y - 1.7 : y > p.y + 5.6) return null; return { y: p.y, q, p }; }
-export function westFloor(x, z, y) { const l = layer(x, z, y); if (l) return l.y; return x < WEST.x1 ? westH(x, z) : -6; }
+/* Hoehe genau auf der gezeichneten Fahrbahn: bei mehreren Strassen uebereinander gilt die oberste */
+export const RANK = { dirt: 0, gasse: .012, mw: .022, br: .032, ramp: .042, land: .052, berg: .052, alt: .064, ring: .078 };
+const bE = new Int32Array(edges.length), bD = new Float32Array(edges.length), bQ = []; let bN = 0;
+export function fahrY(x, z) {
+  const u = round((x - WEST.x0) / HC), v = round((z - WEST.z0) / HC); if (u < 0 || v < 0 || u >= HS || v >= HT || RD[v * HS + u] > 2.6) return null; const g = westH(x, z); bN++; const L = []; const i = floor(x / SC), j = floor(z / SC);
+  for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) { const l = sh.get((i + a) * 5000 + j + c); if (l) for (const q of l) { if (q.br || q.tu) continue; const k = q.e.id, d = (q.x - x) ** 2 + (q.z - z) ** 2; if (bE[k] !== bN) { bE[k] = bN; bD[k] = 1e9; L.push(k); } if (d < bD[k]) { bD[k] = d; bQ[k] = q; } } }
+  let h = null; for (const k of L) { const q = bQ[k], p = project(q, x, z); if (abs(p.lat) > breite(q, p.lat) + .02 || abs(p.u) > q.e.st * .8 && !(q.k > 0 && q.k < q.e.p.length - 1)) continue; const y = oberY(q, x, z, p.y) + RANK[q.e.kind]; if (abs(y - g) < 2 && (h === null || y > h)) h = y; }
+  return h;
+}
+export function westFloor(x, z, y) { const l = layer(x, z, y); if (l) return l.y + RANK[l.q.e.kind]; if (x >= WEST.x1) return -6; const f = fahrY(x, z); return f === null ? westH(x, z) : f; }
 export const inWest = x => x < -203;
 /* Leitplanken und Tunnelwaende: Kreis r zurueckschieben */
 export function railPush(x, z, r, y) { if (x > -203 || x < -560) return null; const l = layer(x, z, y); let q = l?.q; if (!q) { q = nearSample(x, z, 11, q => q.e.kind === 'mw' && !q.br && !q.tu && abs(q.y - y) < 2.5); if (!q) return null; const e = q.e, p = project(q, x, z); if (q.auf && p.lat > 0) return null; if (min(q.s, e.len - q.s) < 26 || abs(p.lat) > e.hw + 1.2) return null; const lim = e.hw - .1 - r, o = abs(p.lat); if (o <= lim || o > e.hw + .3) return mid(q, p, r); return [-q.tz * Math.sign(p.lat) * (lim - o), q.tx * Math.sign(p.lat) * (lim - o)]; }

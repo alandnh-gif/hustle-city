@@ -43,6 +43,8 @@ export class Sound {
       case 'taser': for (let i = 0; i < 9; i++) N(.03, 3800, .2 * v, 'bandpass', 3); T(118, .3, .12, 'square'); break;
       case 'splash': N(.6, 900, .5 * v, 'bandpass', .6, 300); N(.3, 3000, .16 * v, 'highpass'); break;
       case 'thunder': N(2.6, 120, .55 * v, 'lowpass', .7, 40); break;
+      case 'knurr': T(rnd(85, 105), .42, .26 * v, 'sawtooth', 70); N(.4, 240, .16 * v, 'bandpass', 2); break;
+      case 'biss': T(rnd(210, 260), .12, .3 * v, 'sawtooth', 90); N(.09, 1500, .22 * v, 'bandpass', 1.2); break;
       case 'bark': T(rnd(300, 360), .09, .32 * v, 'sawtooth', 170); N(.07, 900, .2 * v, 'bandpass', 1.5); break;
       case 'whine': T(620, .5, .06 * v, 'sine', 900); break;
       case 'wash': N(.5, 2600, .16 * v, 'bandpass', .5, 1600); break;
