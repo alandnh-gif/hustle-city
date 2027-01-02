@@ -1,4 +1,5 @@
 /* Spielfigur: laufen, sprinten, klettern, kaempfen, Auto fahren, Dinge benutzen. */
+import { raumBei } from './shops.js';
 import { kletterStart, kletterTick } from './klettern.js';
 import { fallTick, angebot } from './fliegen.js';
 import { her } from './biegen.js';
@@ -74,7 +75,7 @@ export class Player {
     // Springen und Klettern
     if (I.jumpP && this.block) this.doDodge(I); else if (I.jumpP && !busy && this.roll < 0) { if (!this.tryClimb(2.55) && h.ground) { h.vy = 5.6; h.ground = false; this.cr = false; this.slideT = 0; this.st = Math.max(0, this.st - 4); G.audio.play('jump'); } } else if (!h.ground && m > .3 && h.vy < 2.5) this.tryClimb(1.7, .55);
     h.vy -= 15.5 * dt; const ox = p.x, oz = p.z; p.x += h.vx * dt; p.z += h.vz * dt; p.y += h.vy * dt;
-    const tall = this.cr || this.slideT > 0 ? 1.05 : 1.7, q = W.push(p.x, p.z, h.r, p.y + (h.ground ? .42 : .15), p.y + tall); if (q) { p.x += q[0]; p.z += q[1]; }
+    let tall = this.cr || this.slideT > 0 ? 1.05 : 1.7; { /* unter der Zimmerdecke: nicht vom Haus darueber aus dem Raum druecken lassen */ const R = G.room; if (R && R.hoch <= R.h + .01) { const fr = R.y + R.h - .12 - p.y; if (fr < tall) { tall = Math.max(.5, fr); if (h.vy > 0) h.vy = 0; } } } const q = W.push(p.x, p.z, h.r, p.y + (h.ground ? .42 : .15), p.y + tall); if (q) { p.x += q[0]; p.z += q[1]; }
     if (this.water(dt, ox, oz, m, I)) return;
     for (const c of G.cars) { if (Math.abs(c.x - p.x) > 9 || Math.abs(c.z - p.z) > 9 || hyp(c.x - p.x, c.z - p.z) > c.d.l + 1) continue; const k = c.raus(p.x, p.z, .26, p.y); if (!k) continue; p.x += k[0]; p.z += k[1]; const l = hyp(k[0], k[1]) || 1, nx = k[0] / l, nz = k[1] / l, v = hyp(c.vx, c.vz), vn = h.vx * nx + h.vz * nz; if (v > 4 && this.inv <= 0 && !c.boat) { this.hurt(Math.min(v * 2.2, c.ai?.panik > 0 ? 38 : 99), nx, nz, true); h.vx += c.vx * .6; h.vz += c.vz * .6; h.vy = 2; } else if (vn < 0) { h.vx -= vn * nx; h.vz -= vn * nz; } } { /* nicht durch das Auto in eine Wand druecken lassen */ const w2 = W.push(p.x, p.z, h.r, p.y + .42, p.y + tall); if (w2) { p.x += w2[0]; p.z += w2[1]; } }
     for (const n of [...G.peds, ...G.cops]) { if (n.state === 'down' || n.D > 1) continue; const dx = p.x - n.h.pos.x, dz = p.z - n.h.pos.z, l = hyp(dx, dz) || 1; if (l < .55) { const k = (.55 - l) / l * .5; p.x += dx * k; p.z += dz * k; if (!n.fixed) { n.h.pos.x -= dx * k; n.h.pos.z -= dz * k; } } }
@@ -104,6 +105,7 @@ export class Player {
   tryClimb(reach, minUp = .5) {
     const h = this.h, p = h.pos, dx = Math.sin(h.h), dz = Math.cos(h.h), W = G.world; let best = null; for (const d of [.45, .75]) { const [x, z] = her(p.x + dx * d, p.z + dz * d); for (const b of W.near(x, z, .3)) if (!b.hoch && x > b.x0 - .16 && x < b.x1 + .16 && z > b.z0 - .16 && z < b.z1 + .16 && b.y1 - p.y > minUp && b.y1 - p.y < reach && b.y0 < p.y + 2) if (!best || b.y1 > best.y1) best = b; if (best) break; } if (!best) return false;
     const thin = Math.min(best.x1 - best.x0, best.z1 - best.z0) < .5, d = thin ? 1.25 : .72; let x1 = p.x + dx * d, z1 = p.z + dz * d; const top = best.y1; if (W.push(x1, z1, .26, top + .1, top + (thin ? .6 : 1.2))) return false; if (thin) { const q = W.push(x1, z1, .34, .5, 1.6); if (q) { if (hyp(q[0], q[1]) > .5) return false; x1 += q[0]; z1 += q[1]; } }
+    { /* in Gebaeuden nie durch Wand oder Fenster klettern */ const R = G.room; if (R ? !R.innen(x1, top + .1, z1, .2) || W.ray(p.x, top + .5, p.z, dx, 0, dz, d, true) < d - .05 : raumBei(x1, top + .1, z1, -.1)) return false; }
     const y1 = thin ? W.ground(x1, z1, p.y + .6) : top; this.climb = kletterStart(this, best, thin, x1, z1, y1); this.cr = false; this.slideT = 0; h.a.punch = -1; this.fallV = 0; this.st = Math.max(0, this.st - 5); return true;
   }
   doDodge(I) { if (this.dodge > -.25 || !this.h.ground || this.st < 6 || this.climb) return; const f = [Math.sin(G.yaw), Math.cos(G.yaw)]; let x = f[0] * I.mz - f[1] * I.mx, z = f[1] * I.mz + f[0] * I.mx, l = hyp(x, z); if (l < .2) { x = -Math.sin(this.h.h); z = -Math.cos(this.h.h); l = 1; } this.dx = x / l; this.dz = z / l; this.dodge = .3; this.st -= 7; this.arrest = Math.max(0, this.arrest - .22); G.audio.play('swing'); G.fx.dust(this.x, this.z, 2); }
