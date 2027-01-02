@@ -242,7 +242,7 @@ export class Story {
   target() { if (this.busy || this.wait > 0) return null; const a = this.task?.at?.() || this.q.at?.(); if (!a) return null; if (G.room && !G.room.innen(a.x, G.room.y + .5, a.z, .3)) return { x: G.room.out.x, z: G.room.out.z, y: G.room.y }; return { x: a.x, z: a.z, y: a.y }; }
   ending() { return this.hon > this.crim + 1 ? 'ehrlich' : this.crim > this.hon + 1 ? 'kriminell' : 'dazwischen'; }
   /* Nebenmissionen */
-  sides() { const c = this.main.ch, hot = ['k6_4', 'k6_5', 'k7_1', 'k9_5a', 'k10_4', 'k10_5'].includes(this.main.id); return Object.entries(SIDE).map(([k, S]) => ({ k, S, done: !!this.f.side?.[k], open: c >= S.ch && !hot })); }
+  sides() { const c = this.main.ch, hot = ['k6_4', 'k6_5', 'k7_1', 'k9_3a', 'k9_4a', 'k9_4c', 'k9_4d', 'k9_5a', 'k10_4', 'k10_5'].includes(this.main.id); return Object.entries(SIDE).map(([k, S]) => ({ k, S, done: !!this.f.side?.[k], open: c >= S.ch && !hot })); }
   sideGo(k) { if (this.busy || this.side || G.jobs.cur || G.wanted.level) return; const S = SIDE[k]; this.stop(false); this.busy = true; this.play(S.start, () => { this.busy = false; this.side = { k, S, i: 0 }; this.show(true); this.enter(); }); }
   sideEnd() { const { k, S } = this.side; this.side = null; const neu = !this.f.side?.[k]; (this.f.side ||= {})[k] = 1; if (neu) { this.hon += S.hon || 0; this.crim += S.crim || 0; } G.player.gain(S.pay, S.n); G.ui.big('Nebenmission geschafft', S.n); this.show(); this.enter(); G.save.write(); }
   sideQuit() { if (!this.side || this.busy) return; this.stop(false); this.wait = 0; this.side = null; this.show(); this.enter(); }
