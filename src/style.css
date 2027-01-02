@@ -127,3 +127,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 
 #mess{position:absolute;left:50%;bottom:max(92px,18vh);transform:translate(-50%,8px);width:min(360px,58vw);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;text-align:center}#mess.on{opacity:1;transform:translate(-50%,0)}#mess b{display:block;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);margin-bottom:6px}#mess .ml{position:relative;display:block;height:20px;border-radius:10px;background:rgba(14,10,24,.82);box-shadow:0 0 0 2px rgba(244,239,230,.55);overflow:hidden}#messF{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#2b6fd6,#39e0d2);opacity:.55}#messZ{position:absolute;top:0;bottom:0;background:#4fe08a;opacity:.85}#messP{position:absolute;top:-2px;bottom:-2px;width:5px;margin-left:-2px;border-radius:3px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.8)}#mess[data-art=rot] #messF{background:#ff3b30;opacity:.95}
 .spiel #pad button:not([data-k=punch]){display:none!important}.spiel.lauf #pad [data-k=sprint]{display:grid!important}.spiel #gun,.spiel #nit{display:none!important}
+#bowl { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: none; flex-direction: column; gap: 4px; pointer-events: none; font-family: "Barlow Condensed", sans-serif; }
+#bowl.on { display: flex; }
+#bowl .bz { display: flex; align-items: stretch; background: rgba(16, 10, 34, .78); border-radius: 8px; overflow: hidden; color: #fff; border-left: 4px solid transparent; }
+#bowl .bz.an { border-left-color: #28e6d8; }
+#bowl b { width: 52px; padding: 0 8px; display: grid; place-items: center start; font-size: 17px; font-weight: 700; }
+#bowl span { width: 46px; text-align: center; font-size: 17px; font-weight: 700; border-left: 1px solid rgba(255, 255, 255, .13); line-height: 22px; }
+#bowl span:last-of-type { width: 62px; }
+#bowl span.jetzt { background: rgba(255, 46, 136, .38); }
+#bowl i { display: flex; font-style: normal; border-bottom: 1px solid rgba(255, 255, 255, .13); }
+#bowl u { flex: 1; text-decoration: none; font-size: 15px; line-height: 19px; height: 19px; color: #ffe08a; }
+#bowl u + u { border-left: 1px solid rgba(255, 255, 255, .1); }
+#bowl em { width: 52px; display: grid; place-items: center; font: 400 24px Anton, sans-serif; color: #ffd23f; background: rgba(0, 0, 0, .25); }
+@media (max-height: 430px) { #bowl { transform: translateX(-50%) scale(.84); transform-origin: 50% 0; } }

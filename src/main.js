@@ -52,6 +52,7 @@ import { ruf } from './rufen.js';
 import { Car, carCollisions, flashPolice, swapPaint, typenLaden } from './vehicles.js';
 import { spielEin } from './freizeit.js';
 import { korbTick, platzBau } from './basket.js';
+import { bowlTick } from './bowling.js';
 import { zaunBau, zaunSicht } from './zaun.js';
 import { boats, Boat, waveY, bed } from './sea.js';
 import { jetskiBau } from './jetski.js';
@@ -158,7 +159,7 @@ function sim(dt) {
   const T = G.world.train; if (T.wait > 0) T.wait -= dt; else { T.z += T.dir * 17 * dt; if (T.z > 215 && T.dir > 0 || T.z < -700 && T.dir < 0) { T.dir *= -1; T.wait = rnd(10, 16); } } T.setz(T.z);
   G.fireT = (G.fireT || 0) - dt; const F = PLACES.fire; if (G.fireT < 0 && hyp(F.x - p.x, F.z - p.z) < 70) { G.fireT = .07; G.fx.add(F.x + rnd(-.14, .14), F.y, F.z + rnd(-.14, .14), { vy: 1.5, v: .15, life: .55, size: .42, grow: -.3, a: .75, c: [1.5, .42, .07] }); if (Math.random() < .25) G.fx.smoke(F.x, F.y + .8, F.z, .12); } const F2 = PLACES.fire2; if (G.campOn) { G.f2 = (G.f2 || 0) - dt; if (G.f2 < 0 && hyp(F2.x - p.x, F2.z - p.z) < 60) { G.f2 = .08; G.fx.add(F2.x + rnd(-.2, .2), F2.y, F2.z + rnd(-.2, .2), { vy: 1.4, v: .15, life: .6, size: .45, grow: -.3, a: .75, c: [1.5, .42, .07] }); } }
   if (Math.random() < dt * 1.2) { const b = pick(G.bottles); if (b.on && hyp(b.x - p.x, b.z - p.z) < 26) G.fx.glint(b.x, b.y + .3, b.z); }
-  korbTick(dt); G.fx.update(dt); G.strand.update(dt); G.quest.update(dt); G.reise.tick(dt); G.erfolge.tick(dt); G.saveT = (G.saveT || 0) + dt; if (G.saveT > 10) { G.saveT = 0; G.save.write(); }
+  korbTick(dt); bowlTick(dt); G.fx.update(dt); G.strand.update(dt); G.quest.update(dt); G.reise.tick(dt); G.erfolge.tick(dt); G.saveT = (G.saveT || 0) + dt; if (G.saveT > 10) { G.saveT = 0; G.save.write(); }
 }
 /* Kamera */
 let aimF = 0, fuF = 0, cd = 4, idle = 0, cy = 1.5, inF = 0; const cp = new THREE.Vector3(), ct = new THREE.Vector3(), fuP = new THREE.Vector3();

@@ -1,6 +1,7 @@
 /* Eigene Raeume und Story-Orte: Klinik, Wohnung, Villa, Club, Bank, Juwelier, Scheune, Mias Buero, Gasthof, Apotheke. */
 import { room, FUR } from './shops.js';
 import { PLACES } from './world.js';
+import { bowlingRaum } from './bowling.js';
 const { sin, cos, PI } = Math, { regal, theke, tisch, stuhl, sofa, bett, bild, pflanze, tv } = FUR;
 const near = (L, x, z) => L.slice().sort((a, b) => (a.x - x) ** 2 + (a.z - z) ** 2 - (b.x - x) ** 2 - (b.z - z) ** 2)[0];
 
@@ -23,6 +24,7 @@ export function rooms(W) {
   // Mias Buero
   P.buero = { x: P.mia.x + 7, z: P.mia.z + .6, y: .15, h: PI };
   add('buero', P.buero, 8, 7, '#b8b2a2', 'floorW', (F, w, d) => { theke(F, -w / 2 + .3, -w / 2 + 2.7, -d + 1.4, '#6b5136', '#a08058'); regal(F, 1, -d + .35, 0, 2.2, 0); F.b(3, .55, -d + .5, 1.2, 1.1, .7, '#c22343'); F.s(2.4, 0, -d, 3.6, 1.1, -d + .9, { cam: false }); sofa(F, w / 2 - .55, -2.4, -PI / 2, '#4f6a50', 2); tisch(F, .4, -2.6); stuhl(F, .4, -3.35, 0); bild(F, -1.5, 1.7, -d + .08, 0, 1.3, .8, '#d8692a'); F.mod('geldschrank', -w / 2 + .6, 0, -2.5, PI / 2, .8); for (let i = 0; i < 4; i++) F.c(-w / 2 + .5, .14 + i * .24, -1, .34, .22, '#1b1c1e', undefined, 18); tv(F, 1, 2.35, -d + .1, 0, .01); }, { fc: '#c9a27a' });
+  { const b = (W.shopAt.BOWLING || [])[0]; if (b) { P.bowling = at(b); bowlingRaum(W, room, P.bowling); W.icons.push(['B', b.x, b.z, '#ff3d8f']); } }
   const nm = W.named, H = n => nm[n];
   // Juwelier, Gasthof, Apotheke in der Altstadt
   if (H('JUWELIER')) { P.juwelier = H('JUWELIER'); add('juwelier', H('JUWELIER'), 9, 7.5, '#33283a', 'floorW', (F, w, d, R) => { theke(F, -w / 2 + .4, 1, -d + 1.8, '#4a2f3a', '#e8d8b8'); F.mod('kasse', -1, 1.06, -d + 1.8, 0); for (const [u, v] of [[-2.6, -2.2], [0, -2.2], [2.6, -2.2], [3.2, -5]]) { F.b(u, .5, v, 1.4, 1, .7, '#5a3a48'); F.b(u, 1.2, v, 1.36, .4, .66, '#cfe3e8', 'glass'); F.b(u, 1.02, v, 1.3, .04, .6, '#1c1622'); for (let i = 0; i < 5; i++) F.c(u - .5 + i * .25, 1.08, v + (i % 2 - .5) * .24, .05, .05, ['#ffd36b', '#e8f4ff', '#ff9ac0'][i % 3], .02, 8, 'innlamp'); F.s(u - .7, 0, v - .35, u + .7, 1.4, v + .35, { cam: false }); } bild(F, 2.4, 1.8, -d + .08, 0, 1.6, 1, '#8a2f4a'); till(R, 'JUWELIER', 'schmuck', -1, -d + 1.8, -1.8, -d + .8); }); }
