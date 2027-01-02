@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { G } from './state.js';
 import { clamp, damp, lerp, smooth, TAU, ohne } from './util.js';
 import { makeBody, MORPHS } from './body.js';
+import { kletterPose } from './klettern.js';
 import CLIPS from './clips.json';
 import { figurMat, verschieden, farbe, FEIN } from './figur.js'; export { verschieden, FEIN };
 /* Echte Bewegungen (CMU Motion Capture), je Zyklus abgetastet */
 const CL = {}; for (const k in CLIPS) { const d = CLIPS[k].d; CL[k] = { l: CLIPS[k].l, n: d.length / 42, d: Float32Array.from(d, v => v / 1000) }; }
 const mix = (t, c, u, w) => { const x = (u % 1 + 1) % 1 * c.n, i = x | 0, f = x - i, a = i % c.n * 42, b = (i + 1) % c.n * 42; for (let k = 0; k < 42; k++) t[k] += (c.d[a + k] * (1 - f) + c.d[b + k] * f) * w; };
 
-const HIPS = 0, SPINE = 1, CHEST = 2, HEAD = 3, ARM_L = 4, FORE_L = 5, ARM_R = 6, FORE_R = 7, TH_L = 8, SH_L = 9, FT_L = 10, TH_R = 11, SH_R = 12, FT_R = 13, HA_L = 14, F1_L = 15, F2_L = 16, TU_L = 17, HA_R = 18, F1_R = 19, F2_R = 20, TU_R = 21, EY_L = 22, EY_R = 23;
+const HIPS = 0, SPINE = 1, CHEST = 2, HEAD = 3, ARM_L = 4, FORE_L = 5, ARM_R = 6, FORE_R = 7, TH_L = 8, SH_L = 9, FT_L = 10, TH_R = 11, SH_R = 12, FT_R = 13, HA_L = 14, F1_L = 15, F2_L = 16, TU_L = 17, HA_R = 18, F1_R = 19, F2_R = 20, TU_R = 21, EY_L = 22, EY_R = 23, KB = { HIPS, SPINE, CHEST, HEAD, ARM_L, ARM_R, FORE_L, FORE_R, TH_L, TH_R, SH_L, SH_R, FT_L, FT_R };
 /* Elternknochen; Ruhelage: Arme haengen, alle Achsen gerade. Q = Zielpunkt, zu dem der Knochen im Grundmodell zeigt */
 const PAR = [-1, 0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12, 5, 14, 15, 14, 7, 18, 19, 18, 3, 3, 3], TO = { 4: 5, 5: 14, 6: 7, 7: 18, 14: 15, 15: 16, 16: 22, 17: 23, 18: 19, 19: 20, 20: 24, 21: 25 }, NB = 25, HAAR = 24;
 const DOWN = new THREE.Vector3(0, -1, 0), JC = new WeakMap();
@@ -86,7 +87,7 @@ export class Human {
       const e = Math.max(0, ex); t[AR * 3] = lerp(-.75, -1.55, e); t[AR * 3 + 1] = S * (hook ? lerp(-.9, .75, e) : lerp(-.1, .25, e)); t[AR * 3 + 2] = -S * (hook ? .5 : .12); t[FR * 3] = lerp(-2.2, hook ? -1.1 : -.05, e);
       add(CHEST, 0, S * .75 * ex); add(SPINE, .12 * e, S * .35 * ex); add(HEAD, 0, -S * .8 * ex); add(TH_L, -.3 * e); add(TH_R, .25 * e); if (a.prall > 0) { a.prall = Math.max(0, a.prall - dt * 3.4); const q = a.prall * a.prall; t[FR * 3] = lerp(t[FR * 3], -1.5, q); t[AR * 3] = lerp(t[AR * 3], -.95, q); t[AR * 3 + 2] -= S * .35 * q; add(CHEST, -.06 * q, -S * .5 * q); add(SPINE, -.14 * q); } }
     if (a.air > .01) { const c = a.air; add(TH_L, -.75 * c); add(SH_L, .9 * c); add(TH_R, -.1 * c); add(SH_R, .55 * c); add(ARM_L, -.4 * c, 0, .55 * c); add(ARM_R, -.4 * c, 0, -.55 * c); }
-    if (a.climb >= 0) { const u = a.climb, r = 1 - smooth(.35, .8, u); rate = 26; set(ARM_L, lerp(-.3, -2.7, r), 0, .1); set(ARM_R, lerp(-.3, -2.7, r), 0, -.1); set(FORE_L, -.5); set(FORE_R, -.5); set(TH_L, -1.6 * smooth(.2, .6, u)); set(SH_L, 1.7 * smooth(.2, .6, u)); set(TH_R, -.4); set(SH_R, .9); set(SPINE, .35); }
+    if (a.climb >= 0) rate = kletterPose(t, a, set, KB);
     if (a.slide > .01) { const c = a.slide; rate = 22; const Z = a.slS || 1, L = Z > 0, [T1, S1, F1, T2, S2, F2, A1, E1, A2, E2] = L ? [TH_L, SH_L, FT_L, TH_R, SH_R, FT_R, ARM_L, FORE_L, ARM_R, FORE_R] : [TH_R, SH_R, FT_R, TH_L, SH_L, FT_L, ARM_R, FORE_R, ARM_L, FORE_L], M = (b, x, y = 0, z = 0) => { t[b * 3] = lerp(t[b * 3], x, c); t[b * 3 + 1] = lerp(t[b * 3 + 1], y * Z, c); t[b * 3 + 2] = lerp(t[b * 3 + 2], z * Z, c); }, r = Math.sin(ti * 23) * .025; // Grundhaltung: vorderes Bein gestreckt, hinteres untergeschlagen, eine Hand am Boden
       M(HIPS, -.62 + r, -.38, .10); M(T1, -.84 + r, .10, .06); M(S1, .22); M(F1, -.30); M(T2, -.78, -.30, -.42); M(S2, 2.05); M(F2, .5); M(SPINE, .22, .12, -.05); M(CHEST, .30, .22, 0); M(HEAD, .28, .10, 0); M(A1, -.72 + r * 2, -.15, .42); M(E1, -.55); M(A2, .88 + r, 0, -.62); M(E2, -.18); }
     if (a.pick > .01) { const c = a.pick; add(SPINE, .75 * c); add(CHEST, .35 * c); add(TH_L, -1.1 * c); add(SH_L, 1.3 * c); add(TH_R, -.7 * c); add(SH_R, 1.2 * c); t[ARM_R * 3] = lerp(t[ARM_R * 3], -1.1, c); t[FORE_R * 3] = lerp(t[FORE_R * 3], -.2, c); add(HEAD, -.3 * c); }
@@ -122,8 +123,8 @@ export class Human {
     // Huefte so setzen, dass der tiefste Fuss den Boden beruehrt
     const R = this.rig, foot = (T, S) => (R.L1 + R.L2 - R.L1 * Math.cos(c[T * 3]) - R.L2 * Math.cos(c[T * 3] + c[S * 3])) / R.k;
     let ry = -Math.min(foot(TH_L, SH_L), foot(TH_R, SH_R)) + .004;
-    if (a.land > .02) { ry -= a.land * .22; a.land = damp(a.land, 0, 9, dt); } if (this.pose === 'kneel') ry = lerp(ry, -.47, this.poseK); if (a.dance > .5) ry -= .015; if (a.sit > .5) ry = a.low > .5 ? -.82 : -.46; if (a.climb >= 0 || a.air > .5) ry = -.05; if (a.slide > .02) ry = lerp(ry, -.825, smooth(0, .8, a.slide));
-    this.root = damp(this.root, ry, a.air > .5 || a.climb >= 0 ? 12 : 28, dt); this.bones[0].position.y = (.96 + this.root) * R.k;
+    if (a.land > .02) { ry -= a.land * .22; a.land = damp(a.land, 0, 9, dt); } if (this.pose === 'kneel') ry = lerp(ry, -.47, this.poseK); if (a.dance > .5) ry -= .015; if (a.sit > .5) ry = a.low > .5 ? -.82 : -.46; if (a.climb >= 0) ry = lerp(ry, -.03, smooth(.06, .18, a.climb) * (1 - smooth(.86, 1, a.climb))); else if (a.air > .5) ry = -.05; if (a.slide > .02) ry = lerp(ry, -.825, smooth(0, .8, a.slide));
+    this.root = damp(this.root, ry, a.climb >= 0 ? 24 : a.air > .5 ? 12 : 28, dt); this.bones[0].position.y = (.96 + this.root) * R.k;
     const m = this.mesh; m.rotation.y = this.h;
     let rx = 0, lift = 0;
     if (a.fall > .01) { rx = -this.fallDir * Math.PI / 2 * a.fall; lift = .14 * a.fall; }
@@ -147,9 +148,12 @@ const gZ = new THREE.Vector3(), GRIFF = { /* [Seite, Knochen, x, y, z, Ellenboge
   uhr: [[1, CHEST, -.02, -.10, .30, [1, -.5, .2], .0]], nacken: [[-1, HEAD, -.045, .03, -.085, [-1, .35, .35], .07]], kragen: [[1, CHEST, .065, -.035, .125, [.9, -1, .15], .09], [-1, CHEST, -.065, -.035, .125, [-.9, -1, .15], .09]], laugh: [[1, CHEST, .03, -.30, .165, [.9, -.7, .1], .05]], phone: [[-1, CHEST, -.06, -.06, .28, [-.8, -1, .1], .06]],
 };
 const gA = new THREE.Vector3(), gB = new THREE.Vector3(), gC = new THREE.Vector3(), gD = new THREE.Vector3(), gE = new THREE.Vector3(), gQ = new THREE.Quaternion(), gR = new THREE.Quaternion(), gS = new THREE.Quaternion();
-export function greif(h, s, ziel, k = 1, ell = null, tief = .07) {
-  if (k < .01) return; const B = h.bones, A = B[s > 0 ? ARM_L : ARM_R], F = B[s > 0 ? FORE_L : FORE_R], H = B[s > 0 ? HA_L : HA_R]; h.mesh.updateWorldMatrix(true, false); B[0].updateWorldMatrix(false, true); A.getWorldPosition(gA); F.getWorldPosition(gB); H.getWorldPosition(gC); const a = gA.distanceTo(gB), b = gB.distanceTo(gC) + tief;
-  gD.copy(ziel).sub(gA); const d = clamp(gD.length(), Math.abs(a - b) + .02, (a + b) * .995); gD.normalize(); const p = (a * a - b * b + d * d) / (2 * d), q = Math.sqrt(Math.max(0, a * a - p * p)); const e = ell || [s * .5, -1, -.35]; gE.set(e[0], e[1], e[2]).applyQuaternion(h.mesh.getWorldQuaternion(gQ)); gE.addScaledVector(gD, -gE.dot(gD)).normalize(); gE.multiplyScalar(q).addScaledVector(gD, p); /* Ellenbogen relativ zur Schulter */
+export function greif(h, s, ziel, k = 1, ell = null, tief = .07) { glied(h, s > 0 ? ARM_L : ARM_R, s > 0 ? FORE_L : FORE_R, s > 0 ? HA_L : HA_R, ziel, k, ell || [s * .5, -1, -.35], tief); }
+/* Fuss (Knoechel) an einen Punkt der Welt fuehren, Knie zeigt nach vorn */
+export function tritt(h, s, ziel, k = 1, knie = null) { glied(h, s > 0 ? TH_L : TH_R, s > 0 ? SH_L : SH_R, s > 0 ? FT_L : FT_R, ziel, k, knie || [s * .18, .25, 1], 0); if (k > .01) { const F = h.bones[s > 0 ? FT_L : FT_R]; F.parent.getWorldQuaternion(gS).invert(); h.mesh.getWorldQuaternion(gQ); gS.multiply(gQ); F.quaternion.slerp(gS, k); } }
+function glied(h, iA, iF, iH, ziel, k, e, tief) {
+  if (k < .01) return; const B = h.bones, A = B[iA], F = B[iF], H = B[iH]; h.mesh.updateWorldMatrix(true, false); B[0].updateWorldMatrix(false, true); A.getWorldPosition(gA); F.getWorldPosition(gB); H.getWorldPosition(gC); const a = gA.distanceTo(gB), b = gB.distanceTo(gC) + tief;
+  gD.copy(ziel).sub(gA); const d = clamp(gD.length(), Math.abs(a - b) + .02, (a + b) * .995); gD.normalize(); const p = (a * a - b * b + d * d) / (2 * d), q = Math.sqrt(Math.max(0, a * a - p * p)); gE.set(e[0], e[1], e[2]).applyQuaternion(h.mesh.getWorldQuaternion(gQ)); gE.addScaledVector(gD, -gE.dot(gD)).normalize(); gE.multiplyScalar(q).addScaledVector(gD, p); /* Ellenbogen relativ zur Schulter */
   const dreh = (bone, von, nach) => { gR.setFromUnitVectors(von.normalize(), nach.normalize()); bone.getWorldQuaternion(gQ); gR.multiply(gQ); bone.parent.getWorldQuaternion(gS).invert(); gS.multiply(gR); if (k < 1) bone.quaternion.slerp(gS, k); else bone.quaternion.copy(gS); bone.updateWorldMatrix(false, true); };
   const z = gD.clone().multiplyScalar(d).add(gA); dreh(A, gB.sub(gA), gE.clone()); F.getWorldPosition(gB); H.getWorldPosition(gC); dreh(F, gC.sub(gB), z.sub(gB));
 }
