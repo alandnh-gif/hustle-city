@@ -12,6 +12,7 @@ const SMOOTH = t => t * t * (3 - 2 * t), { sin, cos, PI, atan2 } = Math;
 export const BEFEHLE = { komm: 'Komm', sitz: 'Sitz', platz: 'Platz', bleib: 'Bleib', such: 'Such Pfand', pfote: 'Gib Pfote', laut: 'Gib Laut' };
 let FLA;
 const ding = f => { const q = new Geo(); f(q); const m = new THREE.Mesh(q.build(), ohne(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .15 }))); m.castShadow = m.receiveShadow = true; return m; };
+/* hier ist Bruno zu Hause oder eingeladen und laeuft mit hinein, sonst wartet er vor der Tuer */ const DARF_REIN = new Set(['villa', 'wohnung', 'scheune', 'kron', 'buero']);
 export class Dog {
   constructor(x, z) {
     const k = this.k = new HundKoerper(); this.g = new THREE.Group(); this.g.add(k.g); Object.assign(this, { x, z, y: 0, h: 0, v: 0, t: 0, sit: 0, wag: 1, bark: 0, D: 0, sniff: 6, hint: 0, pos: 'stehen', nass: 0, satt: 80, freund: 10, bef: null, baender: ['pink'], vorrat: {}, tr: [], drin: false });
@@ -51,7 +52,7 @@ export class Dog {
     const g = W.ground(this.x, this.z, this.y + .3, .1), u = this.sprung > 0 ? sin((1 - this.sprung / .36) * PI) : 0; this.y = damp(this.y, g, 14, dt); this.luft = u * .36; this.anim(dt, this.v);
   }
   /* Ist der Spieler in einem Laden? Dann wartet Bruno draussen vor der Tuer. */
-  laden_() { const P = G.player; if (G.room) return G.room.out ? 1 : 0; for (const s of G.world.shops) { if (!s.door || s.room || Math.abs(s.door[0] - P.x) + Math.abs(s.door[1] - P.z) > 26) continue; const dx = P.x - s.door[0], dz = P.z - s.door[1], v = dx * sin(s.a) + dz * cos(s.a), u = dx * cos(s.a) - dz * sin(s.a); if (v < -1.35 && v > -s.d - 1.6 && Math.abs(u) < s.w / 2) return s; } const b = PLACES_BOX(); return b && P.x > b[0] && P.x < b[2] && P.z > b[1] && P.z < b[3] ? 2 : 0; }
+  laden_() { const P = G.player; if (G.room) return G.room.out && !DARF_REIN.has(G.room.id) ? 1 : 0; for (const s of G.world.shops) { if (!s.door || s.room || Math.abs(s.door[0] - P.x) + Math.abs(s.door[1] - P.z) > 26) continue; const dx = P.x - s.door[0], dz = P.z - s.door[1], v = dx * sin(s.a) + dz * cos(s.a), u = dx * cos(s.a) - dz * sin(s.a); if (v < -1.35 && v > -s.d - 1.6 && Math.abs(u) < s.w / 2) return s; } const b = PLACES_BOX(); return b && P.x > b[0] && P.x < b[2] && P.z > b[1] && P.z < b[3] ? 2 : 0; }
   warteOrt(s) { if (s === 1) { const o = G.room.out; return [o.x + cos(o.h) * 1.25 + sin(o.h) * .6, o.z - sin(o.h) * 1.25 + cos(o.h) * .6, o.h, o.y ?? 0]; } if (s === 2) { const q = this.tr[0] || [this.x, this.z]; return [q[0], q[1], null, null]; } return [s.door[0] + cos(s.a) * 1.15 + sin(s.a) * .5, s.door[1] - sin(s.a) * 1.15 + cos(s.a) * .5, s.a, null]; }
   fliege(x, y, z, T, f) { this.flug = { x0: this.x, y0: this.y, z0: this.z, x, y, z, t: 0, T, f, hh: .28 + Math.max(0, y - this.y) * .35 }; this.h = atan2(x - this.x, z - this.z); this.k.spiele('springen'); this.k.einmal.t = .1; G.audio.play('cloth', .6); }
   sitzplatz(c) { const q = c.d.seat; if (c.flug) return [-q[0], q[1] - .03, q[2] - .04]; if (c.d.hund) return c.d.hund; if (c.boat) return q ? [-(q[0] || -.3) * .9 - (q[0] ? 0 : .25), q[1] - .26, q[2] - (q[0] ? .35 : .55)] : [1, 1.25, -3]; return q ? [-q[0], q[1] - .04, q[2] - .02] : [.35, .45, -.2]; }
