@@ -9,6 +9,7 @@ import { jetskiKurs } from './jetski.js';
 import { angeln, angelPlaetze } from './angeln.js';
 import { basket, korbPlatz } from './basket.js';
 import { bowling } from './bowling.js';
+import { training, trainAngebot } from './muskeln.js';
 import { guitar, prop } from './story.js';
 import { clamp, damp, hyp, rnd, pick, euro, wrap } from './util.js';
 const $ = i => document.getElementById(i);
@@ -22,7 +23,8 @@ export const JOBS = {
   theft: { n: 'Autoklau', d: 'Nadja im Container-Depot. Bestellte Autos heil liefern', at: () => P.depot, pay: '60–190 €' },
   jetski: { n: 'Jetski-Parcours', d: 'Am Steg am Strand. Durch alle Tore auf Zeit, mit Schanzen und Salto', at: () => G.jetPlatz, pay: 'bis 160 €', hon: 1, neu: 1, frei: 1 },
   angeln: { n: 'Angeln', d: 'Am Kopf des Holzstegs am Strand oder an der Kaimauer im Hafen. Zwölf Fischarten, morgens und abends beißen sie besser', at: () => { const [x, z] = angelPlaetze()[1]; return { x, z }; }, pay: '2–300 € pro Fang', hon: 1, neu: 1, frei: 1 },
-  bowling: { n: 'Bowling', d: 'In der Bowlinghalle neben dem Kino. Fünf Runden, acht Bahnen, echte Regeln mit Strike und Spare. Eine Runde kostet 5 €', at: () => PLACES.bowling, pay: 'bis 90 €', hon: 1, neu: 1, frei: 1 },
+  bowling: { n: 'Bowling', d: 'In der Bowlinghalle im Freizeitpark am Flughafen. Fünf Runden, acht Bahnen, echte Regeln mit Strike und Spare. Eine Runde kostet 5 €', at: () => P.bowling, pay: 'bis 90 €', hon: 1, neu: 1, frei: 1 },
+  training: { n: 'Training im Gym', d: 'Gym Eisenherz im Freizeitpark am Flughafen, kleine Gyms in der Stadt. Zwölf Übungen, deine Muskeln wachsen sichtbar', at: () => P.gym, pay: 'Muskeln', hon: 1, neu: 1, frei: 1 },
   basket: { n: 'Basketball', d: 'Auf dem Platz im Rostviertel. 90 Sekunden werfen, aus dem Lauf gibt es einen Dunk', at: () => korbPlatz(), pay: 'bis 90 €', hon: 1, neu: 1, frei: 1 },
 };
 const DIRT = [[1.0, .55], [1.0, -.55], [0, -1], [-1.0, -.55], [-1.0, .55], [0, 1]];
@@ -45,8 +47,9 @@ export class Jobs {
   angeln(o) { return angeln(this, o); }
   basket(o) { return basket(this, o); }
   bowling(o) { return bowling(this, o); }
+  training(o) { if (!o.d) { G.ui.toast('Geh ins Gym Eisenherz und stell dich an ein Gerät'); return null; } return training(this, o); }
   actions(add) {
-    if (!this.cur) { const p = G.player; for (const q of angelPlaetze()) if (Math.abs(p.y - q[2]) < 1.5) add(q[0], q[1], 2.6, 'Angeln', () => this.start('angeln'), .5); if (G.room?.id === 'bowling') { const [a, b] = G.room.at(-.84, -8.5); add(a, b, 2.6, 'Bowling spielen (5 €)', () => this.start('bowling'), .6); } { const q = korbPlatz(); if (G.world.korb) add(q.x, q.z, 5, 'Basketball spielen', () => this.start('basket'), .6); } for (const k of ['wash', 'taxi', 'race', 'theft']) { const o = P[k === 'theft' ? 'depot' : k]; if (k === 'theft' && ['spule'].includes(G.quest.q.id)) continue; if (k === 'race' && G.quest.q.ev === 'duell') continue; add(o.x, o.z + (o.dz || 0), 2.8, { wash: 'Mit Ali reden: Autos waschen', taxi: 'Taxi-Schicht starten', race: 'Mit Dex reden: Rennen fahren (20 €)', theft: 'Mit Nadja reden: Auftrag holen (illegal)' }[k], () => this.start(k), .2); } add(P.doener.x, P.doener.z, 2, 'Essen ausliefern', () => this.start('food'), .1); for (const s of [P.stage, P.stage2]) add(s.x, s.z, 3.2, 'Gitarre spielen', () => this.start('music', { s }), .2); void p; }
+    if (!this.cur) { trainAngebot(add); const p = G.player; for (const q of angelPlaetze()) if (Math.abs(p.y - q[2]) < 1.5) add(q[0], q[1], 2.6, 'Angeln', () => this.start('angeln'), .5); if (G.room?.id === 'bowling') { const [a, b] = G.room.at(-.84, -8.5); add(a, b, 2.6, 'Bowling spielen (5 €)', () => this.start('bowling'), .6); } { const q = korbPlatz(); if (G.world.korb) add(q.x, q.z, 5, 'Basketball spielen', () => this.start('basket'), .6); } for (const k of ['wash', 'taxi', 'race', 'theft']) { const o = P[k === 'theft' ? 'depot' : k]; if (k === 'theft' && ['spule'].includes(G.quest.q.id)) continue; if (k === 'race' && G.quest.q.ev === 'duell') continue; add(o.x, o.z + (o.dz || 0), 2.8, { wash: 'Mit Ali reden: Autos waschen', taxi: 'Taxi-Schicht starten', race: 'Mit Dex reden: Rennen fahren (20 €)', theft: 'Mit Nadja reden: Auftrag holen (illegal)' }[k], () => this.start(k), .2); } add(P.doener.x, P.doener.z, 2, 'Essen ausliefern', () => this.start('food'), .1); for (const s of [P.stage, P.stage2]) add(s.x, s.z, 3.2, 'Gitarre spielen', () => this.start('music', { s }), .2); void p; }
     this.cur?.act?.(add);
   }
 

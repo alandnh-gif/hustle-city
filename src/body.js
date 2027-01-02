@@ -19,13 +19,40 @@ export async function loadBodies(mat) {
 const h2 = (i, f) => klein(i, f);
 /* Punkte und Gelenke einer Figur (auch Mischung zweier Figuren) */
 const PC = new Map();
-function points(a, b, t) {
-  const k = a + '|' + b + '|' + t; if (PC.has(k)) return PC.get(k); const P = new Float32Array(U * 3), J = new Float32Array(28 * 3), oa = a * U * 3, ob = b * U * 3, c = H.cp, m = H.cm; for (let i = 0; i < U * 3; i++) P[i] = (m[i] + c[oa + i] * (1 - t) + c[ob + i] * t) / 16000; for (let i = 0; i < 84; i++) J[i] = lerp(H.jt[a * 84 + i], H.jt[b * 84 + i], t);
+/* Trainierter Koerper: Arme, Schultern, Brust, breiter Ruecken, Oberschenkel wachsen, der Bauch wird flach und bekommt Linien.
+   mu: 0 bis 1. Rueckgabe S: Helligkeit je Punkt, in den Rillen zwischen den Muskeln dunkler */
+function muskeln(P, J, N, mu) {
+  const ga = (x, m, b) => Math.exp(-(((x - m) / b) ** 2)), SX = Math.abs(J[12]), SY = J[13], HY = J[25], KY = J[28], AY = J[31], S = new Float32Array(U).fill(1), A = [1, -1].map(s => { const a = s > 0 ? 12 : 18, w = s > 0 ? 42 : 54, d = [J[w] - J[a], J[w + 1] - J[a + 1], J[w + 2] - J[a + 2]], l = Math.hypot(...d); return [J[a], J[a + 1], J[a + 2], d[0] / l, d[1] / l, d[2] / l, l]; });
+  for (let i = 0; i < U * 3; i += 3) {
+    const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1, nx = N[i] / l, ny = N[i + 1] / l, nz = N[i + 2] / l, x = P[i], y = P[i + 1], z = P[i + 2], ax = Math.abs(x), sg = x > 0 ? 1 : -1, q = A[x > 0 ? 0 : 1], t = ((x - q[0]) * q[3] + (y - q[1]) * q[4] + (z - q[2]) * q[5]) / q[6]; let d = 0, dz = 0, dx = 0, dy = 0, r = 0; if (y > SY + .13 && ax < .11) continue;
+    const arm = smooth(SX * .78, SX * 1.06, ax) * (t > -.15 && t < .97 && y > HY - .15 ? 1 : 0);
+    if (arm > 0) {
+      /* au: aussen/oben am Arm, nz: vorn */ const au = (nx * -q[4] + ny * q[3]) * sg, vo = Math.max(0, nz), hi = Math.max(0, -nz), auP = Math.max(0, au);
+      d += arm * (/* Schulterkappe */ ga(t, .055, .105) * (.018 + .019 * auP) + /* Bizeps */ ga(t, .325, .105) * (.009 + .028 * vo ** 1.3) + /* Trizeps */ ga(t, .27, .13) * (.009 + .022 * hi ** 1.2) + /* Unterarm */ ga(t, .625, .085) * (.012 + .012 * auP));
+      r += arm * (/* Rille unter der Schulterkappe */ ga(t, .185 - .05 * Math.abs(nz), .016) * (.35 + .65 * auP) * .9 + /* zwischen Bizeps und Trizeps */ ga(nz, -.05, .20) * smooth(.17, .24, t) * (1 - smooth(.42, .50, t)) * .85 + /* Ellenbeuge */ ga(t, .475, .022) * vo * .55 + /* Unterarm */ ga(nz, .15, .14) * ga(t, .62, .11) * auP * .7); d -= arm * .004 * (ga(t, .19, .02) * auP + ga(nz, -.05, .18) * ga(t, .32, .09));
+    }
+    if (ax < SX * 1.15 && y < SY + .12 && y > HY - .02) {
+      const k = 1 - smooth(SX * .95, SX * 1.15, ax), BU = SY - .197 + .38 * Math.max(0, ax - .06); /* Unterkante Brust, aussen hoeher */
+      if (nz > .05) {
+        /* Brust: voll, unten klar abgesetzt */ const br = ga(ax, .080, .068) * smooth(BU - .012, BU + .030, y) * (1 - smooth(SY - .07, SY + .03, y)); dz += k * br * .038 * nz; r += k * (ga(y, BU - .002, .009) * smooth(.012, .03, ax) * (1 - smooth(.115, .14, ax)) * 1.1 + ga(ax, 0, .009) * smooth(BU - .01, BU + .03, y) * (1 - smooth(SY - .05, SY + .0, y)) * .9); dz -= k * ga(ax, 0, .012) * ga(y, SY - .11, .06) * .007;
+        /* Bauch: flach, drei Reihen Bauchmuskeln, Linie in der Mitte und am Rand */ const B0 = HY + .035, B1 = BU - .012, b = smooth(B0 - .02, B0 + .03, y) * (1 - smooth(B1 - .012, B1 + .004, y)), u = (y - B0) / (B1 - B0) * 3.4, rei = Math.abs(u - Math.round(u)), pk = ga(ax, .034, .024); dz -= b * ga(ax, 0, .11) * .012; dz += b * pk * (.012 - .015 * ga(rei, 0, .15)); dz -= b * ga(ax, 0, .009) * .006; r += b * (ga(ax, .034, .030) * ga(rei, 0, .11) * 1.1 * (Math.round(u) > 0 && Math.round(u) < 4 ? 1 : 0) + ga(ax, 0, .0085) * .8 + ga(ax, .070 + .008 * Math.sin(u), .009) * .6);
+        /* schraege Bauchmuskeln und Leiste */ const le = y - (HY + .015 + (ax - .05) * .95); r += k * ga(le, 0, .010) * smooth(.055, .08, ax) * (1 - smooth(.13, .16, ax)) * .7; r += k * ga((y - SY + .19) * 34 - Math.round((y - SY + .19) * 34), 0, .16) * ga(ax, .125, .020) * ga(y, SY - .205, .035) * .5;
+      }
+      /* breiter Ruecken */ dx += k * sg * ga(ax, .155, .055) * ga(y, SY - .145, .095) * .038 * Math.abs(nx); if (nz < 0) { dz -= k * ga(ax, .085, .050) * ga(y, SY - .085, .085) * .022 * -nz; r += k * (ga(ax, 0, .010) * ga(y, SY - .16, .16) * .9 + ga(y - SY + .11 + ax * .5, 0, .012) * ga(ax, .09, .045) * .6); dz += k * ga(ax, 0, .014) * ga(y, SY - .16, .15) * .006; }
+      /* Nacken */ dy += ga(ax, .080, .055) * ga(y, SY + .045, .045) * .027 * Math.max(0, ny); /* Taille */ dx -= k * sg * ga(y, HY + .14, .06) * .010 * Math.abs(nx);
+    }
+    if (y < HY + .02) { const u = (HY - y) / (HY - KY), w = (y - AY) / (KY - AY); if (u < 1) { d += ga(u, .40, .28) * .023 * (ax > .03 ? 1 : 0) * smooth(-.05, .12, u); r += (ga(ax - J[24], .012 - .03 * (u - .5), .010) * (nz > .2 ? 1 : 0) * ga(u, .72, .18) + ga(nz, -.05, .14) * ga(u, .5, .25) * .5) * .7; } else if (w > .1) { d += ga(w, .70, .18) * .017 * (nz < 0 ? 1.25 : .5); r += ga(w, .46, .05) * (nz < -.1 ? .6 : 0); } }
+    const m = Math.min(1, mu); P[i] += (nx * d + dx) * mu; P[i + 1] += (ny * d + dy) * mu; P[i + 2] += (nz * d + dz) * mu; S[i / 3] = 1 - Math.min(1, r) * .42 * m;
+  }
+  return S;
+}
+function points(a, b, t, mu = 0) {
+  const k = a + '|' + b + '|' + t + '|' + mu; if (PC.has(k)) return PC.get(k); const P = new Float32Array(U * 3), J = new Float32Array(28 * 3), oa = a * U * 3, ob = b * U * 3, c = H.cp, m = H.cm; for (let i = 0; i < U * 3; i++) P[i] = (m[i] + c[oa + i] * (1 - t) + c[ob + i] * t) / 16000; for (let i = 0; i < 84; i++) J[i] = lerp(H.jt[a * 84 + i], H.jt[b * 84 + i], t);
   { /* Schultern: bei haengenden Armen wirkten sie wie Polster, darum fallen sie schon im Grundmodell weicher ab */ const SX = Math.abs(J[12]), Y = J[13], Z = J[14]; for (let i = 0; i < U * 3; i += 3) { const ax = Math.abs(P[i]), dx = (ax - SX * 1.10) / .075, dy = (P[i + 1] - Y - .035) / .062, dz = (P[i + 2] - Z) / .085, q = dx * dx + dy * dy + dz * dz; if (q > 4) continue; const w = Math.exp(-q * 1.1); P[i + 1] -= .022 * w; P[i] -= Math.sign(P[i]) * .016 * w; } }
-  const N = new Float32Array(U * 3), Q = H.bq; for (let i = 0; i < Q.length; i += 4) { const A = Q[i] * 3, B = Q[i + 1] * 3, C = Q[i + 2] * 3, D = Q[i + 3] * 3, ux = P[C] - P[A], uy = P[C + 1] - P[A + 1], uz = P[C + 2] - P[A + 2], vx = P[D] - P[B], vy = P[D + 1] - P[B + 1], vz = P[D + 2] - P[B + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const e of [A, B, C, D]) { N[e] += nx; N[e + 1] += ny; N[e + 2] += nz; } }
+  const Q = H.bq, rechne = N => { for (let i = 0; i < Q.length; i += 4) { const A = Q[i] * 3, B = Q[i + 1] * 3, C = Q[i + 2] * 3, D = Q[i + 3] * 3, ux = P[C] - P[A], uy = P[C + 1] - P[A + 1], uz = P[C + 2] - P[A + 2], vx = P[D] - P[B], vy = P[D + 1] - P[B + 1], vz = P[D + 2] - P[B + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const e of [A, B, C, D]) { N[e] += nx; N[e + 1] += ny; N[e + 2] += nz; } } return N; }; const S = mu > 0 ? muskeln(P, J, rechne(new Float32Array(U * 3)), mu) : null; const N = rechne(new Float32Array(U * 3));
   for (const n of ['auge', 'zahn', 'zunge']) { const v = H['p.' + n + '.v'], x = H['p.' + n + '.i0']; for (let i = 0; i < x.length; i += 3) { const A = v[x[i]] * 3, B = v[x[i + 1]] * 3, C = v[x[i + 2]] * 3, ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2]; for (const e of [A, B, C]) { N[e] += uy * vz - uz * vy; N[e + 1] += uz * vx - ux * vz; N[e + 2] += ux * vy - uy * vx; } } }
   for (let i = 0; i < U * 3; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
-  const r = { P, N, J }; if (PC.size > 40) PC.delete(PC.keys().next().value); PC.set(k, r); return r;
+  const r = { P, N, J, S }; if (PC.size > 40) PC.delete(PC.keys().next().value); PC.set(k, r); return r;
 }
 const MORPH = ['open', 'smile', 'sad', 'blink', 'brow', 'up', 'oh', 'sneer']; export const MORPHS = MORPH;
 const linU8 = c => [c.r, c.g, c.b].map(v => Math.round(Math.sqrt(clamp(v, 0, 1)) * 255));
@@ -101,7 +128,7 @@ export const FRISUREN = {
 export const BAERTE = { voll: 1, stoppel: 1, kinn: 1, schnurr: 1, anker: 1, kotelett: 1, lang: 1 };
 const h32 = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 export function makeBody(o, lod = 0) {
-  const ids = H.id, fem = !!o.fem, A = ids[o.body ?? (fem ? 'f5' : 'm6')] ?? 0, Bb = o.mix ? ids[o.mix[0]] : A, b = points(A, Bb, o.mix ? o.mix[1] : 0), g = new Build(b), { P, J } = b, NT = H.nt, eyT = 1.6689, j = i => [J[i * 3], J[i * 3 + 1], J[i * 3 + 2]], hd = !!o.hd && !lod;
+  const ids = H.id, fem = !!o.fem, A = ids[o.body ?? (fem ? 'f5' : 'm6')] ?? 0, Bb = o.mix ? ids[o.mix[0]] : A, b = points(A, Bb, o.mix ? o.mix[1] : 0, o.musk || 0), g = new Build(b), { P, J } = b, NT = H.nt, eyT = 1.6689, j = i => [J[i * 3], J[i * 3 + 1], J[i * 3 + 2]], hd = !!o.hd && !lod;
   const skin = col(o.skin || '#c98f6b'), far = lod > 0, low = !hd, L = hd ? 0 : far ? 2 : 1, E0 = j(27), id = o.id || o.body || (fem ? 'f5' : 'm6'), hsh = h32(id + (o.hair || '') + (o.skin || '')), nt = (s, k) => NT[s * 3 + k] / 16000, ang = s => Math.abs(Math.atan2(nt(s, 0), nt(s, 2) - .026)), hy = s => nt(s, 1) - eyT;
   const mk = o.mask, sturm = mk === 'sturm', dunkel = skin.r < .22, alt = o.gray || ['joe', 'ali', 'viktor', 'm4', 'f4', 'brandt'].includes(o.body), kt = fem ? dunkel ? 5 : alt ? 4 : 3 : dunkel ? 2 : alt ? 1 : 0, TA = o.tat ? 3 : 2;
   { /* sehr helle Haut nicht ueberstrahlen lassen */ const m = skin.r * .3 + skin.g * .59 + skin.b * .11; if (m > .34) skin.multiplyScalar(lerp(1, .34 / m, .8)); }
@@ -137,11 +164,12 @@ export function makeBody(o, lod = 0) {
   const haarW = s => { const y = hy(s), t = smooth(.015, .075, y), sk = lerp(ss, so, t); return Math.round(clamp(zu ? 0 : sk, 0, 1) * 15) * 16 + Math.round(clamp(bs(s), 0, 1) * (sk >= .99 ? 14 : 15)); };
   // ---- Koerper
   const fx = kt % 3 * 512, fy = (kt / 3 | 0) * 1024, kopfUV = (u, v) => [2 + (fx + 1 + u * 510) / X, (fy + 1 + v * 1022) / X], leib = (u, v) => [TA + u, v], KM = g.teil('kopf', L, skin, kopfUV); for (const q of KM.values()) { const s = g.src[q]; const hh = hy(s) < -.02 && ang(s) < 1.5 ? bq2 : hq; g.hf[q * 4] = hh[0]; g.hf[q * 4 + 1] = hh[1]; g.hf[q * 4 + 2] = hh[2]; g.hf[q * 4 + 3] = haarW(s); }
-  g.teil('rumpf', L, skin, leib, { weg }); if (Gd) g.teil('hand', L, col(o.gloves), (u, v) => [(1300 + u * 200) / X, (1800 + v * 200) / X], { off: .0018, weg }); else g.teil('hand', L, skin, (u, v) => [2 + u, v], { weg }); if (barf) g.teil('fuss', L, skin, (u, v) => [2 + u, v], { weg });
+  const RM = g.teil('rumpf', L, skin, leib, { weg }); if (b.S && RM) for (const q of RM.values()) { const w = b.S[g.src[q]]; if (w < 1) { g.c[q * 3] *= w; g.c[q * 3 + 1] *= w * (.6 + .4 * w); g.c[q * 3 + 2] *= w * (.5 + .5 * w); } } if (Gd) g.teil('hand', L, col(o.gloves), (u, v) => [(1300 + u * 200) / X, (1800 + v * 200) / X], { off: .0018, weg }); else g.teil('hand', L, skin, (u, v) => [2 + u, v], { weg }); if (barf) g.teil('fuss', L, skin, (u, v) => [2 + u, v], { weg });
   const ek = o.iris != null ? IRIS[o.iris] : eyeOf(o.eye), ex = ek < 4 ? 1792 + 128 * (ek % 2) : 1536 + 128 * (ek % 2), ey = ek < 4 ? 1792 + 128 * (ek >> 1) : 1920; let eR = 0; { const v = H['p.auge.v']; for (let i = 0; i < v.length; i++) if (P[v[i] * 3] > 0) eR = Math.max(eR, Math.abs(P[v[i] * 3 + 1] - E0[1])); } const aug = (u, v, s) => { const q = P[s * 3] > 0 ? 1 : -1; return [2 + (ex + 64 + clamp((P[s * 3] - E0[0] * q) / eR, -1, 1) * 62) / X, (ey + 64 - clamp((P[s * 3 + 1] - E0[1]) / eR, -1, 1) * 62) / X]; };
   if (hd) { g.teil('auge', L, col('#fff'), aug, { bone: 22, keep: a => P[a * 3] > 0 }); g.teil('auge', L, col('#fff'), aug, { bone: 23, keep: a => P[a * 3] < 0 }); } else g.teil('auge', L, col('#fff'), aug, { bone: 3 });
   const rot = () => [1200 / X, 2016 / X]; if (!far) g.teil('mund', L, col('#b04a44', hd ? .5 : .3), rot); if (hd) { g.teil('zahn', 0, col('#fff', .62), () => [1080 / X, 2016 / X], { dz: -.0065 }); g.teil('zunge', 0, col('#fff', .5), () => [1210 / X, 2016 / X], { dz: -.008, dy: -.007 }); }
   // ---- Kleidung anziehen
+  /* Muskeln: Aermel und Brust werden weiter, sonst sticht die Haut durch den Stoff */ if (o.musk) for (const q of W) if (!/hose|jeans|shorts|rock|leggings|sneaker|leder/.test(q[0])) { const e = q[2], w0 = e.weit, m = o.musk; q[2] = { ...e, weit: v => (typeof w0 === 'function' ? w0(v) : w0 || 0) + m * (tank ? .002 : .005 + .024 * smooth(SX * .95, SX * 1.3, Math.abs(v[0]))) }; }
   for (const [n, c, e] of W) {
     if (!far && (n === 'tee_m' || n === 'tee_f' || n === 'lang_m') && !e.teil) { const h = g.hals(n, SY - .065); if (h) { const l0 = e.lim; e.lim = l0 ? und(l0, h) : h; g.stueck(n, L, c.clone().multiplyScalar(.80), { ...e, weit: q => (typeof e.weit === 'function' ? e.weit(q) : e.weit || 0) + .0022, lim: (x, y, z) => { const v = h(x, y, z); return v > 1 ? -1 : Math.min(v, (tank ? .009 : .019) - v, l0 ? l0(x, y, z) : 9); } }); } }
     const r = g.stueck(n, L, c, e); if (e.ty === 1) hosen = r; }

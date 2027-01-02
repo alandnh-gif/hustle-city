@@ -115,7 +115,7 @@ export class Human {
     if (this.lookAt) { add(HEAD, clamp(this.lookAt[1], -.5, .5), clamp(this.lookAt[0], -.9, .9)); }
     if (a.fall > .01) { rate = 10; const c = a.fall; set(ARM_L, -.3, 0, 1.2 * c); set(ARM_R, -.9, 0, -.9 * c); set(FORE_L, -.6); set(FORE_R, -.9); set(TH_L, -.5 * c, 0, .15); set(TH_R, -.08, 0, -.2); set(SH_L, .9 * c); set(SH_R, .25); set(SPINE, 0); set(CHEST, 0); set(HEAD, 0, .5 * c); }
     if (a.roll >= 0) { rate = 25; set(SPINE, 1); set(CHEST, .6); set(HEAD, .7); set(TH_L, -2); set(TH_R, -2); set(SH_L, 2.1); set(SH_R, 2.1); set(ARM_L, -1.3); set(ARM_R, -1.3); set(FORE_L, -1.4); set(FORE_R, -1.4); }
-    { const fi = clamp(Math.max(a.punch >= 0 ? 1 : 0, a.guard, a.block, a.grip || 0, this.pose === 'fist' ? 1 : 0, run * .7, a.guitar), 0, 1), pt = this.pose === 'point' ? 1 : 0; for (const [h, s] of [[HA_L, 1], [HA_R, -1]]) { const k = pt && s < 0 ? .1 : lerp(.50 + br * 2, 1.35, h === HA_R ? Math.max(fi, a.gripR || 0) : fi); const fz = smooth(.9, 1.35, k), E = FAUST; t[(h + 1) * 3 + 2] = -s * k; t[(h + 2) * 3 + 2] = -s * k * 1.15; t[(h + 3) * 3] = -.25 * k; t[(h + 3) * 3 + 2] = -s * k * .35; for (let b = 1; b < 4; b++) { const q = (h + b) * 3, e = E[b - 1]; t[q] = lerp(t[q], e[0], fz); t[q + 1] = s * e[1] * fz; t[q + 2] = lerp(t[q + 2], s * e[2], fz); } t[h * 3] = -.05; } if (this.aim) this.aim(t, set, add); }
+    { const fi = clamp(Math.max(a.punch >= 0 ? 1 : 0, a.guard, a.block, a.grip || 0, this.pose === 'fist' ? 1 : 0, run * .7, a.guitar), 0, 1), pt = this.pose === 'point' ? 1 : 0; for (const [h, s] of [[HA_L, 1], [HA_R, -1]]) { const k = pt && s < 0 ? .1 : lerp(.50 + br * 2, 1.35, h === HA_R ? Math.max(fi, a.gripR || 0) : fi); const fz = smooth(.9, 1.35, k), E = FAUST; t[(h + 1) * 3 + 2] = -s * k; t[(h + 2) * 3 + 2] = -s * k * 1.15; t[(h + 3) * 3] = -.25 * k; t[(h + 3) * 3 + 2] = -s * k * .35; for (let b = 1; b < 4; b++) { const q = (h + b) * 3, e = E[b - 1]; t[q] = lerp(t[q], e[0], fz); t[q + 1] = s * e[1] * fz; t[q + 2] = lerp(t[q + 2], s * e[2], fz); } t[h * 3] = -.05; } const mu = this.g0?.look?.musk; if (mu) { /* breite Arme haengen weiter aussen */ t[ARM_L * 3 + 2] += .11 * mu; t[ARM_R * 3 + 2] -= .11 * mu; } if (this.aim) this.aim(t, set, add); }
     const c = this.cur, e = 1 - Math.exp(-rate * dt);
     for (let i = 0; i < 66; i++) c[i] += (t[i] - c[i]) * e;
     for (let i = 0; i < 22; i++) this.bones[i].rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
@@ -130,7 +130,7 @@ export class Human {
     if (a.fall > .01) { rx = -this.fallDir * Math.PI / 2 * a.fall; lift = .14 * a.fall; }
     if (a.lie > .02) { rx = -Math.PI / 2 * a.lie; lift = .16 * a.lie; } if (a.swim > .02) { this.bones[0].rotation.x = (1.28 + (a.tilt || 0)) * a.swim; this.bones[0].position.y += .2 * a.swim; }
     if (a.roll >= 0) { this.bones[0].rotation.x = a.roll * TAU; this.bones[0].position.y = R.k * lerp(.5, .55, Math.sin(a.roll * Math.PI)); }
-    m.rotation.x = rx; this.lift = lift; if (gz && !a.sit && !(a.fall > .1)) for (const [S, b, x, y, z, e, tf] of gz) greif(this, S, this.bones[b].localToWorld(gZ.set(x, y + (b === CHEST ? this.bones[ARM_L].position.y : 0), z + (this.dick || 0) * (b === HEAD ? 0 : 1))), smooth(0, 1, this.poseK), e, tf); this.feucht(dt); this.face(dt); if (this.g0.haar) this.haar(dt);
+    schulter(this); m.rotation.x = rx; this.lift = lift; if (gz && !a.sit && !(a.fall > .1)) for (const [S, b, x, y, z, e, tf] of gz) greif(this, S, this.bones[b].localToWorld(gZ.set(x, y + (b === CHEST ? this.bones[ARM_L].position.y : 0), z + (this.dick || 0) * (b === HEAD ? 0 : 1))), smooth(0, 1, this.poseK), e, tf); this.feucht(dt); this.face(dt); if (this.g0.haar) this.haar(dt);
   }
   /* Lange Haare schwingen: Feder mit Traegheit, Fahrtwind, Drehung und Schritten */
   haar(dt) {
@@ -149,6 +149,28 @@ const gZ = new THREE.Vector3(), GRIFF = { /* [Seite, Knochen, x, y, z, Ellenboge
 };
 const gA = new THREE.Vector3(), gB = new THREE.Vector3(), gC = new THREE.Vector3(), gD = new THREE.Vector3(), gE = new THREE.Vector3(), gQ = new THREE.Quaternion(), gR = new THREE.Quaternion(), gS = new THREE.Quaternion();
 export function greif(h, s, ziel, k = 1, ell = null, tief = .07) { glied(h, s > 0 ? ARM_L : ARM_R, s > 0 ? FORE_L : FORE_R, s > 0 ? HA_L : HA_R, ziel, k, ell || [s * .5, -1, -.35], tief); }
+/* Stange oder Griff richtig umfassen: ziel = Mitte des Griffs (Welt), achse = Richtung der Stange (Welt), innen = wohin die Handflaeche zeigt (Figur).
+   Die Hand dreht sich quer zur Stange, der Unterarm dreht mit, die Finger schliessen sich um die Dicke r. */
+const gF = new THREE.Vector3(), gG = new THREE.Vector3(), gH = new THREE.Vector3(), gM = new THREE.Matrix4(), gN = new THREE.Matrix4(), gT = new THREE.Quaternion(), gU = new THREE.Quaternion(), gV = new THREE.Vector3(), gW = new THREE.Vector3(), RUND = new Map();
+const rund = r => { const k = Math.round(r * 500); let q = RUND.get(k); if (!q) { const w = (r - .014) * 20; RUND.set(k, q = faust(1.06 - w, 1.52 - w, 0, 1.15, .385, -.05)); } return q; };
+export const GRIFFP = [.0385, -.087, .0];
+export function fass(h, s, ziel, achse, { ell = null, innen = [0, 0, 1], r = .014, knick = 0, k: ks = 1, flach = null } = {}) {
+  if (ks < .01) return; const B = h.bones, iF = s > 0 ? FORE_L : FORE_R, iH = s > 0 ? HA_L : HA_R, F = B[iF], H = B[iH], k = .923, l = .385; gF.copy(achse).normalize(); gV.copy(ziel); const alt = ks < 1 ? [s > 0 ? ARM_L : ARM_R, iF, iH, iH + 1, iH + 2, iH + 3].map(i => [B[i], B[i].quaternion.clone()]) : null;
+  /* Handachsen im Grundmodell: a quer ueber die Handflaeche, -y Fingerrichtung, n aus der Handflaeche heraus */
+  const a = gG.set(-l * s, 0, k), n = gH.set(-k * s, 0, -l); gN.makeBasis(a, gW.set(0, -1, 0), n).transpose(); const off = new THREE.Vector3().addScaledVector(n, GRIFFP[0] + r - .014).addScaledVector(a, GRIFFP[2]); off.y = GRIFFP[1]; h.mesh.getWorldQuaternion(gT); const I = new THREE.Vector3(...innen).applyQuaternion(gT), f = new THREE.Vector3(), N = new THREE.Vector3(), A = new THREE.Vector3(), w = new THREE.Vector3().copy(ziel);
+  for (let it = 0; it < 3; it++) {
+    glied(h, s > 0 ? ARM_L : ARM_R, iF, iH, it ? w : ziel, 1, ell || [s * .5, -1, -.35], it ? 0 : .07); if (!it) { schulter(h); h.bones[CHEST].updateWorldMatrix(false, true); } F.getWorldPosition(gW); H.getWorldPosition(f); f.sub(gW).normalize(); if (flach) f.copy(flach); f.addScaledVector(gF, -f.dot(gF)).normalize(); let e = s > 0 ? -1 : 1; N.crossVectors(gF, f).multiplyScalar(e); A.copy(gF); if (N.dot(I) < 0) { N.negate(); A.negate(); }
+    if (knick) { f.addScaledVector(N, knick).normalize(); N.crossVectors(A, f).multiplyScalar(e); } gM.makeBasis(A, f, N).multiply(gN); gU.setFromRotationMatrix(gM); w.copy(off).applyQuaternion(gU).negate().add(gV);
+  }
+  /* gV, gW werden in glied() nicht benutzt. Drehung der Hand zum groessten Teil im Unterarm, sonst knickt das Handgelenk */
+  F.getWorldQuaternion(gT); gT.invert().multiply(gU); const tw = 2 * Math.atan2(gT.y, gT.w), t = Math.atan2(Math.sin(tw), Math.cos(tw)) * .62; gT.setFromAxisAngle(gW.set(0, 1, 0), t); F.quaternion.multiply(gT); F.updateWorldMatrix(false, true); F.getWorldQuaternion(gT); H.quaternion.copy(gT.invert().multiply(gU));
+  if (flach) { for (let b = 1; b < 4; b++) B[iH + b].rotation.set(0, 0, b < 3 ? s * .05 : 0); } else { const E = rund(r); for (let b = 1; b < 4; b++) { const e = E[b - 1]; B[iH + b].rotation.set(e[0], s * e[1], s * e[2]); } } if (alt) for (const [b, q] of alt) { gT.copy(b.quaternion); b.quaternion.copy(q).slerp(gT, ks); } B[s > 0 ? ARM_L : ARM_R].updateWorldMatrix(false, true);
+}
+/* Schulterblatt: hebt sich der Oberarm ueber die Waagerechte, wandert das Gelenk nach oben innen, sonst faellt die Schulter ein */
+export function schulter(h) { const B = h.bones, R = h.rig.pos; for (const i of [ARM_L, ARM_R]) { const q = B[i].quaternion, k = smooth(-.25, .9, -1 + 2 * (q.x * q.x + q.z * q.z)), p = R[i]; B[i].position.set(p.x * (1 - .17 * k), p.y + .062 * k, p.z); } }
+
+/* fester Griff in der Hand (Hantel): Lage im Handknochen */
+export function inHand(m, s, r = .014) { m.position.set(-.923 * s * (GRIFFP[0] + r - .014), GRIFFP[1], -.385 * (GRIFFP[0] + r - .014)); m.quaternion.setFromUnitVectors(gW.set(1, 0, 0), gV.set(-.385 * s, 0, .923)); }
 /* Fuss (Knoechel) an einen Punkt der Welt fuehren, Knie zeigt nach vorn */
 export function tritt(h, s, ziel, k = 1, knie = null) { glied(h, s > 0 ? TH_L : TH_R, s > 0 ? SH_L : SH_R, s > 0 ? FT_L : FT_R, ziel, k, knie || [s * .18, .25, 1], 0); if (k > .01) { const F = h.bones[s > 0 ? FT_L : FT_R]; F.parent.getWorldQuaternion(gS).invert(); h.mesh.getWorldQuaternion(gQ); gS.multiply(gQ); F.quaternion.slerp(gS, k); } }
 function glied(h, iA, iF, iH, ziel, k, e, tief) {
