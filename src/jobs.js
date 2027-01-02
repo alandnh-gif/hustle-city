@@ -6,6 +6,8 @@ import { PLACES as P, blockC, roadC, BH, CELLS, EDGES, isBridge, nearEdge, route
 import { Car, TYPES } from './vehicles.js';
 import { Npc } from './npc.js';
 import { jetskiKurs } from './jetski.js';
+import { angeln, angelPlaetze } from './angeln.js';
+import { basket, korbPlatz } from './basket.js';
 import { guitar, prop } from './story.js';
 import { clamp, damp, hyp, rnd, pick, euro, wrap } from './util.js';
 const $ = i => document.getElementById(i);
@@ -18,6 +20,8 @@ export const JOBS = {
   nacht: { n: 'Nachtrennen', d: 'Yara in der Innenstadt, 21 bis 5 Uhr. Zwei Runden gegen Supersportwagen', at: () => P.nacht, pay: 'bis 700 €' },
   theft: { n: 'Autoklau', d: 'Nadja im Container-Depot. Bestellte Autos heil liefern', at: () => P.depot, pay: '60–190 €' },
   jetski: { n: 'Jetski-Parcours', d: 'Am Steg am Strand. Durch alle Tore auf Zeit, mit Schanzen und Salto', at: () => G.jetPlatz, pay: 'bis 160 €', hon: 1, neu: 1, frei: 1 },
+  angeln: { n: 'Angeln', d: 'Am Kopf des Holzstegs am Strand oder an der Kaimauer im Hafen. Zwölf Fischarten, morgens und abends beißen sie besser', at: () => { const [x, z] = angelPlaetze()[1]; return { x, z }; }, pay: '2–300 € pro Fang', hon: 1, neu: 1, frei: 1 },
+  basket: { n: 'Basketball', d: 'Auf dem Platz im Rostviertel. 90 Sekunden werfen, aus dem Lauf gibt es einen Dunk', at: () => korbPlatz(), pay: 'bis 90 €', hon: 1, neu: 1, frei: 1 },
 };
 const DIRT = [[1.0, .55], [1.0, -.55], [0, -1], [-1.0, -.55], [-1.0, .55], [0, 1]];
 const near = (o, r) => hyp(G.player.x - o.x, G.player.z - o.z) < r;
@@ -32,12 +36,14 @@ export class Jobs {
   }
   /* geschafft: Geld, Ruf, Story */
   finish(sum, txt) { const k = this.k, c = this.cur; this.clear(); this.stats[k] = (this.stats[k] || 0) + 1; const J = JOBS[k]; if (sum) { G.player.gain(sum); G.ui.big(`+${euro(sum)}`, txt || J.n); } if (J.neu) { G.save.write(); return; } if (J.hon) { G.quest.hon += .5; } else G.quest.crim += .5; if (!c.duel) G.quest.on('job', k); G.save.write(); }
-  quit(msg = 'Job abgebrochen') { if (!this.cur) return; const c = this.cur, s = c.sum || 0; if (c.duel) { this.clear(); G.quest.i--; G.quest.show(true); G.ui.toast('Rennen abgebrochen. Rico wartet noch.', 'bad'); return; } if (s > 0 && this.k === 'taxi') return this.finish(s, 'Feierabend'); this.clear(); G.ui.toast(msg, 'bad'); }
+  quit(msg = 'Job abgebrochen') { if (!this.cur) return; const c = this.cur, s = c.sum || 0; if (c.duel) { this.clear(); G.quest.i--; G.quest.show(true); G.ui.toast('Rennen abgebrochen. Rico wartet noch.', 'bad'); return; } if (s > 0 && this.k === 'taxi') return this.finish(s, 'Feierabend'); const t = c.ende?.(); this.clear(); t ? G.ui.toast(t) : G.ui.toast(msg, 'bad'); }
   clear() { const c = this.cur; if (!c) return; this.cur = null; this.k = null; document.body.classList.remove('job'); c.end?.(); G.player.h.a.carry = 0; G.player.h.hold(3); }
   update(dt) { const c = this.cur; if (!c) return; if (c.up(dt) === false) return; }
   target() { return this.cur?.at || null; }
+  angeln(o) { return angeln(this, o); }
+  basket(o) { return basket(this, o); }
   actions(add) {
-    if (!this.cur) { const p = G.player; for (const k of ['wash', 'taxi', 'race', 'theft']) { const o = P[k === 'theft' ? 'depot' : k]; if (k === 'theft' && ['spule'].includes(G.quest.q.id)) continue; if (k === 'race' && G.quest.q.ev === 'duell') continue; add(o.x, o.z + (o.dz || 0), 2.8, { wash: 'Mit Ali reden: Autos waschen', taxi: 'Taxi-Schicht starten', race: 'Mit Dex reden: Rennen fahren (20 €)', theft: 'Mit Nadja reden: Auftrag holen (illegal)' }[k], () => this.start(k), .2); } add(P.doener.x, P.doener.z, 2, 'Essen ausliefern', () => this.start('food'), .1); for (const s of [P.stage, P.stage2]) add(s.x, s.z, 3.2, 'Gitarre spielen', () => this.start('music', { s }), .2); void p; }
+    if (!this.cur) { const p = G.player; for (const q of angelPlaetze()) if (Math.abs(p.y - q[2]) < 1.5) add(q[0], q[1], 2.6, 'Angeln', () => this.start('angeln'), .5); { const q = korbPlatz(); if (G.world.korb) add(q.x, q.z, 5, 'Basketball spielen', () => this.start('basket'), .6); } for (const k of ['wash', 'taxi', 'race', 'theft']) { const o = P[k === 'theft' ? 'depot' : k]; if (k === 'theft' && ['spule'].includes(G.quest.q.id)) continue; if (k === 'race' && G.quest.q.ev === 'duell') continue; add(o.x, o.z + (o.dz || 0), 2.8, { wash: 'Mit Ali reden: Autos waschen', taxi: 'Taxi-Schicht starten', race: 'Mit Dex reden: Rennen fahren (20 €)', theft: 'Mit Nadja reden: Auftrag holen (illegal)' }[k], () => this.start(k), .2); } add(P.doener.x, P.doener.z, 2, 'Essen ausliefern', () => this.start('food'), .1); for (const s of [P.stage, P.stage2]) add(s.x, s.z, 3.2, 'Gitarre spielen', () => this.start('music', { s }), .2); void p; }
     this.cur?.act?.(add);
   }
 
