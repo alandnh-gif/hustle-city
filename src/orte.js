@@ -3,6 +3,8 @@ import { G } from './state.js';
 import { PLACES as P } from './world.js';
 import { ORTE, HALT } from './reise.js';
 import { hyp, clamp } from './util.js';
+import { angelPlaetze } from './angeln.js';
+import { korbPlatz } from './basket.js';
 
 /* Symbole: 24x24, f = gefuellt, sonst Linie */
 const Z = {
@@ -18,6 +20,7 @@ const Z = {
   taxi: ['l', 'M9 6V3h6v3M4 12l2-5h12l2 5v7H4zM4 13h16M7 16h1M16 16h1'], boot: ['l', 'M3 14h18l-3 6H6zM12 3v11M12 4l7 8h-7'], schild: ['f', 'M12 2l9 3v7c0 5-4 8-9 10-5-2-9-5-9-10V5zm0 5l-1.5 3-3.3.4 2.4 2.3-.6 3.3 3-1.6 3 1.6-.6-3.3 2.4-2.3-3.3-.4z'], park: ['l', 'M4 3h16v18H4zM9 18V7h4a3 3 0 0 1 0 6.500H9'],
   kiste: ['l', 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'], zelt: ['l', 'M2 20L12 4l10 16zM12 12l-4 8M12 12l4 8'], person: ['f', 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM3 22c0-5 4-8 9-8s9 3 9 8z'], villa: ['l', 'M2 20h20M4 20V10h16v10M2 10l10-6 10 6M8 20v-6M12 20v-6M16 20v-6'], becher: ['l', 'M6 3h12l-2 18H8zM7 9h10'],
   flieger: ['f', 'M10.500 2.500a1.500 1.500 0 0 1 3 0V9l8 5v2.500l-8-2.500v4.500l2.500 2V22L12 21l-4 1v-1.500l2.500-2V14l-8 2.500V14l8-5z'], heli: ['l', 'M2 4h17M10.500 4v4M4 13c0-3 2.500-5 6-5s7 2 7 6H7c-2 0-3-.3-3-1zM17 11h5v-2M6 19h10M8 14v5M13 14v5'], fallschirm: ['l', 'M3 11a9 9 0 0 1 18 0zM3 11l8 8M21 11l-8 8M9 11l2.500 8M15 11l-2.500 8M10.500 19h3v3h-3z'],
+  ball: ['l', 'M12 2.500a9.500 9.500 0 1 0 .01 0zM2.500 12h19M12 2.500v19M5.300 5.300c3.500 3.500 3.500 10 0 13.400M18.700 5.300c-3.500 3.500-3.500 10 0 13.400'], kegel: ['f', 'M12 1.500a3 3 0 0 1 3 3c0 2-1 2.500-1 4s3 5 3 8.500c0 2.500-1 4-2 5.500H9c-1-1.500-2-3-2-5.500C7 13.500 10 10 10 8.500s-1-2-1-4a3 3 0 0 1 3-3z'], hantel: ['l', 'M2 9v6M5 6v12M8 4.500v15M16 4.500v15M19 6v12M22 9v6M8 12h8'], angel: ['l', 'M3 21L15 4c2-3 6-2 6 2v6M21 12a2.500 2.500 0 1 1-4 2M3 21l3-.5'],
   berg: ['f', 'M1 21L9 5l4 7 3-4 7 13z'], markt: ['l', 'M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 12v9h14v-9'], kamera: ['l', 'M3 7h12v10H3zM15 11l6-3v8l-6-3M6 21h6M9 17v4'], scheune: ['l', 'M3 21V10l9-7 9 7v11zM8 21v-8h8v8M8 13l8 8M16 13l-8 8'], pille: ['l', 'M5 12l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7zM8.5 8.500l7 7'] };
 const PA = {}; export const pfad = k => PA[k] ||= new Path2D(Z[k][1]);
 export const svg = (k, c) => `<svg viewBox="0 0 24 24"><path style="${Z[k][0] === 'f' ? `fill:${c};stroke:none;fill-rule:evenodd` : `fill:none;stroke:${c};stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round`}" d="${Z[k][1]}"/></svg>`;
@@ -33,6 +36,7 @@ function bau() {
   for (const k in SH) A(SH[k][0], SH[k][1], SH[k][2], ...w.shops.filter(s => s.kind === k).map(s => [(s.door || [s.x])[0], (s.door || [0, s.z])[1], s.name.toLowerCase().replace(/(^|[ -])([a-zäöü])/g, (m, a, b) => a + b.toUpperCase())]));
   A('Bank', 'euro', GO, R('bank')); A('Krankenhaus', 'kreuz', RO, R('klinik') || P.klinik); A('Police-Wache', 'schild', BL, P.wache); A('Taxizentrale', 'taxi', GO, P.taxi); A('Nordsee Logistik', 'kiste', GO, P.depot); A('Altes Lager', 'kiste', '#d9b45b', P.fire); A('Lagerhaus 7', 'kiste', '#d9b45b', P.lager7); A('Büro im Turm', 'villa', BL, R('buero') || P.tower);
   A('Club 88', 'note', PI, R('club')); A('Bühne', 'note', PI, P.stage, P.stage2); A('Festplatz Skyline', 'stern', GO, P.fest); A('Rennstart', 'flagge', W, P.race); A('Nachtrennen', 'flagge', PI, P.nacht); A('Bootssteg', 'boot', BL, w.bootsteg || w.icons.filter(i => i[0] === 'B' && i[3] === '#7ad0ff').map(i => [i[1], i[2]]));
+  A('Gym Eisenherz', 'hantel', RO, P.gym); A('Bowlinghalle', 'kegel', PI, P.bowling); if (w.korb) A('Basketballplatz', 'ball', '#ff9a4a', korbPlatz()); A('Jetski-Steg', 'boot', TU, G.jetPlatz); A('Angelplatz', 'angel', BL, ...angelPlaetze().map(q => [q[0], q[1]]));
   A('Flughafen', 'flieger', BL, P.flughafen); A('Fliegerclub', 'flieger', GO, P.klub); A('Tower mit Aussicht', 'villa', BL, P.kanzel); A(G.player.flug?.pad ? 'Dein Landeplatz' : 'Landeplatz zu verkaufen', 'heli', GR, P.pad); A('Fallschirm-Zielscheibe', 'fallschirm', PI, P.ziel);
   A('Marktplatz Weststadt', 'markt', GO, P.markt); A('Gasthof', 'besteck', GO, R('gasthof')); A('Bergdorf', 'berg', GR, P.dorf); A('Scheune', 'scheune', '#d9b45b', R('scheune') || P.scheune); A('Ricos Villa', 'villa', GO, P.tor || P.villa); A('Kroneninsel', 'stern', GO, P.insel); A('Inselpavillon', 'kamera', W, P.pavillon); A('Auffahrt Inselautobahn', 'auto', BL, [[555, 104]]); A('Aussichtspunkt', 'kamera', W, P.sunset);
   A('Bushaltestelle', 'bus', GO, ...HALT.map(h => [h.x, h.z, ORTE[h.id]?.[0]])); for (const e of G.extraOrte || []) A(...e);

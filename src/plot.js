@@ -37,7 +37,7 @@ const armed = () => ['pistole', 'schrot', 'gewehr'].some(k => G.player.guns[k] &
 const shopW = () => { const s = W().shops.find(s => s.kind === 'waffen'); return { x: s.x, z: s.z, y: s.y }; };
 const lose = () => { const p = G.player, f = F(); f.saved = Math.max(p.money - 5, 0); p.money = 5; f.guns = p.guns; p.guns = {}; p.wp = null; G.gunHud?.(); f.sealed = 1; f.ohneAuto = 1; const c = p.own, w = P.wacheCars[1]; if (p.car === c) p.leaveCar(true); Object.assign(c, { x: w[0], z: w[1], h: PI, vx: 0, vz: 0, vf: 0, y: .15, sunk: false, on: false }); c.place(); G.wanted.reset(); };
 const back = extra => { const p = G.player, f = F(); f.sealed = 0; for (const k in f.guns || {}) p.guns[k] ||= f.guns[k]; f.guns = null; G.gunHud?.(); p.gain((f.saved || 0) + extra, 'Alles zurück, mit Zinsen'); f.saved = 0; };
-const home = () => { G.player.homes.villa = 1; };
+const home = () => { if (!G.player.homes.villa) G.later(60, () => G.meldung?.('villa')); G.player.homes.villa = 1; };
 
 export const SCENES2 = {
   /* ===== Kapitel 4: Erstes grosses Geld ===== */

@@ -11,6 +11,8 @@ import { basket, korbPlatz } from './basket.js';
 import { bowling } from './bowling.js';
 import { training, trainAngebot } from './muskeln.js';
 import { coup, COUP } from './bank.js';
+import { villaActs } from './villa.js';
+import { freundActs, mitWem, geschafft } from './freunde.js';
 import { guitar, prop } from './story.js';
 import { clamp, damp, hyp, rnd, pick, euro, wrap } from './util.js';
 const $ = i => document.getElementById(i);
@@ -38,13 +40,13 @@ export class Jobs {
   constructor() { this.cur = null; this.k = null; this.stats = {}; $('jobX').addEventListener('click', () => this.quit()); this.rhy = new Rhythm(); }
   hud(t, s, bar) { $('jobT').textContent = t; $('jobS').textContent = s; $('jobB').style.transform = `scaleX(${clamp(bar ?? 0, 0, 1)})`; $('jobB').parentElement.hidden = bar == null; }
   start(k, o = {}) {
-    if (this.cur) { G.ui.toast('Beende zuerst deinen Job'); return; } if (G.wanted.level && !['race', 'nacht'].includes(k)) { G.ui.toast('Nicht, solange du gesucht wirst', 'bad'); return; } const j = this[k](o); if (!j) return; this.k = k; this.cur = j; j.sum = 0; document.body.classList.add('job'); if (!o.duel) G.ui.big(JOBS[k].n, j.intro || ''); G.audio.play('quest');
+    if (this.cur) { G.ui.toast('Beende zuerst deinen Job'); return; } if (G.wanted.level && !['race', 'nacht'].includes(k)) { G.ui.toast('Nicht, solange du gesucht wirst', 'bad'); return; } if (k === 'bowling' || k === 'basket' || k === 'angeln') { const m = mitWem(k); if (m) o.mit = m; } const j = this[k](o); if (!j) return; j.mit = o.mit; this.k = k; this.cur = j; j.sum = 0; j.art = k; j.seit = G.t; document.body.classList.add('job'); if (!o.duel) G.ui.big(JOBS[k].n, j.intro || ''); G.audio.play('quest');
   }
   /* geschafft: Geld, Ruf, Story */
-  finish(sum, txt) { const k = this.k, c = this.cur; this.clear(); this.stats[k] = (this.stats[k] || 0) + 1; const J = JOBS[k]; if (sum) { G.player.gain(sum); G.ui.big(`+${euro(sum)}`, txt || J.n); } if (J.neu) { G.save.write(); return; } if (J.hon) { G.quest.hon += .5; } else G.quest.crim += .5; if (!c.duel) G.quest.on('job', k); G.save.write(); }
-  quit(msg = 'Job abgebrochen') { if (!this.cur) return; const c = this.cur, s = c.sum || 0; if (c.duel) { this.clear(); G.quest.i--; G.quest.show(true); G.ui.toast('Rennen abgebrochen. Rico wartet noch.', 'bad'); return; } if (s > 0 && this.k === 'taxi') return this.finish(s, 'Feierabend'); const t = c.ende?.(); this.clear(); t ? G.ui.toast(t) : G.ui.toast(msg, 'bad'); }
+  finish(sum, txt) { const k = this.k, c = this.cur; this.clear(); this.stats[k] = (this.stats[k] || 0) + 1; const J = JOBS[k]; if (c.mit) geschafft(k, 1); if (k === 'race' && !c.duel) G.meldung?.('rennen'); if (sum) { G.player.gain(sum); G.ui.big(`+${euro(sum)}`, txt || J.n); } if (J.neu) { G.save.write(); return; } if (J.hon) { G.quest.hon += .5; } else G.quest.crim += .5; if (!c.duel) G.quest.on('job', k); G.save.write(); }
+  quit(msg = 'Job abgebrochen') { if (!this.cur) return; const c = this.cur, s = c.sum || 0; if (c.duel) { this.clear(); G.quest.i--; G.quest.show(true); G.ui.toast('Rennen abgebrochen. Rico wartet noch.', 'bad'); return; } if (s > 0 && this.k === 'taxi') return this.finish(s, 'Feierabend'); const t = c.ende?.(); this.clear(); if (c.mit && G.t - c.seit > 25) geschafft(c.art, 0); t ? G.ui.toast(t) : G.ui.toast(msg, 'bad'); }
   clear() { const c = this.cur; if (!c) return; this.cur = null; this.k = null; document.body.classList.remove('job'); c.end?.(); G.player.h.a.carry = 0; G.player.h.hold(3); }
-  update(dt) { const c = this.cur; if (!c) return; if (c.up(dt) === false) return; }
+  update(dt) { const c = this.cur; if (!c) return; if (JOBS[this.k]?.frei && !G.cine.on) { const p = G.player; if (G.wanted.level || p.hp < (c.hpA ??= p.hp) - 5 && this.k !== 'jetski') { this.quit(G.wanted.level ? 'Abgebrochen: Die Police sucht dich!' : 'Abgebrochen: Jemand greift dich an!'); return; } c.hpA = Math.max(p.hp, c.hpA - dt); } if (c.up(dt) === false) return; }
   target() { return this.cur?.at || null; }
   angeln(o) { return angeln(this, o); }
   basket(o) { return basket(this, o); }
@@ -52,7 +54,7 @@ export class Jobs {
   training(o) { if (!o.d) { G.ui.toast('Geh ins Gym Eisenherz und stell dich an ein Gerät'); return null; } return training(this, o); }
   coup() { return coup(this); }
   actions(add) {
-    G.bank?.acts(add);
+    G.bank?.acts(add); villaActs(add); freundActs(add);
     if (!this.cur) { trainAngebot(add); const p = G.player; for (const q of angelPlaetze()) if (Math.abs(p.y - q[2]) < 1.5) add(q[0], q[1], 2.6, 'Angeln', () => this.start('angeln'), .5); if (G.room?.id === 'bowling') { const [a, b] = G.room.at(-.84, -8.5); add(a, b, 2.6, 'Bowling spielen (5 €)', () => this.start('bowling'), .6); } { const q = korbPlatz(); if (G.world.korb) add(q.x, q.z, 5, 'Basketball spielen', () => this.start('basket'), .6); } for (const k of ['wash', 'taxi', 'race', 'theft']) { const o = P[k === 'theft' ? 'depot' : k]; if (k === 'theft' && ['spule'].includes(G.quest.q.id)) continue; if (k === 'race' && G.quest.q.ev === 'duell') continue; add(o.x, o.z + (o.dz || 0), 2.8, { wash: 'Mit Ali reden: Autos waschen', taxi: 'Taxi-Schicht starten', race: 'Mit Dex reden: Rennen fahren (20 €)', theft: 'Mit Nadja reden: Auftrag holen (illegal)' }[k], () => this.start(k), .2); } add(P.doener.x, P.doener.z, 2, 'Essen ausliefern', () => this.start('food'), .1); for (const s of [P.stage, P.stage2]) add(s.x, s.z, 3.2, 'Gitarre spielen', () => this.start('music', { s }), .2); void p; }
     this.cur?.act?.(add);
   }

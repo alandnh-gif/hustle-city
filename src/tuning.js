@@ -1,4 +1,5 @@
 /* Tuning fuer alle eigenen Autos: Studio mit Vorschau, Warenkorb, Restaurierung der Rostkarre, Fuhrpark und Speichern. */
+import { rabatt } from './freunde.js';
 import * as THREE from 'three';
 import { G } from './state.js';
 const $ = id => document.getElementById(id);
@@ -56,7 +57,7 @@ const get = (c, k) => k === 'color' ? c.color : k === 'gel' ? c.o.gel || 0 : k =
 const set = (c, k, v) => { if (k === 'color') c.color = v; else if (k === 'plate') c.plate = v; else if (k[0] === 't' && k[1] === '.') c.tune[k.slice(2)] = v; else c.o[k] = v === '' || k === 'gel' && !v ? undefined : v; };
 export const faktor = c => clamp(.72 + c.d.p / 7000, .78, 2.6) * (G.player.up.werk ? .75 : 1);
 const rund = n => Math.max(5, Math.round(n / 5) * 5);
-function preis(c, k, v, base) { if (v === base) return 0; if (k === 'o.rs' || k === 'rs') return rund(RESTO[v][2] * (G.player.up.werk ? .75 : 1)); for (const q in KAT) for (const e of KAT[q][1]) if (e[0] === k) { if (e[2] === 'c') return v === '' ? 0 : rund(e[4] * faktor(c)); if (e[2] === 'p') return 20; const L = e[3].find(x => x[0] === v); return L?.[2] ? rund(L[2] * faktor(c)) : 0; } return 0; }
+function preis(c, k, v, base) { if (v === base) return 0; if (k === 'o.rs' || k === 'rs') return rund(RESTO[v][2] * (G.player.up.werk ? .75 : 1)); for (const q in KAT) for (const e of KAT[q][1]) if (e[0] === k) { if (e[2] === 'c') return v === '' ? 0 : rund(e[4] * faktor(c) * rabatt()); if (e[2] === 'p') return 20; const L = e[3].find(x => x[0] === v); return L?.[2] ? rund(L[2] * faktor(c) * rabatt()) : 0; } return 0; }
 const KEYS = ['rs', 'gel', ...Object.values(KAT).flatMap(q => q[1].map(e => e[0]))];
 export const korb = () => { const T = G.tun; let s = 0, n = 0; for (const k of KEYS) { const a = get(T.c, k), b = T.base[k]; if (a !== b) { n++; s += preis(T.c, k, a, b); } } return [s, n]; };
 

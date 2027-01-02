@@ -1,3 +1,4 @@
+import { kapitelNews } from './nachrichten.js';
 /* Die Geschichte: Kapitel 1 bis 3 (4 bis 10 in plot.js), Aufgaben, Entscheidungen und alle Zwischensequenzen. */
 import * as THREE from 'three';
 import { G } from './state.js';
@@ -219,7 +220,7 @@ export class Story {
   get q() { const s = this.side; return s ? s.S.steps[s.i] : this.main; }
   get quiet() { return !!this.task?.quiet; }
   prog() { const q = this.q; return this.task?.p?.() ?? q.p?.(); }
-  show(first) { const q = this.q; G.ui.quest(q.t, q.d, this.prog(), this.side ? `Nebenmission: ${this.side.S.n}` : `Kapitel ${q.ch}`); if (first && q.say) this.say(q.say, 7); }
+  show(first) { const q = this.q; G.ui.quest(q.t, q.d, this.prog(), this.side ? `Nebenmission: ${this.side.S.n}` : `Kapitel ${q.ch}`); if (first && q.say) this.say(q.say, 7); const c = this.main.ch; if (first && !this.side && this.kn !== c) { if (this.kn && c > this.kn) kapitelNews(c); this.kn = c; } }
   say(t, s) { G.ui.say(t, s ?? Math.max(3.4, t.length * .065 + 1.2)); }
   begin(neu) { if (neu) { G.cine.play(SCENES.intro(), () => { this.show(true); G.save.write(); }); } else { if (this.q.id === 'ziel') this.i--; this.show(); const q = this.q; if (['flucht', 'tasche'].includes(q.id) || q.run) this.enter(); } }
   enter() { this.stop(false); const q = this.q; q.enter?.(); if (q.run) this.task = q.run(); this.ls = null; }

@@ -3,6 +3,8 @@
 import { G } from './state.js';
 import { clamp } from './util.js';
 import { komponiere } from './synth.js';
+import { radioNews, gibtNews, NEWS } from './nachrichten.js';
+const NEWSTXT = t => Object.values(NEWS).some(L => L.some(q => q[0] === t));
 const $ = i => document.getElementById(i);
 
 const MOLL = [0, 2, 3, 5, 7, 8, 10], DUR = [0, 2, 4, 5, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10];
@@ -54,8 +56,12 @@ export class Radio {
   passt(w) { const h = G.hour; return !w || w === 'tag' && h > 7 && h < 19 || w === 'nacht' && (h > 21 || h < 5.5) || w === 'regen' && G.rain > .3 || w === 'police' && G.wanted.level > 0 || w === 'hund' && !!G.dog?.drin; }
   /* Moderation zwischen den Liedern: leise Musik, Stimme darueber */
   ansage() {
-    const s = this.s, A = G.audio, L = MODERATION[s.id], F = L.filter(l => this.passt(l[1]) && this.zuletzt[s.id] !== l[0]), l = F.find(x => x[1] && Math.random() < .6) || F[Math.random() * F.length | 0]; if (!l || !G.cine.voice) return 0; const q = G.cine.line('r_' + s.id, l[0]); if (!q) return 0; this.zuletzt[s.id] = l[0]; const c = A.c, o = G.cine.v0 + q[0], me = this.seq;
-    c.decodeAudioData(G.cine.vb.slice(o, o + q[1]).buffer, b => { if (this.seq !== me || !this.an) return; const m = this.ms = c.createBufferSource(), g = c.createGain(); m.buffer = b; g.gain.value = 1.15; m.connect(g); g.connect(A.radV); m.start(); this.sagt = l[0]; this.zeig = Math.max(this.zeig, q[2] + .5); this.chip(); m.onended = () => { if (this.ms === m) { this.ms = null; this.sagt = ''; this.chip(); } }; }, () => { }); return q[2];
+    if (gibtNews() && G.cine.voice) { const n = radioNews(), q = n && G.cine.line('r_news', n.txt); if (q) return this.sprich(n.txt, q); if (n) { this.sagt = n.txt; this.zeig = Math.max(this.zeig, 7); this.chip(); G.later(7, () => { if (this.sagt === n.txt) { this.sagt = ''; this.chip(); } }); return 7; } }
+    const s = this.s, A = G.audio, L = MODERATION[s.id], F = L.filter(l => this.passt(l[1]) && this.zuletzt[s.id] !== l[0]), l = F.find(x => x[1] && Math.random() < .6) || F[Math.random() * F.length | 0]; if (!l || !G.cine.voice) return 0; const q = G.cine.line('r_' + s.id, l[0]); if (!q) return 0; this.zuletzt[s.id] = l[0]; return this.sprich(l[0], q);
+  }
+  sprich(txt, q) {
+    const A = G.audio, c = A.c, o = G.cine.v0 + q[0], me = this.seq;
+    c.decodeAudioData(G.cine.vb.slice(o, o + q[1]).buffer, b => { if (this.seq !== me || !this.an) return; const m = this.ms = c.createBufferSource(), g = c.createGain(); m.buffer = b; g.gain.value = 1.15; m.connect(g); g.connect(A.radV); m.start(); this.sagt = txt; this.zeig = Math.max(this.zeig, q[2] + .5); this.chip(); m.onended = () => { if (this.ms === m) { this.ms = null; this.sagt = ''; this.chip(); } }; }, () => { }); return q[2];
   }
   tick(dt) {
     const A = G.audio, an = this.kann() && !G.cine.on && !!A.c && !G.player.gone; if (an !== this.an) { this.an = an; if (an) { this.zeig = 4; this.start(); this.chip(); } else { this.stopp(.2); this.chip(); } }
@@ -65,7 +71,7 @@ export class Radio {
     if (this.src && this.src.loop && t > this.raus - .5) this.src.loop = false;
     if (this.src && !this.vor && t > this.ende - 14) { this.vor = true; const s = this.s; this.puffer(s, (this.nr[s.id] + 1) % s.L.length).catch(() => { }); }
     if (this.src && t > this.ende) { const s = this.s; this.nr[s.id] = (this.nr[s.id] + 1) % s.L.length; this.stopp(.3); this.start(false).then(() => { if (this.src) this.ansage(); }); }
-    else if (this.src && !this.ms && this.s && (this.sagT[this.s.id] ?? 0) < t && t > (this.erst ??= t + 9)) { this.sagT[this.s.id] = t + 75 + Math.random() * 40; this.ansage(); }
+    else if (this.src && !this.ms && this.s && ((this.sagT[this.s.id] ?? 0) < t || gibtNews() && t > (this.nT || 0)) && t > (this.erst ??= t + 9)) { this.sagT[this.s.id] = t + 75 + Math.random() * 40; this.nT = t + 40; this.ansage(); }
   }
-  chip() { const e = $('radio'); if (!e) return; const s = this.s, da = this.an && this.zeig > 0; e.className = da ? 'on' : ''; if (!da) return; e.style.setProperty('--c', s?.c || '#9a93ab'); e.innerHTML = s ? `<i></i><div><b>${s.n} <em>${s.f}</em></b><span>${this.sagt ? `${s.mod}: ${this.sagt}` : this.lied && SENDER.find(q => q.L.includes(this.lied)) === s ? `${this.lied[0]} · ${this.lied[1]}` : s.art}</span></div>` : '<i class="aus"></i><div><b>Radio aus</b><span>Nächster Sender: Taste N</span></div>'; }
+  chip() { const e = $('radio'); if (!e) return; const s = this.s, da = this.an && this.zeig > 0; e.className = da ? 'on' : ''; if (!da) return; e.style.setProperty('--c', s?.c || '#9a93ab'); e.innerHTML = s ? `<i></i><div><b>${s.n} <em>${s.f}</em></b><span>${this.sagt ? `${NEWSTXT(this.sagt) ? 'Nachrichten' : s.mod}: ${this.sagt}` : this.lied && SENDER.find(q => q.L.includes(this.lied)) === s ? `${this.lied[0]} · ${this.lied[1]}` : s.art}</span></div>` : '<i class="aus"></i><div><b>Radio aus</b><span>Nächster Sender: Taste N</span></div>'; }
 }
