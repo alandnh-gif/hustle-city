@@ -7,6 +7,7 @@ import { BOUNDS, SEA } from './layout.js';
 import { model, modelMeta } from './models.js';
 import { luftLack, luftTeil, luftGlas, cockpit } from './luftlack.js';
 import { Jets } from './jet.js';
+import { Flugbau } from './flugbau.js';
 import { PLATZ } from './flughafen.js';
 import { spiel, ende, hin as laufHin, ort } from './einstieg.js';
 import { greif } from './human.js';
@@ -164,7 +165,7 @@ export const PREIS = { pad: 12000, sprung: 40 };
 export class Flug {
   constructor() { this.L = {}; this.klub = {}; G.flug = this; }
   get d() { return G.player.flug ||= {}; }
-  setz() { /* Klubmaschinen und eigene Maschinen hinstellen */ const K = this.klub; K.moewe ||= new Flieger('moewe', 'blau', ...PLATZ.klub, { nr: 4 }); K.libelle ||= new Flieger('libelle', 'orange', ...PLATZ.heli, { nr: 5 }); this.eigen(); new Jets(); }
+  setz() { /* Klubmaschinen und eigene Maschinen hinstellen */ const K = this.klub; K.moewe ||= new Flieger('moewe', 'blau', ...PLATZ.klub, { nr: 4 }); K.libelle ||= new Flieger('libelle', 'orange', ...PLATZ.heli, { nr: 5 }); this.eigen(); new Jets(); new Flugbau(); }
   eigen() { for (const t of ['moewe', 'libelle']) { const e = this.d[t]; if (!e || this.L[t]) { if (e && this.L[t] && this.L[t].color !== e.c) { this.L[t].color = e.c; this.L[t].look(); } } else { const c = this.L[t] = new Flieger(t, e.c, ...this.platz(t)); c.own_f = 1; } const c = this.L[t]; if (c) { c.home = this.platz(t); } } }
   platz(t) { const pad = this.d.pad; return t === 'moewe' ? pad ? PLATZ.pad : PLATZ.klub2 : pad ? PLATZ.padHeli : PLATZ.heli2; }
   kauf(t) { const P = G.player; if (this.d[t] || !P.pay(TYPES[t].p)) return; this.d[t] = { c: 'rot' }; this.eigen(); G.audio.play('quest'); G.ui.close(); G.ui.big(TYPES[t].n, this.d.pad ? 'Steht auf deinem Landeplatz' : 'Steht auf dem Vorfeld'); G.save.write(); }
@@ -176,7 +177,7 @@ export class Flug {
   /* Zielspringen: die Klubmaschine bringt Jamy auf Hoehe */
   ziel() { const P = G.player; if (!P.pay(PREIS.sprung)) return; G.ui.close(); const Z = PLACES.ziel, c = this.klub.moewe, a = rnd(6.28); G.fade('Steigflug …', 1.6, () => { Object.assign(c, { x: Z.x + sin(a) * 120, z: Z.z + cos(a) * 120, y: 158, h: wrap(a + PI), v: 30, thr: .6, pitch: 0, rollA: 0, boden: false, on: true, upm: 1, vy: 0, warLuft: true, lehr: 0 }); P.sit(c); c.vx = sin(c.h) * 30; c.vz = cos(c.h) * 30; c.place(); absprung(P, c); this.zs = { t: 0 }; G.way = { x: Z.x, z: Z.z }; G.camSnap = true; }, () => G.ui.toast('Lande so nah wie möglich in der Mitte der Zielscheibe!')); }
   gelandet(P, p, see) { if (!this.zs) return; this.zs = null; const Z = PLACES.ziel, d = hyp(p.x - Z.x, p.z - Z.z), g = see ? 0 : d < 1.3 ? 300 : d < 3.2 ? 180 : d < 6.2 ? 110 : d < 9.5 ? 70 : d < 20 ? 30 : 0; G.way = null; if (d < (G.stats.sprungZiel ?? 99)) G.stats.sprungZiel = Math.round(d * 10) / 10; G.ui.big(g >= 180 ? 'Volltreffer!' : g ? 'Gut gelandet' : 'Daneben', `${d.toFixed(1).replace('.', ',')} Meter vom Mittelpunkt`); if (g) P.gain(g, 'Zielspringen'); }
-  tick(dt) { schirmTick(dt); G.jets?.tick(dt); this.anzeige(); for (const c of [...Object.values(this.L), ...Object.values(this.klub)]) if (c.standort && c !== G.player.car && hyp(c.x - G.player.x, c.z - G.player.z) > 260 && G.t - c.standort > 30) { c.standort = 0; c.heim(); } }
+  tick(dt) { schirmTick(dt); G.jets?.tick(dt); G.flugbau?.tick(dt); this.anzeige(); for (const c of [...Object.values(this.L), ...Object.values(this.klub)]) if (c.standort && c !== G.player.car && hyp(c.x - G.player.x, c.z - G.player.z) > 260 && G.t - c.standort > 30) { c.standort = 0; c.heim(); } }
   anzeige() {
     const P = G.player, c = P.car?.flug ? P.car : null, f = P.fall, el = this.el ||= document.getElementById('flg'), an = !!(c || f) && !G.cine.on && !G.menu; if (!el) return; const k = c ? c.type : f ? 'fall' : ''; if (this.art !== k) { this.art = k; document.body.classList.toggle('flug', !!c); document.body.classList.toggle('heli', c?.type === 'libelle'); document.body.classList.toggle('fall', !!f); const b = (q, t) => { const e = document.querySelector(`#pad [data-k=${q}]`); if (e) { e.dataset.alt ||= e.innerHTML; e.innerHTML = t ?? e.dataset.alt; } }; b('gas', c?.type === 'libelle' ? 'Steigen' : undefined); b('brake', c?.type === 'libelle' ? 'Sinken' : undefined); b('jump', f ? 'Fallschirm' : undefined); }
     el.classList.toggle('on', an); if (!an) return; const H = Math.round(c ? c.hoehe || 0 : max(0, f.H || 0)), v = Math.round((c ? c.vy || 0 : f.vy) * 10) / 10, t = `${H}|${v.toFixed(0)}|${c ? Math.round((c.thr || 0) * 20) : ''}|${c?.tipp || ''}|${f?.m}`; if (t === this.lt) return; this.lt = t; el.innerHTML = `<b>${H}<i>m</i></b><span class="${v > .6 ? 'auf' : v < -.6 ? 'ab' : ''}">${v > .6 ? 'steigt' : v < -.6 ? 'sinkt' : 'Höhe'}</span>${c && c.type === 'moewe' ? `<u><em style="width:${Math.round((c.thr || 0) * 100)}%"></em></u><small>Schub ${Math.round((c.thr || 0) * 100)} %</small>` : ''}${c?.tipp ? `<p>${c.tipp}</p>` : ''}`;
