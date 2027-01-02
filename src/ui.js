@@ -35,9 +35,12 @@ export class Ui {
     const w = $('wheel'); this.radBau(WHEEL); w.addEventListener('pointerdown', e => { const b = e.target.closest('button'); e.preventDefault(); if (b) this.pickWheel(+b.dataset.i); else if (G.touch) this.wheel(false); });
     $('gauge').width = $('gauge').height = 300; this.gx = $('gauge').getContext('2d');
   }
-  radBau(L) { const w = $('wheel'), R = 38; this.rad = L; w.innerHTML = L.map(([n, k, p], i) => { const a = i / 8 * TAU; return `<button data-i="${i}" style="left:${50 + Math.sin(a) * R}%;top:${50 - Math.cos(a) * R}%"><svg viewBox="0 0 24 24"><path d="${p}"/></svg><span>${n}</span></button>`; }).join('') + '<b id="whT"></b>'; this.wb = [...w.querySelectorAll('button')]; }
+  radBau(L) { const w = $('wheel'), R = 38; this.rad = L; w.innerHTML = L.map(([n, k, p], i) => { const a = i / L.length * TAU; return `<button data-i="${i}" style="left:${50 + Math.sin(a) * R}%;top:${50 - Math.cos(a) * R}%"><svg viewBox="0 0 24 24"><path d="${p}"/></svg><span>${n}</span></button>`; }).join('') + (L === HUNDRAD ? '<button data-i="-1" class="mit"><svg viewBox="0 0 24 24"><path d="M10 5 4 11l6 6M4 11h10a6 6 0 0 1 6 6v2"/></svg><span>Zurück</span></button>' : '') + '<b id="whT"></b>'; w.classList.toggle('hund', L === HUNDRAD); this.wb = [...w.querySelectorAll('button')]; }
   /* Brunos Befehle als eigenes Rad */
   hundRad() { if (!G.dog) { this.toast('Du hast noch keinen Hund'); return; } this.wheel(false); this.radBau(HUNDRAD); this.wheel(true, 1); }
+  get hundAuf() { return this.rad === HUNDRAD; }
+  /* vom Hunderad zurueck zum normalen Rad; bleibt offen, bis man waehlt */
+  radZurueck() { this.wheel(false); this.radBau(WHEEL); this.wheel(true, 1); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
   cls(id, c, on) { const k = id + c; on = !!on; if (this.last[k] !== on) { this.last[k] = on; $(id).classList.toggle(c, on); } }
   bar(id, v) { v = Math.round(clamp(v, 0, 1) * 100); if (this.last[id] !== v) { this.last[id] = v; $(id).style.transform = `scaleX(${v / 100})`; $(id).parentElement.classList.toggle('low', v < 22); } }
@@ -57,9 +60,9 @@ export class Ui {
 
   /* ---------- Auswahlrad ---------- */
   wheel(on, fest) { if (on && (G.menu || G.cine.on || G.player.gone || G.player.music)) return; if (on === !!this.wh) return; if (on && !fest && this.rad !== WHEEL) this.radBau(WHEEL); this.whFest = on && !!fest; this.wh = on; this.wi = -1; wheelVec.x = wheelVec.y = 0; $('wheel').classList.toggle('on', on); this.wb.forEach(b => b.classList.remove('hot')); $('whT').textContent = ''; if (on) { $('whT').textContent = G.pad.da ? fest ? 'Stick bewegen, dann A' : 'Stick bewegen' : G.touch ? 'Antippen' : fest ? 'Maus bewegen, dann Klick' : 'Maus bewegen'; G.audio.play('ui'); } }
-  wheelTick() { if (!this.wh || G.touch && !G.pad.da) return; const l = hyp(wheelVec.x, wheelVec.y); if (l > 90) { wheelVec.x *= 90 / l; wheelVec.y *= 90 / l; } const i = l > 26 ? Math.round((Math.atan2(wheelVec.x, -wheelVec.y) + TAU) / TAU * 8) % 8 : -1; if (i !== this.wi) { this.wi = i; this.wb.forEach((b, k) => b.classList.toggle('hot', k === i)); $('whT').textContent = i >= 0 ? this.rad[i][0] : ''; G.audio.play('ui'); } }
-  wheelUp() { if (!this.wh) return; const i = this.wi; if (i >= 0) this.pickWheel(i); else this.wheel(false); }
-  pickWheel(i) { this.wheel(false); const p = G.player, k = this.rad[i][1]; if (this.rad === HUNDRAD) return this.hundTu(k); if (k === 'mask') p.toggleMask(); else if (k === 'snack') p.snack(); else if (k === 'dog') this.hundRad(); else if (k === 'phone') this.phone(); else if (k === 'gun') cycle(); else if (k === 'map') this.toggleMap(); else if (p.car) this.toast('Nicht im Auto'); else p.dance(k); }
+  wheelTick() { if (!this.wh || G.touch && !G.pad.da) return; const l = hyp(wheelVec.x, wheelVec.y); if (l > 90) { wheelVec.x *= 90 / l; wheelVec.y *= 90 / l; } const i = l > 26 ? Math.round((Math.atan2(wheelVec.x, -wheelVec.y) + TAU) / TAU * this.rad.length) % this.rad.length : -1; if (i !== this.wi) { this.wi = i; this.wb.forEach(b => b.classList.toggle('hot', +b.dataset.i === i)); $('whT').textContent = i >= 0 ? this.rad[i][0] : ''; G.audio.play('ui'); } }
+  wheelUp() { if (!this.wh) return; const i = this.wi; if (i >= 0) this.pickWheel(i); else if (this.rad === HUNDRAD) this.radZurueck(); else this.wheel(false); }
+  pickWheel(i) { if (i < 0) return this.radZurueck(); this.wheel(false); const p = G.player, k = this.rad[i][1]; if (this.rad === HUNDRAD) return this.hundTu(k); if (k === 'mask') p.toggleMask(); else if (k === 'snack') p.snack(); else if (k === 'dog') this.hundRad(); else if (k === 'phone') this.phone(); else if (k === 'gun') cycle(); else if (k === 'map') this.toggleMap(); else if (p.car) this.toast('Nicht im Auto'); else p.dance(k); }
 
   hundTu(k) { const d = G.dog, p = G.player; if (!d) return; if (k === 'pet') return p.kraulen(); if (k === 'fut') return p.hundFutter(); d.befehl(k); this.pop('Bruno, ' + { komm: 'komm!', sitz: 'sitz!', platz: 'Platz!', bleib: 'bleib!', such: 'such!', pfote: 'gib Pfote!', laut: 'gib Laut!' }[k]); }
 
