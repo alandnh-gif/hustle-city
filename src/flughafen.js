@@ -1,4 +1,5 @@
 /* Flughafen auf der eigenen Insel: Landebahn, Rollwege, Vorfeld, Terminal, Tower, Hangars; dazu der eigene Landeplatz am Strand. */
+import { parkBau, PARK_FLAECHEN, PARK_LOCH, imPark } from './park.js';
 import { zaun } from './zaun.js';
 import * as THREE from 'three';
 import { PLACES } from './world.js';
@@ -100,7 +101,7 @@ export function flughafen(W) {
     [bx0 - 1.5, B.z0 - 4, bx1 + 1.5, B.z1 + 4, 'asphalt', '#7d7e83'], [612 - 7, -700, 612 + 7, -266, 'asphalt', AS], ...[-690, -484, -276].map(z => [612, z - 7, bx0, z + 7, 'asphalt', AS]),
     [528, -640, 605, -296, 'vorfeld', VF, 12], [484, -512, 530, -488, 'asphalt', AS], [605, -575, 606, -561, 'vorfeld', VF, 12],
     [488, -488, 530, -400, 'paving', '#c2bbb0', 4], [398, -400, 530, -396, 'paving', '#c2bbb0', 4], [480, -660, 530, -512, 'vorfeld', VF, 12], [470, -396, 530, -360, 'paving', '#c2bbb0', 4],
-    [392, -414, 400, -400, null], [400, -488, 488, -400, null]], .15);
+    [392, -414, 400, -400, null], [400, -488, 488, -400, null], ...PARK_FLAECHEN, PARK_LOCH], .15); parkBau(W);
   W.platte(444, -444, 30, .128, 2.4, () => true); W.flat('asphalt', 444, -444, 52, 50, .172, '#a9a9ad', 7); { const E = [[1, 1], [1, -1], [-1, 1], [-1, -1]]; for (const [a, b] of E) W.flat('asphalt', 444 + a * (30 - 1.2), -444 + b * (30 - 1.2), 2.4, 2.4, 0, '#b3b3b6', 7); }
   for (const [x, z, a, b] of [[396.2, -451, .3, 74], [444, -487.9, 88, .3], [444, -400.1, 88, .3], [487.9, -444, .3, 88]]) W.box('concrete', x, 0, z, a, .165, b, '#d2cdc3', { faces: 'nsewt' }); W.box('concrete', 400.1, 0, -451, .3, .165, 74, '#d2cdc3', { faces: 'nsewt' });
   for (let i = 0; i < 300; i++) { const t = i / 300 * 1544; let x, z; if (t < 300) { x = 392 + t; z = -718.6; } else if (t < 772) { x = 692.8; z = -718 + t - 300; } else if (t < 1072) { x = 692 - (t - 772); z = -245.4; } else { x = 391.3; z = -246 - (t - 1072); if (abs(z + 407) < 11) continue; } W.mod.add('stein' + r.i(0, 2), x + r.r(-.8, .8), -2.1 + r.r(-.3, .3), z + r.r(-.8, .8), r() * 6, r.r(1.1, 2)); }
@@ -127,12 +128,12 @@ export function flughafen(W) {
   for (const s of [-1, 1]) { W.p(512, .7, -500 + s * 11.4, .5, 1.2, .5, '#e9b51e'); for (let i = 0; i < 6; i++) W.p(512, 1.5 + i * .9 * .96, -500 + s * 11.4, .12, .9, .16, i % 2 ? '#f4f6f8' : '#c0392b'); W.solid(511.6, 0, -500 + s * 11.4 - .3, 512.4, 1.4, -500 + s * 11.4 + .3, { cam: false }); } W.p(512, 7.1, -500, .3, .9, 23.4, '#20262c'); S.add(W, 'VORFELD', 511.82, 7.1, -500, .75, -PI / 2, false);
   /* Sicherheitszaun: rundum am Ufer und als Grenze zwischen Strasse und Vorfeld. Offen: Bruecke, Tor, Terminal. An den Bahnenden flach. */
   { const Z = { h: 3.7, draht: 1, kern: 6, farbe: '#a4abae' }, F = { ...Z, h: 1.9 }, a = B.x - 20, b = B.x + 20; zaun(W, [[394.7, -419], [394.7, -715.5], [a, -715.5]], Z); zaun(W, [[a, -715.5], [b, -715.5]], F); zaun(W, [[b, -715.5], [689.5, -715.5], [689.5, -248.5], [b, -248.5]], Z); zaun(W, [[b, -248.5], [a, -248.5]], F); zaun(W, [[a, -248.5], [394.7, -248.5], [394.7, -395.5]], Z);
-    zaun(W, [[394.7, -493.2], [483.6, -493.2], [483.6, -512.8], [512, -512.8], [512, -511.8]], Z); zaun(W, [[512, -488.2], [512, -484.2]], Z); zaun(W, [[525.6, -403.6], [528.4, -403.6], [528.4, -345], [394.7, -345]], Z);
+    zaun(W, [[394.7, -493.2], [483.6, -493.2], [483.6, -512.8], [512, -512.8], [512, -511.8]], Z); zaun(W, [[512, -488.2], [512, -484.2]], Z); zaun(W, [[525.6, -403.6], [528.4, -403.6], [528.4, -248.5]], Z);
     for (const [x, z, q] of [[394.4, -560, -PI / 2], [394.4, -300, -PI / 2], [440, -492.9, 0], [500, -512.5, 0], [440, -345.3, PI], [528.7, -385, PI / 2], [689.8, -480, PI / 2]]) S.add(W, 'SPERRGEBIET', x + sin(q) * .05, 2, z + cos(q) * .05, .9, q, false); }
   // Windsack
   for (const [x, z] of [[628, -330], [628, -640]]) { W.c(x, 3, z, .07, 5.8, '#e9ebec', null, 10); W.c(x, .25, z, .4, .2, '#a9a398', null, 12); for (let i = 0; i < 5; i++) W.c(x - .55 - i * .5, 5.72 - i * .035, z, .34 - i * .04, .5, i % 2 ? '#f4f6f8' : '#ff6a2a', [0, 0, PI / 2], 12, .30 - i * .04); W.solid(x - .15, 0, z - .15, x + .15, 6, z + .15, { cam: false }); }
   for (const z of [-650, -520, -484, -380, -310]) { const x = 530; W.c(x, 6, z, .16, 11.8, '#8f99a3', null, 10); W.p(x + .2, 11.9, z, .5, .3, 3, '#3d4750'); for (const q of [-1, 0, 1]) W.p(x + .4, 11.72, z + q, .4, .1, .7, '#fff3d6', [0, 0, .3], 'lamp'); W.lamps.push([x + 4, z, 11]); W.solid(x - .2, 0, z - .2, x + .2, 12, z + .2, { cam: false }); }
-  for (let i = 0; i < 26; i++) { const x = r.r(402, 478), z = r() < .5 ? r.r(-705, -500) : r.r(-388, -256); W.tree(x, z, r.r(.9, 1.35), .15); } for (let i = 0; i < 10; i++) W.bench(493.6, -480 + i * 8, -PI / 2); for (const z of [-472, -438, -408]) W.bin(493.4, z);
+  for (let i = 0; i < 26; i++) { const x = r.r(402, 478), z = r() < .5 ? r.r(-705, -500) : r.r(-388, -256); if (!imPark(x, z)) W.tree(x, z, r.r(.9, 1.35), .15); } for (let i = 0; i < 10; i++) W.bench(493.6, -480 + i * 8, -PI / 2); for (const z of [-472, -438, -408]) W.bin(493.4, z);
   /* ---------- eigener Landeplatz ---------- */
   const p = PAD; W.box('concrete', 224, -5, 307, 32, 5.14, 170, '#8d867b', { faces: 'nsew', uv: [3, 3] }); W.box('concrete', 204.5, -3, 254, 7.2, 3.14, 8, '#8d867b', { faces: 'ns', uv: [3, 3] });
   flaechen(W, [208, 222, 240, 392, 'concrete', BE, 6], [[p.x - 10, p.z0 + 22, p.x + 10, p.z1, 'asphalt', '#85868b']], .15); W.flat('paving', 204.5, 254, 7.2, 8, .152, '#c2bbb0', 4);

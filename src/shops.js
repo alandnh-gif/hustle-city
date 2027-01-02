@@ -1,6 +1,8 @@
 /* Innenraeume: begehbare Laeden im Erdgeschoss und eigene Raeume (Wohnung, Villa, Klinik ...). */
 import * as THREE from 'three';
-import { canvas, rng, cvTex } from './util.js';
+import { canvas, rng, cvTex, hyp } from './util.js';
+import { B as BIEG, hin, her } from './biegen.js';
+import { G } from './state.js';
 const { sin, cos, PI, min, max } = Math;
 export const KIND = { 'SPÄTI 24': 'markt', 'KIOSK OSTKIND': 'markt', 'WESTTANK': 'markt', 'BÄCKEREI KRUME': 'back', 'DÖNER PALAST': 'essen', 'NUDELBAR': 'essen', 'EISDIELE GELATO': 'essen', 'CAFÉ LICHT': 'essen', 'BARBER BROS': 'friseur', 'BOUTIQUE NOVA': 'mode', 'WASCHSALON': 'wasch', 'WAFFEN BRANDT': 'waffen', 'HANDY-KLINIK': 'technik', 'MUSIKHAUS KLANG': 'technik', 'SPIELHALLE': 'technik', 'AUTOWERK': 'werk' };
 /* Aussehen: Wand, unterer Wandstreifen, Boden, Bodenfarbe, Decke, Lampe, Thekenfront, Platte */
@@ -12,6 +14,7 @@ const STIL = {
 };
 export const ladenLicht = n => STIL[n]?.[6] || '#ffe2b8';
 export const isShop = n => !!KIND[n];
+/* Haeuser mit eigenem grossem Raum (rooms.js) */ export const HOHL = new Set(['KLINIKUM', 'GYM EISENHERZ']);
 
 export function initInn(W) {
   const M = W.M, self = (m, k, e) => { const f = THREE.Material.prototype.onBeforeCompile; m.onBeforeCompile = function (q) { f.call(this, q); q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ${e};`); }; m.customProgramCacheKey = () => 'inn' + k; return m; };
@@ -28,12 +31,15 @@ function goods() { // 4 Felder: Regal, Kuehlschrank, Brot, Kleidung
   for (let s = 0; s < 4; s++) { const y = s * 128; x.fillStyle = '#8a6238'; x.fillRect(512, y + 108, 256, 12); for (let i = 0; i < 6; i++) { x.fillStyle = r.pick(['#c98a45', '#b87333', '#d9a35c', '#a8652c']); x.beginPath(); x.ellipse(534 + i * 42, y + 90, 21, 17 + r() * 6, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,230,180,.6)'; x.lineWidth = 3; for (let k = -1; k < 2; k++) { x.beginPath(); x.moveTo(528 + i * 42 + k * 9, y + 80); x.lineTo(536 + i * 42 + k * 9, y + 94); x.stroke(); } } }
   for (let s = 0; s < 2; s++) { const y = s * 256; x.fillStyle = '#e9e2d6'; x.fillRect(768, y, 256, 256); x.fillStyle = '#777'; x.fillRect(768, y + 26, 256, 6); for (let i = 0; i < 9; i++) { x.fillStyle = r.pick(P); const X = 780 + i * 27; x.beginPath(); x.moveTo(X, y + 60); x.lineTo(X + 12, y + 36); x.lineTo(X + 24, y + 60); x.lineTo(X + 25, y + 200 + r() * 30); x.lineTo(X - 1, y + 200 + r() * 30); x.fill(); } } return T(c); }
 
+/* gedrehter Quader aus vielen kleinen geraden Kaesten (nur der Rand, innen hohl) */
+function schraeg(W, P, a, u0, y0, v0, u1, y1, v1, o) { if (u0 > u1) [u0, u1] = [u1, u0]; if (v0 > v1) [v0, v1] = [v1, v0]; const A = u1 - u0, B = v1 - v0, q = min(.42, max(.14, min(A, B))), n = max(1, Math.ceil(A / q - .01)), m = max(1, Math.ceil(B / q - .01)), k = (abs(cos(a)) + abs(sin(a))) * .46; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { if (!o?.voll && i && j && i < n - 1 && j < m - 1) continue; const [x, z] = P(u0 + (i + .5) / n * A, v0 + (j + .5) / m * B), hx = A / n * k, hz = B / m * k, e = max(hx, hz); W.solid(x - e, y0, z - e, x + e, y1, z + e, o); } }
 /* Rechner fuer einen Raum: u nach rechts, v nach aussen (Tuer bei 0,0) */
 export function frame(W, x, y, z, a, m0 = 'inn') { const P = (u, v) => [x + cos(a) * u + sin(a) * v, z - sin(a) * u + cos(a) * v]; const F = { W, a, y, P,
-  b(u, h, v, su, sh, sv, c, m = m0, r = 0) { const [X, Z] = P(u, v); W.p(X, y + h, Z, su, sh, sv, c, [0, a + r, 0], m); },
+  b(u, h, v, su, sh, sv, c, m = m0, r = 0) { const [X, Z] = P(u, v); if (!(X + Z + h + su + sh + sv + r + y > -1e9)) console.warn('NaN ' + [u, h, v, su, sh, sv, r, y] + new Error().stack.slice(0, 700)); W.p(X, y + h, Z, su, sh, sv, c, [0, a + r, 0], m); },
   c(u, h, v, r, H, c, r2, seg = 14, m = m0) { const [X, Z] = P(u, v); W.c(X, y + h, Z, r, H, c, null, seg, r2 ?? r, m); },
   pic(m, u, h, v, w, H, ang, uv, c = '#fff') { const [X, Z] = P(u, v); W.pic(m, X, y + h, Z, w, H, a + ang, uv, c); },
-  s(u0, h0, v0, u1, h1, v1, o) { const [X0, Z0] = P(u0, v0), [X1, Z1] = P(u1, v1); return W.solid(min(X0, X1), y + h0, min(Z0, Z1), max(X0, X1), y + h1, max(Z0, Z1), o); },
+  s(u0, h0, v0, u1, h1, v1, o) { if (abs(sin(2 * a)) > .02) return schraeg(W, P, a, u0, y + h0, v0, u1, y + h1, v1, o); const [X0, Z0] = P(u0, v0), [X1, Z1] = P(u1, v1); return W.solid(min(X0, X1), y + h0, min(Z0, Z1), max(X0, X1), y + h1, max(Z0, Z1), o); },
+  tuer(u, v, r, w, h, art, c, zu, o = {}) { const [X, Z] = P(u, v), t = { ...o, x: X, z: Z, y: y + (o.y || 0), a: a + r, w, h, art, c, zu }; W.tuer.push(t); return t; },
   mod(k, u, h, v, r = 0, s = 1, t) { const [X, Z] = P(u, v); W.mod.add(k, X, y + h, Z, a + r, s, t); },
   floor(m, u0, v0, u1, v1, h, c, t = 2, up = 1) { const A = P(u0, v1), B = P(u1, v1), C = P(u1, v0), D = P(u0, v0), q = [[A[0], y + h, A[1]], [B[0], y + h, B[1]], [C[0], y + h, C[1]], [D[0], y + h, D[1]]]; if (up < 0) q.reverse(); W.B.quad(m, ...q, [0, up, 0], [u0 / t, v1 / t, u1 / t, v1 / t, u1 / t, v0 / t, u0 / t, v0 / t], c); } }; return F; }
 /* Moebel */
@@ -77,23 +83,47 @@ export function shopRoom(W, name, x, y, z, a, along, depth, wallC) {
   F.b(0, .5, -d + .012, w, 1, .024, wd2); F.b(0, 1.02, -d + .02, w, .05, .04, tt); for (const s of [-1, 1]) { F.b(s * (w / 2 - .012), .5, -d / 2 - .12, .024, 1, d - .24, wd2); F.b(s * (w / 2 - .02), 1.02, -d / 2 - .12, .04, .05, d - .24, tt); }
 F.floor('inn', -w / 2, -d, w / 2, 0, 3.12, cc, 2, -1);
   F.b(0, 1.55, -d - .05, w, 3.1, .1, wc); for (const s of [-1, 1]) { F.b(s * (w / 2 + .05), 1.55, -d / 2 - .12, .1, 3.1, d - .24, wc); const L = (along - w) / 2; F.b(s * (w / 2 + L / 2), 1.7, -.12, L, 3.4, .24, wallC, 'concrete'); const g = w / 2 - .95, m = s * (.95 + g / 2); F.b(m, .28, -.1, g, .56, .2, wallC, 'concrete'); F.b(m, .58, -.08, g, .06, .28, '#cfc8ba'); F.b(m, 1.62, -.1, g, 2.06, .02, '#cfe3e8', 'glass'); const n = Math.round(g / 1.5); for (let i = 0; i <= n; i++) F.b(s * (.95 + g * i / n), 1.6, -.1, .06, 2.1, .08, '#23272a'); F.b(m, 2.62, -.1, g, .06, .08, '#23272a'); F.s(s * .82, 0, -.22, s * along / 2, 3.4, .02); }
-  F.b(0, 3.0, -.1, w, .8, .2, wallC, 'concrete'); F.b(0, .045, .25, 1.7, .05, .7, '#6d675e'); F.b(-.8, 1.25, -.62, .05, 2.4, 1.0, '#2b3034'); F.b(-.8, 1.25, -.62, .07, 2.0, .7, '#bcd3da', 'glass'); for (const s of [-1, 1]) F.b(s * .86, 1.3, -.1, .1, 2.6, .24, '#2b3034');
+  F.b(0, 3.0, -.1, w, .8, .2, wallC, 'concrete'); F.b(0, .045, .25, 1.7, .05, .7, '#6d675e'); F.tuer(0, -.1, 0, 1.62, 2.5, 'glas', '#2b3034', null, { zwei: 1 }); for (const s of [-1, 1]) F.b(s * .86, 1.3, -.1, .1, 2.6, .24, '#2b3034');
   F.s(-along / 2, 3.1, -depth, along / 2, 3.4, 0); F.s(-along / 2, 0, -depth, along / 2, 3.4, -d); for (const s of [-1, 1]) F.s(s * w / 2, 0, -d, s * along / 2, 3.4, 0);
   const cu = -w / 2 + 1.5; theke(F, -w / 2 + .1, k === 'waffen' ? w / 2 - 1.1 : -w / 2 + 2.9, -d + 1.55, tc, tt); const tl = (k === 'waffen' ? w - 1.2 : 2.8), tm = -w / 2 + .1 + tl / 2; F.b(tm, .1, -d + 1.87, tl, .14, .02, '#23272b'); F.b(tm, .92, -d + 1.87, tl, .035, .03, tt); for (let i = 1; i < floor(tl / .7); i++) F.b(-w / 2 + .1 + i * tl / floor(tl / .7), .5, -d + 1.866, .02, .72, .02, 'rgb(40,36,32)'); DECO[st](F, w, d);
   for (let v = -1.4; v > -d + .6; v -= 2.2) for (const u of w > 5 ? [-w / 4, w / 4] : [0]) F.b(u, 3.08, v, 1.2, .05, .3, lc, 'innlamp');
   const [tx, tz] = F.P(cu + .3, -d + 2.35), [nx, nz] = F.P(cu, -d + .85), [ix, iz] = F.P(0, -d / 2), s = { name, kind: k, st, x: tx, z: tz, y, h: a + PI, clerk: [nx, nz, a], door: F.P(0, 1.2), mid: [ix, iz], a, w, d, till: [...F.P(cu + .5, -d + 1.5)], closed: 0 }; W.shops.push(s); return s;
 }
 
-/* Eigene Raeume: schweben hoch ueber ihrer Haustuer, Zugang mit kurzer Blende */
-export const RY = 300;
-export function room(W, id, door, w, d, wall, floorM, deco, o = {}) {
-  const y = RY + (W.roomN = (W.roomN || 0) + 1) * 14, h = o.h || 2.9, x = o.ort?.x ?? door.x, z = o.ort?.z ?? door.z, F = frame(W, x, y, z, 0), fc = o.fc || '#e2d8c8';
-  W.decks.push({ x0: x - w / 2 - 1, x1: x + w / 2 + 1, z0: z - d - 1, z1: z + 1, y0: y, y1: y }); if (!o.leer) F.floor(floorM, -w / 2, -d, w / 2, 0, 0, fc, 1.8); F.floor('inn', -w / 2, -d, w / 2, 0, h, o.ceil || '#e6e3db', 2, -1); if (!o.leer) W.box('concrete', x, y - .5, z - d / 2, w + 2, .45, d + 2, '#777');
-  F.s(-w / 2 - .4, 0, .0, w / 2 + .4, h, .4); F.s(-w / 2 - .4, 0, -d - .4, w / 2 + .4, h, -d); for (const s of [-1, 1]) F.s(s * w / 2, 0, -d, s * (w / 2 + .4), h, 0);
-  const win = o.win || []; // Fensterfronten: Seite n/e/w -> Glas statt Wand
-  const panel = (sd) => { const g = win.includes(sd), L = sd === 'n' || sd === 's' ? w : d, r = { s: PI, n: 0, e: -PI / 2, w: PI / 2 }[sd], P = { s: [0, .05], n: [0, -d - .05], e: [w / 2 + .05, -d / 2], w: [-w / 2 - .05, -d / 2] }[sd]; if (!g) { F.b(P[0], h / 2, P[1], L, h, .1, wall, undefined, r); F.b(P[0] + sin(r) * .06, .08, P[1] + cos(r) * .06, L, .16, .04, '#efe9dd', undefined, r); } else { F.b(P[0], .05, P[1], L, .1, .1, '#23272a', undefined, r); F.b(P[0], h - .1, P[1], L, .2, .1, '#23272a', undefined, r); const n = Math.max(2, Math.round(L / 2)); for (let i = 0; i <= n; i++) { const t = -L / 2 + L * i / n; F.b(P[0] + cos(r) * t, h / 2, P[1] - sin(r) * t, .07, h, .1, '#23272a', undefined, r); } F.b(P[0], h / 2, P[1], L, h - .2, .02, '#cfe3e8', 'glass', r); } }; for (const s of 'snew') panel(s);
-  F.b(0, 1.08, -.02, 1.0, 2.15, .06, o.door || '#5b3a26'); F.b(0, 1.12, -.0, 1.2, 2.3, .05, '#efe9dd'); F.b(.38, 1.05, -.08, .05, .14, .06, '#c9a04a');
-  const nl = Math.max(1, Math.round(w / 3.5)), ml = Math.max(1, Math.round(d / 3.5)); if (o.licht !== 0) for (let i = 0; i < nl; i++) for (let j = 0; j < ml; j++) F.b(-w / 2 + w * (i + .5) / nl, h - .03, -d * (j + .5) / ml, .9, .05, .3, '#fff4dc', 'innlamp');
-  const R = W.rooms[id] = { id, x, y, z, w, d, h, F, ort: o.ort, out: { x: door.x, z: door.z, y: door.y ?? 0, h: door.h ?? 0 }, spawn: { x, z: z - 1.1, h: PI }, at: (u, v) => F.P(u, v) }; deco(F, w, d, R); return R;
+/* ---------- Echte Raeume in echten Haeusern ---------- */
+/* Wand mit Oeffnungen. Mitte (uc, vc), Blick nach innen = (sin r, cos r), t laeuft entlang (cos r, -sin r).
+   loch: { t, b, h0, h1, k: 'tuer'|'glas'|'offen', art, c, zu, zwei } */
+export function wand(F, uc, vc, r, L, h, loch, c, o = {}) {
+  const D = o.dick || .12, C = cos(r), S = sin(r), W = F.W, m = o.m, P = (t, q = 0) => [uc + C * t + S * q, vc - S * t + C * q], put = (t, y, l, H, cc, d = D, mm = m, q = 0) => { const [u, v] = P(t, q); F.b(u, y, v, l, H, d, cc, mm, r); }, fest = (t0, h0, t1, h1, e) => { const [a, b] = P(t0, -D / 2), [x, y] = P(t1, D / 2); F.s(min(a, x), h0, min(b, y), max(a, x), h1, max(b, y), e); };
+  const H2 = o.hoch || h, st = (t0, t1, y0, y1) => { if (t1 - t0 < .01 || y1 - y0 < .01) return; if (o.aussenF) { o.aussenF(t0, t1, y0, y1); if (y0 < h) put((t0 + t1) / 2, (y0 + min(y1, h)) / 2, t1 - t0, min(y1, h) - y0, c, D * .5, undefined, D * .25); } else if (o.aussen) { put((t0 + t1) / 2, (y0 + min(y1, h)) / 2, t1 - t0, min(y1, h) - y0, c, D * .5, undefined, D * .25); put((t0 + t1) / 2, (y0 + y1) / 2, t1 - t0, y1 - y0, o.aussen, D * .5, 'concrete', -D * .25); } else put((t0 + t1) / 2, (y0 + y1) / 2, t1 - t0, y1 - y0, c); if (y0 < .01 && o.leiste !== 0) put((t0 + t1) / 2, .07, t1 - t0, .14, o.leiste || '#efe9dd', .02, undefined, D / 2 + .01); };
+  let t = -L / 2; for (const q of [...loch].sort((a, b) => a.t - b.t)) { const a = q.t - q.b / 2, b = q.t + q.b / 2, h0 = q.h0 || 0, h1 = q.h1, R = o.rahmen || '#23272a'; st(t, a, 0, H2); fest(t, 0, a, H2); st(a, b, h1, H2); if (h1 < H2) fest(a, h1, b, H2, { cam: h1 < 2.4 }); if (h0 > 0) { st(a, b, 0, h0); }
+    if (q.k === 'glas') { fest(a, 0, b, h1, { cam: false }); put(q.t, (h0 + h1) / 2, q.b, h1 - h0, '#cfe3e8', .02, 'glass'); const n = max(1, Math.round(q.b / (q.teil || 1.5))); for (let i = 0; i <= n; i++) put(a + q.b * i / n, (h0 + h1) / 2, .06, h1 - h0, R, .08); for (const y of [h0 + .03, h1 - .03]) put(q.t, y, q.b, .06, R, .08); }
+    else if (q.k === 'tuer') { const z = q.rahmen || '#e6e0d4'; for (const s of [-1, 1]) put(q.t + s * (q.b / 2 + .03), h1 / 2, .09, h1 + .06, z, D + .05); put(q.t, h1 + .04, q.b + .15, .09, z, D + .05); const [u, v] = P(q.t); F.tuer(u, v, r + PI, q.b, h1 - .02, q.art || 'holz', q.c, q.zu, q); }
+    t = b; } st(t, L / 2, 0, H2); fest(t, 0, L / 2, H2);
 }
+/* Treppe: Fuss bei (u, v), steigt in Richtung (sin r, cos r); n Stufen */
+export function treppe(F, u, v, r, H, L, b, c = '#8a6a48', gel = [1, 1]) { const n = Math.round(H / .175), S = sin(r), C = cos(r), q = abs(C) > .5; for (let i = 0; i < n; i++) { const e = L / n, t = (i + .5) * e, y = (i + 1) * H / n, U = u + S * t, V = v + C * t; F.b(U, y - .025, V, b, .05, e + .03, c, undefined, r); F.b(U - S * e * .48, y - H / n / 2, V - C * e * .48, b - .04, H / n, .02, '#efe9dd', undefined, r); const X = q ? b / 2 : e / 2, Y = q ? e / 2 : b / 2; F.s(U - X, max(0, y - .5), V - Y, U + X, y, V + Y, { cam: false }); }
+  for (const s of [-1, 1]) { if (!gel[s > 0 ? 1 : 0]) continue; const k = s * (b / 2 - .03), X = C * k, Z = -S * k; for (let i = 0; i < n; i += 2) { const t = (i + .5) * L / n, y = (i + 1) * H / n; F.b(u + S * t + X, y + .45, v + C * t + Z, .03, .9, .03, '#2b2d30', undefined, r); } const len = hyp(H, L), m = L / 2, W = F.W, [x, z] = F.P(u + S * m + X, v + C * m + Z); W.p(x, F.y + H / 2 + .98, z, .06, .05, len, '#6b4a30', [-Math.atan2(H, L), F.a + r, 0], 'inn'); } }
+/* Gelaender oben */
+export function gelaender(F, u0, v0, u1, v1, y = 0, c = '#2b2d30', glas) { const L = hyp(u1 - u0, v1 - v0), r = Math.atan2(u1 - u0, v1 - v0), um = (u0 + u1) / 2, vm = (v0 + v1) / 2; F.b(um, y + .98, vm, .06, .05, L, '#6b4a30', undefined, r); if (glas) F.b(um, y + .5, vm, .02, .84, L, '#cfe3e8', 'glass', r); else for (let i = 0; i <= L / .14; i++) F.b(u0 + (u1 - u0) * i * .14 / L, y + .48, v0 + (v1 - v0) * i * .14 / L, .02, .96, .02, c, undefined, r); F.s(min(u0, u1) - .05, y, min(v0, v1) - .05, max(u0, u1) + .05, y + 1.02, max(v0, v1) + .05, { cam: false }); }
+/* Raum im Erdgeschoss. q = { x, z, y, a }: Mitte der Hausfront (Boden innen), a = Blick nach draussen.
+   o.tuer = { t, b, h1, art, c, zu, zwei }, t zaehlt nach rechts von drinnen nach draussen gesehen negativ -> hier in u angegeben */
+export function room(W, id, q, w, d, wall, floorM, deco, o = {}) {
+  const { x, y, z, a } = q, h = o.h || 2.9, F = frame(W, x, y, z, a), fc = o.fc || '#e2d8c8', al = o.along || w + .6, tf = o.tief || d + .6, D = o.dick || .28, T = { b: 1.1, h1: 2.2, ...o.tuer, k: 'tuer' }, tu = T.u || 0, um = o.um || 0, fm = o.rand && (o.aussen || o.aussenF) ? (o.rand[0] + o.rand[1]) / 2 : um, g = o.etage || h + .3;
+  W.boden.push({ x, z, s: sin(a), c: cos(a), u0: um - w / 2 - .1, u1: um + w / 2 + .1, v0: -d - .1, v1: .12, y });
+  if (!o.leer) F.floor(floorM, um - w / 2 - .02, -d - .02, um + w / 2 + .02, .02, .012, fc, o.kachel || 1.8); if (o.decke !== 0) F.floor('inn', um - w / 2, -d, um + w / 2, 0, h, o.ceil || '#e6e3db', 2, -1);
+  const fen = o.fen || {}, map = (L, f) => (L || []).map(e => ({ k: 'glas', teil: 1.5, ...e, t: f(e.u ?? e.v) })); if (o.waende !== 0) {
+    wand(F, o.rand && (o.aussen || o.aussenF) ? (o.rand[0] + o.rand[1]) / 2 : um, -D / 2 - (o.aussen || o.aussenF ? 0 : .04), PI, o.rand && (o.aussen || o.aussenF) ? o.rand[1] - o.rand[0] : o.aussen ? al : w, h, [{ ...T, t: fm - tu }, ...map(fen.s, u => fm - u)], wall, { dick: D, aussen: o.aussen, aussenF: o.aussenF && ((t0, t1, y0, y1) => o.aussenF(fm - t1, fm - t0, y0, y1)), hoch: o.aussen || o.aussenF ? g : h, leiste: o.leiste, rahmen: o.rahmen });
+    wand(F, um, -d - .06, 0, w, h, map(fen.n, u => u - um), wall, { leiste: o.leiste, rahmen: o.rahmen }); wand(F, um + w / 2 + .06, -d / 2, -PI / 2, d, h, map(fen.e, v => v + d / 2), wall, { leiste: o.leiste, rahmen: o.rahmen }); wand(F, um - w / 2 - .06, -d / 2, PI / 2, d, h, map(fen.w, v => -v - d / 2), wall, { leiste: o.leiste, rahmen: o.rahmen }); }
+  /* Haus drumherum ist fest: Seiten, Rueckseite, alles ueber der Decke */
+  if (o.huelle !== 0) { const [A0, A1] = o.rand || [-al / 2, al / 2], q0 = um - w / 2 - .12, q1 = um + w / 2 + .12; if (q0 > A0 + .1) F.s(A0, 0, -tf, q0, h, -D); if (q1 < A1 - .1) F.s(q1, 0, -tf, A1, h, -D); if (tf > d + .2) F.s(A0, 0, -tf, A1, h, -d - .12); F.s(A0, h, -tf, A1, o.oben || h + 1, -.02, { voll: 1 }); }
+  const nl = max(1, Math.round(w / 3.5)), ml = max(1, Math.round(d / 3.5)); if (o.licht !== 0) for (let i = 0; i < nl; i++) for (let j = 0; j < ml; j++) { const u = um - w / 2 + w * (i + .5) / nl, v = -d * (j + .5) / ml; F.b(u, h - .03, v, .9, .05, .3, '#fff4dc', 'innlamp'); }
+  { const [X, Z] = F.P(um, -d / 2); W.lights.push([X, y + h - .5, Z, o.lampe || '#ffe9c8', o.hell ?? 20, 14]); }
+  const [dx, dz] = F.P(tu, 0), [ax, az] = F.P(tu, 1.0), [sx, sz] = F.P(tu, -1.3), R = W.rooms[id] = { id, x: dx, y, z: dz, w, d, h, F, a, um, tu, hoch: o.hoch || h, out: { x: ax, z: az, y: o.yAus ?? y, h: a }, spawn: { x: sx, z: sz, h: a + PI }, at: (u, v) => BIEG.an ? hin(...F.P(u, v)) : F.P(u, v), leute: [] };
+  R.innen = (X, Y, Z, e = 0) => { if (Y < y - 1 || Y > y + R.hoch) return false; if (BIEG.an) [X, Z] = her(X, Z); const bx = X - x, bz = Z - z, u = bx * cos(a) - bz * sin(a), v = bx * sin(a) + bz * cos(a); if (v > -.15 + e || v < -d - e || u < um - w / 2 - e || u > um + w / 2 + e) return false; R.lu = u; R.lv = v; return true; };
+  deco(F, w, d, R); /* Eingang freihalten: Baenke, Hydranten und Schilder vor der Tuer wegnehmen */ { const vor = (X, Z, e) => { const bx = X - x, bz = Z - z, u = bx * cos(a) - bz * sin(a) - tu, v = bx * sin(a) + bz * cos(a); return abs(u) < T.b / 2 + e && v > .15 && v < 3.4; }; for (const b of W.boxes) if (b.on && b.y1 > y + .25 && b.y0 < y + 2 && b.x1 - b.x0 < 3 && b.z1 - b.z0 < 3 && vor((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, .55 + min(b.x1 - b.x0, b.z1 - b.z0) * 0 + (b.x1 - b.x0 + b.z1 - b.z0) * .2)) b.on = false; for (const [k, l] of W.mod.m) if (!/^(g?stadt|g?villa|g?fach|g?reihe|gy_|bo_|fen|klima)/.test(k)) for (const e of l) if (e[1] < y + 1 && e[1] > y - 2 && vor(e[0], e[2], .9)) e[4] = 0; }
+  return R;
+}
+/* In welchem Raum steht jemand? */
+export function raumBei(x, y, z, e = 0) { const L = G.world.rooms; for (const k in L) { const r = L[k]; if (Math.abs(r.x - x) < 45 && Math.abs(r.z - z) < 45 && r.innen(x, y, z, e)) return r; } return null; }
 export const FUR = { regal, theke, tisch, stuhl, sofa, bett, bild, pflanze, tv };

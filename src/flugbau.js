@@ -1,5 +1,7 @@
 /* Flughafen: stellt die Blender-Modelle auf (Terminal, Tower, Hangars, Bruecke, Fahrzeuge), Schiebetueren, Radar, Leute. */
 import * as THREE from 'three';
+import { bau } from './tueren.js';
+import { propMat } from './models.js';
 import { G } from './state.js';
 import { model } from './models.js';
 import { luftTeil, luftGlas, luftLack } from './luftlack.js';
@@ -68,7 +70,7 @@ export class Flugbau {
     else if (D > 90 && this.lotsen) { for (const m of this.lotsen) if (!m.gone) m.remove(); this.lotsen = null; }
   }
   /* Aufzug: unten in der Halle und oben in der Kanzel */
-  aufzug(P, o) { const p = P.h.pos, O = TOWER, oben = p.y > 20, l = hyp(p.x - (O.x - (oben ? 2.3 : 3.9)), p.z - O.z); if (l > 1.5) return; o.push({ l, label: oben ? 'Aufzug nach unten' : 'Aufzug zur Kanzel', f: () => { if (G.fadeBusy || P.act) return; if (G.wanted.level) return G.ui.toast('Nicht, solange du gesucht wirst', 'bad'); P.gone = true; G.audio.play('tor', .6); G.fade(oben ? 'Empfang' : 'Kanzel', 1.9, () => { const a = oben ? 4.7 : 3; P.tp(O.x - a, O.z, 0, oben ? 1 : O.y + .4); G.dog?.nachholen?.(); if (!oben) this.oben(0, G.night || 0); G.camSnap = true; G.env.update(0, true); }, () => { P.gone = false; G.audio.play('ui'); if (!oben) { G.stats.tower = (G.stats.tower || 0) + 1; G.ui.toast('Willkommen in der Kanzel. Durch die Tür geht es auf den Balkon.'); } }); } }); }
+  aufzug(P, o) { const p = P.h.pos, O = TOWER, oben = p.y > 20, l = hyp(p.x - (O.x - (oben ? 2.3 : 3.9)), p.z - O.z); if (l > 1.5) return; o.push({ l, label: oben ? 'Aufzug nach unten' : 'Aufzug zur Kanzel', f: () => { if (G.fadeBusy || P.act) return; if (G.wanted.level) return G.ui.toast('Nicht, solange du gesucht wirst', 'bad'); liftFahrt(P, O, oben, () => { if (!oben) this.oben(0, G.night || 0); }); } }); }
   /* Personal und Reisende, nur wenn Jamy in der Naehe ist */
   leute(D) {
     if (D < 75 && !this.gaeste && !G.cine.on && !G.noSpawn) { const L = this.gaeste = [], X = TERM.x, Z = TERM.z, N = (x, z, h, o = {}) => { const m = new Npc(X + x, Z + z, { h, fixed: true }); m.keep = true; if (o.y) m.h.pos.y = m.gy = o.y; L.push(m); return m; }; for (const k of [0, 2, 4].slice(0, q3(1, 2, 3, 3))) N(-3.1, -35.4 + k * 3.5, -PI / 2); N(-8.5, 3.4, -PI / 2); N(9.3, 29.6, -PI / 2); N(9.3, 36, -PI / 2); N(10.2, -18.4, -PI / 2); if (G.quality) { N(12.9, TERM.br - 3, -PI / 2, { y: 2.905 }); N(-5.6, -31.7, PI / 2); N(-5.5, -24.6, PI / 2); N(-6.9, 23, PI / 2); N(6.2, 36.4, PI / 2); } if (G.quality > 1) for (let i = 0; i < 5; i++) N(rnd(-11, 3), rnd(-12, 1), rnd(6)); }
@@ -77,3 +79,14 @@ export class Flugbau {
 }
 const glanz = mk(() => { const [c, x] = canvas(64, 64), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return cvTex(c); });
 const q3 = (...a) => a[G.quality]; void pick; void min; void sin; void cos;
+
+/* sichtbare Fahrt in der Kabine: einsteigen, hochfahren, aussteigen */
+let KAB = null;
+function liftFahrt(P, O, oben, fertig) {
+  if (!KAB) { const B = bau(), K = bau(), m = '#c9ced2', d = '#8b939a'; B.box(0, .02, 0, 2, .04, 2, '#3a3f45'); B.box(0, 2.5, 0, 2, .05, 2, '#e8ecee'); for (const s of [-1, 1]) { B.box(0, 1.25, s * .99, 2, 2.5, .03, m); B.box(0, 1, s * .93, 1.7, .05, .05, '#e9d9a8'); for (let i = -1; i < 2; i++) B.box(i * .62, 1.25, s * .97, .02, 2.4, .01, d); } B.box(.99, 1.25, 0, .03, 2.5, 2, m); B.box(-.98, 1.35, .78, .03, .5, .22, '#23272b'); for (let i = 0; i < 4; i++) B.box(-.955, 1.2 + i * .1, .78, .01, .05, .05, i === 3 ? '#ffd36b' : '#e8ecee'); B.box(-.98, 1.25, .8, .02, 2.5, .36, d); B.box(-.98, 1.25, -.8, .02, 2.5, .36, d); B.box(-.98, 2.4, 0, .02, .2, 2, d);
+    const g = new THREE.Group(), k = new THREE.Mesh(B.geo(), propMat), L = []; g.add(k); for (const s of [-1, 1]) { const f = bau(); f.box(0, 1.15, 0, .03, 2.3, .62, '#aeb6bc'); f.box(-.01, 1.15, -s * .3, .034, 2.3, .012, '#5a6268'); const q = new THREE.Mesh(f.geo(), propMat); q.userData.s = s; g.add(q); L.push(q); } const la = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ color: '#fff6e2' })); la.rotation.x = Math.PI / 2; la.position.y = 2.46; g.add(la); const li = new THREE.PointLight('#fff2dc', 5, 4, 1.6); li.position.y = 2.2; g.add(li); K.box(0, 0, 0, .1, .1, .1, d); g.visible = false; G.scene.add(g); KAB = { g, L, li }; }
+  const p = P.h.pos, y0 = oben ? O.y : .15, y1 = oben ? .15 : O.y, x0 = p.x, z0 = p.z, a = oben ? 4.7 : 3, C = KAB, T = 6.95; let t = 0, ton = 0; P.gone = true; C.g.visible = true; C.g.position.set(O.x, y0, O.z); G.audio.play('tor', .6);
+  G.fahrt = { cam(dt, K) { t += Math.min(dt, .05); const e = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, rein = e(t / 1.1), f = e((t - 1.9) / 4), raus = e((t - 6.5) / 1), y = y0 + (y1 - y0) * f, tuer = t < 1.9 ? 1 - e((t - 1.1) / .7) : e((t - 5.9) / .6), h = P.h; C.g.position.y = y; for (const q of C.L) q.position.set(-.98, 0, q.userData.s * (.31 + tuer * .5)); if (t < 1.1) { p.x = x0 + (O.x - x0) * rein; p.z = z0 + (O.z - z0) * rein; h.h = Math.PI / 2; h.vx = 1.6; } else if (t < 6.5) { p.x = O.x; p.z = O.z; h.vx = 0; h.h += ((Math.PI * 1.5) - h.h) * Math.min(1, dt * 5); } else { p.x = O.x - a * raus; h.vx = -2; } p.y = y; h.mesh.visible = true; if (!ton && t > 1.9) { ton = 1; G.audio.noise(3.8, 120, .06, 'lowpass', 1); } h.animate(dt); p.y = y; h.mesh.position.y = y + (h.lift || 0);
+    K.position.set(O.x + .72, y + 2.1, O.z - .68); K.lookAt(O.x - .5, y + 1.15, O.z + .3); K.fov = 82; K.updateProjectionMatrix(); K.getWorldDirection(G.cf); G.focus.set(p.x, y, p.z);
+    if (t >= T) { G.fahrt = null; C.g.visible = false; P.tp(O.x - a, O.z, -Math.PI / 2, oben ? 1 : O.y + .4); P.gone = false; G.yaw = -Math.PI / 2; G.camSnap = true; K.fov = 58; K.updateProjectionMatrix(); G.dog?.nachholen?.(); fertig(); G.audio.play('ui'); if (!oben) { G.stats.tower = (G.stats.tower || 0) + 1; G.ui.toast('Willkommen in der Kanzel. Durch die Tür geht es auf den Balkon.'); } } return true; } };
+}

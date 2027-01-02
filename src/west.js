@@ -17,7 +17,7 @@ const PI = Math.PI, { sin, cos, abs, max, min, floor } = Math;
 const UP = [0, 1, 0];
 export const HOUSE = { fach0: [7.8, 9.2, 13], fach1: [10.4, 8.4, 10], fach2: [7, 9.8, 15], fach3: [9.6, 9.2, 13], stadt0: [9.2, 9.7, 15], stadt1: [11.7, 9.2, 13], stadt2: [7.8, 9.7, 17], stadt3: [12.7, 10.2, 13], villa0: [21, 12, 7], villa1: [20, 13, 9], villa2: [24.6, 13, 9], villa3: [24, 13, 11], villa4: [20, 13, 12], hof: [13.6, 10, 12], scheune: [11.2, 15.2, 9], reihe0: [7.6, 9.8, 9], reihe1: [7.6, 9.8, 9], reihe2: [7.6, 9.8, 9], kirche: [10.6, 24, 12], tor: [17, 6, 18] };
 /* Haus aus Blender mit gedrehtem Koerper */
-export function haus(W, k, x, z, a, y = westH(x, z)) { W.mod.add(k, x, y, z, a); if (model('g' + k)) W.mod.add('g' + k, x, y, z, a); const [w, d, h] = HOUSE[k]; merkeModell(k, model(k), x, y, z, a); if (k !== 'tor') W.solidR(x, z, y - 2, y + h, w - .3, d - .3, a); W.map2.push([x, z, w, d, a]); return y; }
+export function haus(W, k, x, z, a, y = westH(x, z)) { W.mod.add(k, x, y, z, a); if (model('g' + k)) W.mod.add('g' + k, x, y, z, a); const [w, d, h] = HOUSE[k]; merkeModell(k, model(k), x, y, z, a); if (k !== 'tor') { const n0 = W.boxes.length; W.solidR(x, z, y - 2, y + h, w - .3, d - .3, a); W.hausKasten ||= new Map(); for (let i = n0; i < W.boxes.length; i++) W.hausKasten.set(W.boxes[i], k + x.toFixed(1)); } W.map2.push([x, z, w, d, a]); return y; }
 
 export async function buildWest(W, tick) {
   const r = rng(77), M = W.M, B = W.B;

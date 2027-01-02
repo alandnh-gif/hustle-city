@@ -239,7 +239,7 @@ export class Story {
     if (q.pay) G.later(1.2, () => G.player.gain(q.pay, 'Belohnung')); const cut = typeof q.cut === 'function' ? q.cut() : q.cut; if (cut) { this.play(cut, pick => q.then ? this.play(q.then, () => fin(pick)) : fin(pick)); } else { G.audio.play('quest'); G.ui.big('Geschafft', q.t); G.later(1.8, () => fin()); }
   }
   play(id, done) { const go = () => { if (G.player.gone || G.fadeBusy || G.cine.on) return G.later(.5, go); G.cine.play(SCENES[id](), done); }; go(); }
-  target() { if (this.busy || this.wait > 0) return null; const a = this.task?.at?.() || this.q.at?.(); if (!a) return null; if (G.room && !(a.y > 200)) return { x: G.room.x, z: G.room.z - .5, y: G.room.y }; return { x: a.x, z: a.z, y: a.y > 200 ? a.y : undefined }; }
+  target() { if (this.busy || this.wait > 0) return null; const a = this.task?.at?.() || this.q.at?.(); if (!a) return null; if (G.room && !G.room.innen(a.x, G.room.y + .5, a.z, .3)) return { x: G.room.out.x, z: G.room.out.z, y: G.room.y }; return { x: a.x, z: a.z, y: a.y }; }
   ending() { return this.hon > this.crim + 1 ? 'ehrlich' : this.crim > this.hon + 1 ? 'kriminell' : 'dazwischen'; }
   /* Nebenmissionen */
   sides() { const c = this.main.ch, hot = ['k6_4', 'k6_5', 'k7_1', 'k9_5a', 'k10_4', 'k10_5'].includes(this.main.id); return Object.entries(SIDE).map(([k, S]) => ({ k, S, done: !!this.f.side?.[k], open: c >= S.ch && !hot })); }
