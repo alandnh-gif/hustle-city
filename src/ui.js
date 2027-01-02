@@ -16,6 +16,7 @@ import { WPN, ORDER, give, equip, hud, cycle } from './combat.js';
 import { JOBS } from './jobs.js';
 import { iMenus, IACT, RAR } from './imperium.js';
 import { CH } from './story.js';
+import { FUTTER } from './futter.js';
 import { HBAND } from './hund.js';
 import { opt, optSet } from './opt.js';
 import { SENDER } from './radio.js';
@@ -130,7 +131,7 @@ const off = n => Math.round(n * (G.player.up.werk ? .75 : 1) / 5) * 5, sw = (a, 
 const naheAutos = (x, z, r) => meine().filter(c => !c.sunk && hyp(c.x - x, c.z - z) < r), anz = c => `${c.plate} · Zustand ${Math.round(c.health)} %${c.o.rs !== undefined ? ` · Restaurierung ${c.o.rs}/12` : ''}`;
 const tune = L => '<h3>Tuning-Studio</h3>' + (L.length ? L.map(c => item('tunauf', c.id, TYPES[c.type].n + ' tunen', anz(c), null, { sw: c.color, tag: 'los' })).join('') + '<p class="hint">Erst ansehen, dann kaufen: Im Studio siehst du jedes Teil am Auto, bevor du zahlst.</p>' : '<p class="hint">Hier steht keins deiner Autos. Park eins in der Nähe, dann geht es los.</p>');
 const foodL = L => L.map(k => { const f = FOOD[k]; return item('eat', k, f[0], f[1], f[2]); }).join('');
-const hundShop = () => { const d = G.dog; if (!d) return ''; return '<h3>Für Bruno</h3>' + item('hfut', '', 'Hundefutter', `Im Rucksack: ${d.futter}. Füttern über das Rad`, 4) + HBAND.filter(b => b[2]).map(b => item('hband', b[0], b[1], d.baender.includes(b[0]) ? 'Gehört Bruno' : 'Neu', b[2], { sw: b[3], ...(d.k.bandId === b[0] ? { tag: 'an', on: true } : d.baender.includes(b[0]) ? { tag: 'anlegen' } : {}) })).join(''); };
+const hundShop = () => { const d = G.dog; if (!d) return ''; return '<h3>Für Bruno</h3>' + Object.entries(FUTTER).filter(f => f[1][2]).map(([k, f]) => item('hfut', k, f[0], `${f[1]}. Im Rucksack: ${d.hat(k)}`, f[2])).join('') + '<h3>Halsbänder</h3>' + HBAND.filter(b => b[2]).map(b => item('hband', b[0], b[1], d.baender.includes(b[0]) ? 'Gehört Bruno' : 'Neu', b[2], { sw: b[3], ...(d.k.bandId === b[0] ? { tag: 'an', on: true } : d.baender.includes(b[0]) ? { tag: 'anlegen' } : {}) })).join(''); };
 const balk = (n, v) => `<div class="balk"><span>${n}</span><i><b style="width:${Math.round(v)}%"></b></i><em>${Math.round(v)} %</em></div>`;
 const rng = (k, n, a, z, s) => `<label class="rng"><span>${n}</span><input type="range" data-o="${k}" min="${a}" max="${z}" step="${s}" value="${opt[k]}"><em>${Math.round(opt[k] * 100)} %</em></label>`, padHilfe = () => `<h3>Steuerung mit Controller</h3><ul class="pads">${PADHILFE.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>`;
 const MENUS = {
@@ -142,6 +143,7 @@ const MENUS = {
   wasch: () => ({ t: 'Waschsalon', s: 'Einmal Buntwäsche, bitte.', b: item('wash', '', 'Kleidung waschen', 'Zeugen vergessen, was du anhattest. Fahndungsfoto weg.', 6, G.wanted.level ? { off: true, tag: 'nicht jetzt' } : {}) }),
   schmuck: () => ({ t: 'Juwelier', s: 'Darf ich Ihnen etwas zeigen?', b: item('ring', '', 'Goldkette', 'Reine Angeberei. Dein Ruf freut sich.', 900, G.player.up.kette ? { off: true, tag: 'da' } : {}) }),
   apotheke: () => ({ t: 'Apotheke', s: 'Gute Besserung!', b: item('heal', '30', 'Verband', 'Leben +30', 8) + item('heal', '100', 'Notfallpaket', 'Leben voll', 24) }),
+  futter: () => { const d = G.dog, L = Object.entries(FUTTER).filter(([k]) => d.hat(k) > 0); return { t: 'Bruno füttern', s: 'Was soll er bekommen?', b: balk('Satt', d.satt) + (L.length ? L.map(([k, f]) => item('hgib', k, f[0], f[1], null, { tag: '× ' + d.hat(k) })).join('') : '<p class="hint">Du hast nichts für Bruno dabei. Im Späti gibt es Brot, Würstchen, Knochen und mehr.</p>') }; },
   shop: () => ({ t: G.ui.snackName === 'SPÄTI 24' || !G.ui.shop ? 'SPÄTI 24' : G.ui.snackName, s: G.ui.shop ? 'Was darf’s sein?' : 'Emre: Was darf’s sein?', b: '<h3>Essen und Trinken</h3>' + foodL(['brot', 'doner', 'energy']) + item('bag', '', 'Müsliriegel für den Rucksack', `Im Rucksack: ${G.player.bag}. Essen über das Auswahlrad`, 3) + hundShop() + '<h3>Masken</h3>' + Object.entries(MASKS).map(([k, f]) => { const h = G.player.masks.includes(k); return item('mask', k, f[0], k === 'sturm' ? 'Verdeckt alles' : k === 'tuch' ? 'Verdeckt Mund und Nase' : 'Verdeckt Augen und Haare', f[1], h ? { tag: 'gekauft', off: true } : {}); }).join('') }),
   imbiss: () => ({ t: G.ui.snackName || 'Imbiss', s: 'Setz dich, was möchtest du?', b: foodL(G.ui.snackName === 'STRANDBAR' ? ['saft', 'pommes', 'energy'] : G.ui.snackName === 'NUDELBAR' ? ['teller', 'energy'] : G.ui.snackName === 'DÖNER PALAST' ? ['doner', 'teller', 'energy'] : ['brot', 'energy']) }),
   mia: () => { const p = G.player, c = p.own, s = G.cars.find(q => q.stolen && !q.sold && !q.keep && hyp(q.x - PLACES.yard.x, q.z - PLACES.yard.z) < 22), d = atMia(), v = s && G.carValue(s); return { t: 'Mias Schrott & Teile', s: d ? 'Mia: Na, was macht die Rostlaube?' : 'Mia: Ohne Auto kann ich nichts schrauben. Soll ich es holen?', b: (d ? item('fix', '', 'Komplett reparieren', `Zustand ${Math.round(c.health)} %`, Math.max(5, Math.round((100 - c.health) * .4)), c.health >= 99 ? { off: true, tag: 'top' } : {}) : item('tow', '', 'Rostlaube abschleppen', 'Mia holt sie auf den Hof', 10)) + (s ? item('sell', s.id, 'Geklautes Auto verkaufen', `${s.plate} · Mia stellt keine Fragen`, 0, { tag: '+' + euro(v) }) : '') + (s && s.type !== 'rost' ? item('papiere', s.id, `${TYPES[s.type].n} behalten`, 'Mia besorgt Papiere, dann gehört er dir', Math.round(s.d.p * .45 / 10) * 10) : '') + tune(naheAutos(PLACES.yard.x, PLACES.yard.z, 26)) + '<p class="hint">Mia kauft auch Autos ohne Papiere. Park eins hier auf dem Hof und sprich sie an.</p>' }; },
@@ -175,7 +177,8 @@ const own = () => G.player.own;
 const ACT = { ...TACT, ...IACT, ...ortAct,
   rart(k) { G.reise.art = k; }, rlos(k) { const b = G.reise.art === 'bus'; G.ui.close(); G.reise.los(k, b); return false; }, rhalt() { const h = G.reise.halt(); G.way = { x: h.vor[0], z: h.vor[1] }; G.ui.close(); return false; }, sender(i) { G.radio.waehle(+i, 1); },
   osw(k) { optSet(k, opt[k] ? 0 : 1); if (k === 'vib') G.pad.rumms(.6, 200); }, fmod() { G.ui.close(); G.foto.auf(); return false; }, knv() { knAuf(); return false; },
-  hfut() { const d = G.dog; if (d.futter >= 9) { G.ui.toast('Mehr passt nicht in den Rucksack'); return; } if (G.player.pay(4)) d.futter++; },
+  hfut(k) { const d = G.dog; if (d.hat(k) >= 9) { G.ui.toast('Mehr passt nicht in den Rucksack'); return; } if (G.player.pay(FUTTER[k][2])) d.vorrat[k] = (d.vorrat[k] || 0) + 1; },
+  hgib(k) { G.ui.close(); G.player.hundFutter(k); return false; },
   hband(k) { const d = G.dog, b = HBAND.find(q => q[0] === k); if (!d.baender.includes(k)) { if (!G.player.pay(b[2])) return; d.baender.push(k); G.ach?.(); } d.k.band(k); d.wag = 2; G.audio.play('cloth'); },
   hbef(k) { G.ui.close(); G.ui.hundTu(k); return false; },
   tunauf(id) { const c = id ? G.cars.find(q => q.id === +id) : nah(); if (!c) return; tunAuf(c); return false; },
