@@ -8,7 +8,7 @@ import { S, O, um, kreis, hin } from './plot3.js';
 import { NET } from './netx.js';
 import { nah, fahrt } from './cine.js';
 const { PI, sin, cos } = Math, F = () => G.quest.f, W = () => G.world, say = t => G.quest.say(t), E = () => F().ende || 0, rein = k => ({ at: out(k), ev: 'in_' + k, open: [k] });
-const steg = PL.steg, klubD = () => ({ x: P.klub.x + 30, z: P.klub.z + 60 }), sturm = () => { if (!G.env.wx.st) G.env.wetter.sturm(900); }, ruhe = () => { G.env.wetter.wahl?.(0); G.env.setRain(0, 400); };
+const steg = PL.steg, klubD = () => ({ x: P.klub.x + 30, z: P.klub.z + 60 }), sturm = () => { if (!G.env.wx.st) G.env.wetter.sturm(900); /* es ist die Nacht des Sturms */ if (G.hour > 5 && G.hour < 20.6) G.hour = 20.6; }, ruhe = () => { G.env.wetter.wahl?.(0); G.env.setRain(0, 400); };
 
 export const SCENES4 = {
   /* ===== Kapitel 16: Ricos Rueckkehr ===== */
