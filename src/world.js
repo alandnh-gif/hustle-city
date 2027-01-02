@@ -8,6 +8,7 @@ import { col, rng, mat4, BOX, SPH, cylG, clamp, lerp, hyp, TAU, noise3 } from '.
 export * from './layout.js';
 import { floorAt, BOUNDS, SEA } from './layout.js';
 import { inWest, railPush } from './net.js';
+import { B as BIEG, gebogen, hin, her, jac, biege, biegeL, hinH, hinP } from './biegen.js';
 import { Models } from './models.js';
 import { shopRoom, isShop } from './shops.js';
 export const PLACES = {};
@@ -21,11 +22,18 @@ class Liste { constructor(T, n) { this.a = new T(n); this.length = 0; } platz(k)
 class Batch {
   constructor() { this.b = new Map(); }
   buf(m, x, z, y = 0) { const k = `${m}|${Math.floor(x / CH)}|${Math.floor(z / CH)}|${y > 200 ? 1 : 0}`; let b = this.b.get(k); if (!b) this.b.set(k, b = { m, p: new Liste(Float32Array, 384), n: new Liste(Int8Array, 512), c: new Liste(Uint8Array, 512), u: new Liste(Float32Array, 256), i: new Liste(Uint32Array, 192) }); return b; }
-  quad(m, a, b, c, d, n, uv, cl) { merke(m, a, b, c, d, n); const q = this.buf(m, a[0], a[2], a[1]), k = q.p.length / 3, C = col(cl); q.p.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) { q.n.push(n8(n[0]), n8(n[1]), n8(n[2]), 0); q.c.push(c8(C.r), c8(C.g), c8(C.b), 255); } q.u.push(...uv); q.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
-  geo(m, g, mx, c, x, z) { const q = this.buf(m, x, z, mx.elements[13]), k = q.p.length / 3, P = g.attributes.position, NN = g.attributes.normal, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(mx), f = typeof c === 'function' ? c : null, C = f || col(c); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mx); q.p.push(v.x, v.y, v.z); const cc = f ? f(v) : C; v.fromBufferAttribute(NN, i).applyMatrix3(nm).normalize(); q.n.push(n8(v.x), n8(v.y), n8(v.z), 0); q.c.push(c8(cc.r), c8(cc.g), c8(cc.b), 255); q.u.push(0, 0); } if (g.index) for (let i = 0; i < g.index.count; i++) q.i.push(k + g.index.getX(i)); else for (let i = 0; i < P.count; i++) q.i.push(k + i); }
+  /* Im gebogenen Stadtgebiet: Flaeche in Felder teilen und jede Ecke mitbiegen */
+  quad(m, a, b, c, d, n, uv, cl) { merke(m, a, b, c, d, n); if (!gebogen((a[0] + c[0]) / 2, (a[2] + c[2]) / 2)) return this.feld(m, a, b, c, d, n, n, n, n, uv, cl);
+    const L = (p, q) => hyp(q[0] - p[0], q[2] - p[2]), T = 6, I = Math.max(1, Math.ceil(Math.max(L(a, b), L(d, c)) / T - .15)), K = Math.max(1, Math.ceil(Math.max(L(b, c), L(a, d)) / T - .15)), R = [], mi = (p, q, t) => p.map((v, k) => v + (q[k] - v) * t), up = Math.abs(n[1]) > .999;
+    for (let k = 0; k <= K; k++) { const A = mi(a, d, k / K), E = mi(b, c, k / K), ua = mi(uv.slice(0, 2), uv.slice(6, 8), k / K), ub = mi(uv.slice(2, 4), uv.slice(4, 6), k / K), Z = []; for (let i = 0; i <= I; i++) { const p = mi(A, E, i / I), [x, z] = hin(p[0], p[2]); let w = n; if (!up) { const J = jac(p[0], p[2]), D = J[0] * J[3] - J[1] * J[2], u = (J[3] * n[0] - J[2] * n[2]) / D, v = (-J[1] * n[0] + J[0] * n[2]) / D, l = hyp(u, v, n[1]) || 1; w = [u / l, n[1] / l, v / l]; } Z.push({ p: [x, p[1], z], n: w, u: mi(ua, ub, i / I) }); } R.push(Z); }
+    for (let k = 0; k < K; k++) for (let i = 0; i < I; i++) { const A = R[k][i], E = R[k][i + 1], F = R[k + 1][i + 1], H = R[k + 1][i]; this.feld(m, A.p, E.p, F.p, H.p, A.n, E.n, F.n, H.n, [...A.u, ...E.u, ...F.u, ...H.u], cl); } }
+  feld(m, a, b, c, d, n1, n2, n3, n4, uv, cl) { const q = this.buf(m, a[0], a[2], a[1]), k = q.p.length / 3, C = col(cl); q.p.push(...a, ...b, ...c, ...d); for (const n of [n1, n2, n3, n4]) { q.n.push(n8(n[0]), n8(n[1]), n8(n[2]), 0); q.c.push(c8(C.r), c8(C.g), c8(C.b), 255); } q.u.push(...uv); q.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  geo(m, g, mx, c, x, z) { const bg = gebogen(x, z); let X = x, Z = z; if (bg) [X, Z] = hin(x, z); const q = this.buf(m, X, Z, mx.elements[13]), k = q.p.length / 3, P = g.attributes.position, NN = g.attributes.normal, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(mx), f = typeof c === 'function' ? c : null, C = f || col(c); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mx); let J = null; if (bg) { J = jac(v.x, v.z); [v.x, v.z] = hin(v.x, v.z); } q.p.push(v.x, v.y, v.z); const cc = f ? f(v) : C; v.fromBufferAttribute(NN, i).applyMatrix3(nm); if (J) { const D = J[0] * J[3] - J[1] * J[2], u = v.x, w = v.z; v.x = (J[3] * u - J[2] * w) / D; v.z = (-J[1] * u + J[0] * w) / D; } v.normalize(); q.n.push(n8(v.x), n8(v.y), n8(v.z), 0); q.c.push(c8(cc.r), c8(cc.g), c8(cc.b), 255); q.u.push(0, 0); } if (g.index) for (let i = 0; i < g.index.count; i++) q.i.push(k + g.index.getX(i)); else for (let i = 0; i < P.count; i++) q.i.push(k + i); }
   async build(scene, M, list, tick) { for (const [key, q] of this.b) { this.b.delete(key); await tick(); const g = new THREE.BufferGeometry(), P = q.p.length / 3; g.setAttribute('position', new THREE.BufferAttribute(q.p.fertig(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.n.fertig(), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(q.c.fertig(), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(q.u.fertig(), 2)); g.setIndex(new THREE.BufferAttribute(P > 65535 ? q.i.fertig() : Uint16Array.from(q.i.fertig()), 1)); g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(free); g.index.onUpload(free);
       const m = new THREE.Mesh(g, M[q.m]); m.receiveShadow = q.m !== 'neon' && q.m !== 'nsign'; m.castShadow = !NOCAST.has(q.m); m.matrixAutoUpdate = false; if (MIRROR.has(q.m)) m.layers.enable(1); if (q.m === 'decal' || q.m === 'spur') m.renderOrder = 1; if (q.m === 'glass') m.renderOrder = 2; scene.add(m); list.push({ m, k: q.m, cx: (+key.split('|')[1] + .5) * CH, cz: (+key.split('|')[2] + .5) * CH, high: key.endsWith('|1'), x: g.boundingSphere.center.x, z: g.boundingSphere.center.z, r: g.boundingSphere.radius }); } }
 }
+
+const langT = new Map(), langG = (lx, n) => { const k = (lx ? 'x' : 'z') + n; if (!langT.has(k)) langT.set(k, new THREE.BoxGeometry(1, 1, 1, lx ? n : 1, 1, lx ? 1 : n)); return langT.get(k); };
 
 export class World {
   constructor() { this.B = new Batch(); this.mod = new Models(); this.boxes = []; this.cells = new Map(); this.lamps = []; this.uses = []; this.spawns = []; this.parks = []; this.cams = []; this.map = []; this.map2 = []; this.icons = []; this.r = rng(20261); this.lights = []; this.meshes = []; this.pois = []; this.hides = []; this.puddles = []; this.stamp = 0; this.decks = []; this.shopAt = {}; this.shops = []; this.brk = []; this.rooms = {}; this.doors = []; }
@@ -36,26 +44,45 @@ export class World {
   lod(x, z, q, y = 0) { this.mod.lod(x, z, q); const near = [95, 150, 215, 320][q], mid = [240, 340, 520, 760][q]; for (const o of this.meshes) { if (o.high) { o.m.visible = y > 200 && hyp(o.cx - x, o.cz - z) < 110; continue; } if (INN.has(o.k) || o.k === 'shopfar') { const n = hyp(o.cx - x, o.cz - z) < near + 40; o.m.visible = o.k === 'shopfar' ? !n && hyp(o.cx - x, o.cz - z) < mid : n; continue; } const d = hyp(o.x - x, o.z - z) - o.r; o.m.visible = FARM.has(o.k) ||  (NEAR.has(o.k) ? d < near : d < mid); } if (this.terra) for (const o of this.terra) { const d = hyp(o.x - x, o.z - z), n = o.tun || !o.b || d < [130, 170, 230, 330][q]; o.a.visible = n && d < 900; if (o.b) o.b.visible = !n; } }
 
   /* ---------- Kollision ---------- */
-  solid(x0, y0, z0, x1, y1, z1, o = {}) { const b = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), cam: o.cam !== false, on: true, thin: o.thin, ghost: o.ghost }; this.boxes.push(b); for (let i = Math.floor(b.x0 / 8); i <= Math.floor(b.x1 / 8); i++) for (let j = Math.floor(b.z0 / 8); j <= Math.floor(b.z1 / 8); j++) { const k = i * 1000 + j; let c = this.cells.get(k); if (!c) this.cells.set(k, c = []); c.push(b); } return b; }
+  solid(x0, y0, z0, x1, y1, z1, o = {}) { if (BIEG.an) { const a = (x0 + x1) / 2, c = (z0 + z1) / 2, [u, v] = her(a, c); x0 += u - a; x1 += u - a; z0 += v - c; z1 += v - c; } const b = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), cam: o.cam !== false, on: true, thin: o.thin, ghost: o.ghost }; this.boxes.push(b); for (let i = Math.floor(b.x0 / 8); i <= Math.floor(b.x1 / 8); i++) for (let j = Math.floor(b.z0 / 8); j <= Math.floor(b.z1 / 8); j++) { const k = i * 1000 + j; let c = this.cells.get(k); if (!c) this.cells.set(k, c = []); c.push(b); } return b; }
+  /* Kaesten und Abfragen hier stehen im Plan; push, ground, ray, sees rechnen aus der Welt um */
   near(x, z, r) { const o = [], S = ++this.stamp; for (let i = Math.floor((x - r) / 8); i <= Math.floor((x + r) / 8); i++) for (let j = Math.floor((z - r) / 8); j <= Math.floor((z + r) / 8); j++) { const c = this.cells.get(i * 1000 + j); if (c) for (const b of c) if (b.on && b.st !== S) { b.st = S; o.push(b); } } return o; }
   floor(x, z) { return floorAt(x, z); }
-  deck(x, z, y) { let g = -99; for (const d of this.decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) { const h = d.y0 + (d.y1 - d.y0) * (x - d.x0) / (d.x1 - d.x0); if (h <= y + .55 && h > g) g = h; } return g; }
+  deck(x, z, y) { if (BIEG.an) [x, z] = her(x, z); let g = -99; for (const d of this.decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) { const h = d.y0 + (d.y1 - d.y0) * (x - d.x0) / (d.x1 - d.x0); if (h <= y + .55 && h > g) g = h; } return g; }
   height(x, z, y) { return Math.max(floorAt(x, z, y), this.deck(x, z, y)); }
-  ground(x, z, y, r = .2) { let g = this.height(x, z, y); for (const b of this.near(x, z, r)) if (b.y1 <= y + .42 && b.y1 > g && !b.ghost && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) g = b.y1; return g; }
+  ground(x, z, y, r = .2) { let g = this.height(x, z, y); if (BIEG.an) [x, z] = her(x, z); for (const b of this.near(x, z, r)) if (b.y1 <= y + .42 && b.y1 > g && !b.ghost && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) g = b.y1; return g; }
   push(x, z, r, y0, y1) { // Kreis aus Kaesten schieben -> Versatz oder null
-    let ox = 0, oz = 0, hit = false;
+    let ox = 0, oz = 0, hit = false; const WX = x, WZ = z; if (BIEG.an) [x, z] = her(x, z);
     for (let k = 0; k < 2; k++) for (const b of this.near(x + ox, z + oz, r)) { if (b.y1 <= y0 || b.y0 >= y1 || b.ghost) continue; const X = x + ox, Z = z + oz, cx = clamp(X, b.x0, b.x1), cz = clamp(Z, b.z0, b.z1); let dx = X - cx, dz = Z - cz; const d = dx * dx + dz * dz; if (d >= r * r) continue; hit = true;
       if (d > 1e-7) { const l = Math.sqrt(d), p = (r - l) / l; ox += dx * p; oz += dz * p; } else { const e = [[b.x0 - r - X, 0], [b.x1 + r - X, 0], [0, b.z0 - r - Z], [0, b.z1 + r - Z]].sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]))[0]; ox += e[0]; oz += e[1]; } }
-    const rp = railPush(x + ox, z + oz, r, y0); if (rp) { ox += rp[0]; oz += rp[1]; hit = true; }
+    if (BIEG.an) { if (hit) { const [u, v] = hin(x + ox, z + oz); ox = u - WX; oz = v - WZ; } x = WX; z = WZ; } const rp = railPush(x + ox, z + oz, r, y0); if (rp) { ox += rp[0]; oz += rp[1]; hit = true; }
     const X = clamp(x + ox, BOUNDS.x0, BOUNDS.x1), Z = clamp(z + oz, BOUNDS.z0, BOUNDS.z1); if (X !== x + ox || Z !== z + oz) { ox = X - x; oz = Z - z; hit = true; }
     return hit ? [ox, oz] : null;
   }
   ray(ox, oy, oz, dx, dy, dz, max, cam) { // naechster Treffer oder max
+    if (BIEG.an && (gebogen(ox, oz) || gebogen(ox + dx * max, oz + dz * max))) { // Stueck fuer Stueck, weil eine gerade Linie im Plan krumm ist
+      const n = Math.ceil(max * hyp(dx, dz) / 7) || 1, L = max / n; let [ax, az] = her(ox, oz), ay = oy; for (let k = 1; k <= n; k++) { const t = L * k, [bx, bz] = her(ox + dx * t, oz + dz * t), by = oy + dy * t, ex = bx - ax, ey = by - ay, ez = bz - az, l = hyp(ex, ey, ez) || 1e-6, h = this.strahl(ax, ay, az, ex / l, ey / l, ez / l, l, cam); if (h < l) return Math.min(max, L * (k - 1) + h / l * L); ax = bx; ay = by; az = bz; } return max; }
+    return this.strahl(ox, oy, oz, dx, dy, dz, max, cam);
+  }
+  strahl(ox, oy, oz, dx, dy, dz, max, cam) {
     let best = max; const seen = new Set(), st = Math.ceil(max / 6);
     for (let s = 0; s <= st; s++) { const t = Math.min(max, s * 6); if (t - 6 > best) break; for (const b of this.near(ox + dx * t, oz + dz * t, 3.2)) { if (seen.has(b)) continue; seen.add(b); if (cam && !b.cam) continue; let t0 = 0, t1 = best;
       for (const [o, d, a, c] of [[ox, dx, b.x0, b.x1], [oy, dy, b.y0, b.y1], [oz, dz, b.z0, b.z1]]) { if (Math.abs(d) < 1e-8) { if (o < a || o > c) { t0 = 1; t1 = 0; break; } } else { let u = (a - o) / d, v = (c - o) / d; if (u > v) [u, v] = [v, u]; if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) break; } }
       if (t0 <= t1 && t0 < best) best = t0; } }
     return best;
+  }
+  /* Nach dem Bauen: alle gemerkten Orte aus dem Plan in die Welt uebertragen */
+  biegen() {
+    const L = (l, h) => { for (const a of l || []) Array.isArray(a) ? biegeL(a, h) : biege(a); };
+    L(this.uses); L(this.pois); L(this.hides); L(this.doors); L(this.spawns); L(this.parks, 2); L(this.signals, 2); for (const c of this.cams) [c[0], c[2]] = hin(c[0], c[2]); for (const q of this.puddles) { q[5] = hinH(q[0], q[1], 0); biegeL(q); } { const d = this.door.g, [x, z, h] = hinP(d.position.x, d.position.z, 0); const J = jac(...her(x, z)); d.position.x = x; d.position.z = z; d.rotation.y = h; d.scale.x = Math.hypot(J[0], J[2]); } for (const l of this.lights) if (gebogen(l[0], l[2])) [l[0], l[2]] = hin(l[0], l[2]);
+    for (const l of this.lamps) biegeL(l); for (const n of this.neons || []) if (gebogen(n[0], n[2])) { n[4] = hinH(n[0], n[2], n[4]); [n[0], n[2]] = hin(n[0], n[2]); } for (const i of this.icons) if (gebogen(i[1], i[2])) [i[1], i[2]] = hin(i[1], i[2]);
+    for (const r of this.ramps || []) { [r[0], r[1]] = hin(r[0], r[1]); [r[2], r[3]] = hin(r[2], r[3]); } for (const k in this.shopAt) L(this.shopAt[k]);
+    for (const s of this.shops) { s.a = s.a === undefined ? undefined : hinH(s.mid[0], s.mid[1], s.a); biege(s); biegeL(s.clerk, 2); if (s.door) biegeL(s.door); biegeL(s.mid); biegeL(s.till); }
+    for (const k in this.rooms) { const r = this.rooms[k], [x, z] = [r.x, r.z]; biege(r.out); biege(r.spawn); [r.x, r.z] = hin(x, z); }
+    for (const b of this.brk) [b.x, b.z] = [b.e[0], b.e[2]];
+    const P = PLACES, T = a => { if (Array.isArray(a)) { if (typeof a[0] === 'number') { if (a.length < 4) biegeL(a, 2); } else a.forEach(T); } };
+    for (const k in P) { const q = P[k]; if (k === 'shopBox' || k === 'tresorTuer') continue; if (k === 'miaSchild') { q[3] = hinH(q[0], q[2], q[3]); [q[0], q[2]] = hin(q[0], q[2]); continue; } if (k === 'garage') q.plan = JSON.parse(JSON.stringify(q)); if (Array.isArray(q)) { T(q); continue; } if (!q || typeof q !== 'object') continue; if (typeof q.cx === 'number' && !q._b) { const z = q.cz ?? q.z; [q.cx, q.cz] = hin(q.cx, z); } for (const n in q) if (Array.isArray(q[n]) && n !== 'box') T(q[n]); biege(q); }
+    if (P.tresorTuer) { const t = P.tresorTuer; [t[0], t[2]] = hin(t[0], t[2]); } if (this.barAt) biegeL(this.barAt); BIEG.an = true;
   }
   sees(ax, ay, az, bx, by, bz) { if (inWest(ax, az)) { const f = floorAt(ax, az); if (ay < f + .3) ay += f; } if (inWest(bx, bz)) { const f = floorAt(bx, bz); if (by < f + .3) by += f; } const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / l, dy / l, dz / l, l, true) >= l - .05; }
 
@@ -70,7 +97,7 @@ export class World {
     if (f.includes('b')) B.quad(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], [x0 / tw, z0 / tw, x1 / tw, z0 / tw, x1 / tw, z1 / tw, x0 / tw, z1 / tw], c);
     if (o.solid) return this.solid(x0, y, z0, x1, y1, z1, o);
   }
-  p(x, y, z, sx, sy, sz, c, r, m = 'prop') { if (sx > 1.4 && sz > 1.4 && !(r && (r[0] || r[2]))) { const a = r ? r[1] : 0, C = Math.cos(a), S = Math.sin(a), q = (u, v) => [x + C * u * sx / 2 + S * v * sz / 2, y + sy / 2, z - S * u * sx / 2 + C * v * sz / 2]; merke('p', q(-1, 1), q(1, 1), q(1, -1), q(-1, -1), [0, 1, 0]); } this.B.geo(m, BOX, mat4(x, y, z, sx, sy, sz, r), c, x, z); }
+  p(x, y, z, sx, sy, sz, c, r, m = 'prop') { if ((sx > 7 || sz > 7) && gebogen(x, z) && !(r && (r[0] || r[2]))) { const a = r ? r[1] : 0, lx = sx > sz, L = lx ? sx : sz, n = Math.ceil(L / 5); merke('p', ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([u, v]) => [x + Math.cos(a) * u * sx / 2 + Math.sin(a) * v * sz / 2, y + sy / 2, z - Math.sin(a) * u * sx / 2 + Math.cos(a) * v * sz / 2]), [0, 1, 0]); this.B.geo(m, langG(lx, n), mat4(x, y, z, sx, sy, sz, r), c, x, z); return; } if (sx > 1.4 && sz > 1.4 && !(r && (r[0] || r[2]))) { const a = r ? r[1] : 0, C = Math.cos(a), S = Math.sin(a), q = (u, v) => [x + C * u * sx / 2 + S * v * sz / 2, y + sy / 2, z - S * u * sx / 2 + C * v * sz / 2]; merke('p', q(-1, 1), q(1, 1), q(1, -1), q(-1, -1), [0, 1, 0]); } this.B.geo(m, BOX, mat4(x, y, z, sx, sy, sz, r), c, x, z); }
   c(x, y, z, r, h, c, rot, seg = 10, r2 = r, m = 'prop') { this.B.geo(m, cylG(r, r2, h, seg), mat4(x, y, z, 1, 1, 1, rot), c, x, z); }
   s(x, y, z, a, b, d, c, m = 'prop') { this.B.geo(m, SPH, mat4(x, y, z, a, b, d), c, x, z); }
   flat(m, x, z, sx, sz, y, c = '#fff', t = 4) { const X = sx / 2, Z = sz / 2; this.B.quad(m, [x - X, y, z + Z], [x + X, y, z + Z], [x + X, y, z - Z], [x - X, y, z - Z], [0, 1, 0], [(x - X) / t, -(z + Z) / t, (x + X) / t, -(z + Z) / t, (x + X) / t, -(z - Z) / t, (x - X) / t, -(z - Z) / t], c); }
@@ -78,7 +105,7 @@ export class World {
   pic(m, x, y, z, w, h, a, u, c = '#fff') { const rx = Math.cos(a) * w / 2, rz = -Math.sin(a) * w / 2, H = h / 2; this.B.quad(m, [x - rx, y - H, z - rz], [x + rx, y - H, z + rz], [x + rx, y + H, z + rz], [x - rx, y + H, z - rz], [Math.sin(a), 0, Math.cos(a)], [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]], c); }
   sign(x, y, z, w, a, name, frame = true) { const i = SIGNS.indexOf(name), u = i % 2 / 2, v = 1 - ((i >> 1) + 1) / 18; this.pic('sign', x + Math.sin(a) * .07, y, z + Math.cos(a) * .07, w, w / 4, a, [u, v, u + .5, v + 1 / 18]); if (frame) { const s = Math.abs(Math.sin(a)) > .5; this.p(x, y, z, s ? .12 : w + .12, w / 4 + .12, s ? w + .12 : .12, '#1d2023'); } }
   neon(x, y, z, w, a, name) { (this.neons ||= []).push([x, y, z, w, a, name]); const i = NEONS.indexOf(name), u = i % 2 / 2, v = 1 - ((i >> 1) + 1) / 8; this.pic('nsign', x + Math.sin(a) * .09, y, z + Math.cos(a) * .09, w, w / 4, a, [u, v, u + .5, v + .125]); const s = Math.abs(Math.sin(a)) > .5; this.p(x, y, z, s ? .1 : w + .1, w / 4 + .1, s ? w + .1 : .1, '#0d0f14'); }
-  decal(i, x, y, z, w, h, a) { const u = i % 4 / 4, v = 1 - ((i >> 2) + 1) / 4; this.pic('decal', x + Math.sin(a) * .02, y, z + Math.cos(a) * .02, w, h, a, [u, v, u + .25, v + .25]); }
+  decal(i, x, y, z, w, h, a) { const u = i % 4 / 4, v = 1 - ((i >> 2) + 1) / 4, o = gebogen(x, z) ? .05 : .02; this.pic('decal', x + Math.sin(a) * o, y, z + Math.cos(a) * o, w, h, a, [u, v, u + .25, v + .25]); }
   stain(i, x, z, s, y) { const u = i % 4 / 4, v = 1 - ((i >> 2) + 1) / 4, X = s / 2; this.B.quad('decal', [x - X, y, z + X], [x + X, y, z + X], [x + X, y, z - X], [x - X, y, z - X], [0, 1, 0], [u, v, u + .25, v, u + .25, v + .25, u, v + .25], '#fff'); }
 
   /* Bild auf dem Boden: Feld, Mitte, Breite, Laenge, Drehung */

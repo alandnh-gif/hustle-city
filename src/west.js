@@ -5,6 +5,7 @@ import { shopRoom } from './shops.js';
 import { clamp, hyp, rng, canvas, noise3, cvTex } from './util.js';
 import { G } from './state.js';
 import { boden } from './road.js';
+import { SH } from './gfx.js';
 import { RANK, oberY, breite, padsFertig, WEST, HC, HS, HT, HG, RD, RING, RING2, RING3, VILLA, edges, samples, natural, westH, nearSample, project, pad, along, nodes } from './net.js';
 import { model } from './models.js';
 import { bruecke } from './bruecken.js';
@@ -104,6 +105,8 @@ function tunnel(W) {
     for (let k = 0; k < n; k++) { const [u0, y0] = arc(k / n * PI), [u1, y1] = arc((k + 1) / n * PI); face(u0, y0, u1, y1, u1, top, u0, top); const m = arc((k + .5) / n * PI), v = at(q, m[0] * 1.02, m[1] + .1); W.p(v[0] + N[0] * .15, v[1], v[2] + N[2] * .15, .5, 1.75, .5, k % 2 ? '#8d877b' : '#978f82', [0, Math.atan2(q.tx, q.tz), 0].map((a, i) => i === 2 ? -(k + .5) / n * PI : a)); } for (const s of [-1, 1]) { face(s * R, -4, s * w, -4, s * w, top, s * R, top); const v = at(q, s * (R + w) / 2, 0); W.solid(v[0] - 3, q.y - 1, v[2] - 1, v[0] + 3, q.y + top, v[2] + 1); }
     const v = at(q, 0, top + .1); W.p(v[0], v[1], v[2], w * 2 + .5, .6, 1, '#b7b0a2', [0, Math.atan2(q.tx, q.tz), 0]); W.wsign(...at(q, 0, 8.6), Math.atan2(N[0], N[2]), 'NORDTUNNEL', 6, .4);
     for (let k = 0; k < 3; k++) { const z0 = T[d < 0 ? 0 : T.length - 1]; void z0; } }
+  /* fuer Regen, Schnee und Naesse: wo ist man im Tunnel? (die Roehre ist fast gerade) */
+  SH.uTun.value.set(a0.x, a0.z, a1.x, a1.z); W.imTunnel = (x, z, y) => { const dx = a1.x - a0.x, dz = a1.z - a0.z, L = hyp(dx, dz), u = ((x - a0.x) * dx + (z - a0.z) * dz) / L, v = ((x - a0.x) * dz - (z - a0.z) * dx) / L; return u > 0 && u < L && abs(v) < R + 1 && y < a0.y + H + .8; };
   for (let i = a0.k - 3; i < a1.k + 3; i++) for (const s of [-1, 1]) { const p = e.p[i], q = e.p[i + 1], A = s * (e.hw - .1), B = s * (R + .9); W.B.quad('concrete', ...(s < 0 ? [at(p, A, 0), at(q, A, 0), at(q, B, .05), at(p, B, .05)] : [at(p, B, .05), at(q, B, .05), at(q, A, 0), at(p, A, 0)]), UP, [0, p.s / 4, 0, q.s / 4, .3, q.s / 4, .3, p.s / 4], '#a8a397'); }
 }
 
@@ -134,13 +137,21 @@ function town(W, r) {
   const names = ['GASTHOF ADLER', 'BUCHLADEN', 'APOTHEKE', 'BÄCKEREI', 'JUWELIER']; let ni = 0; for (const h of all) { const sh = /stadt[012]|fach[03]/.test(h.k) && ni < names.length && h.e.kind === 'alt'; door(W, h, sh ? names[ni++] : null); if (r() < .3) { const [x, z] = [h.x + sin(h.a) * (h.d / 2 + .7) + cos(h.a) * 1.6, h.z + cos(h.a) * (h.d / 2 + .7) - sin(h.a) * 1.6]; W.c(x, h.y + .3, z, .3, .5, '#8a5a3c', null, 10, .36); W.mod.add('laub1', x, h.y - 1.0, z, r() * 6, .33); } }
   { const m = all.filter(h => h.e.name === 'Turmgasse' && h.k !== 'stadt3'), h = m[1] || all[3], i = W.doors.findIndex(d => hyp(d.x - h.x, d.z - h.z) < 9 && Math.abs(d.h - h.a) < .01); W.named.WOHNUNG = W.doors.splice(i, 1)[0]; }
   // Kirche am Markt, Stadttor
-  const c = [-512, -76]; haus(W, 'kirche', c[0], c[1], 0, 3.2); W.icons.push(['K', c[0], c[1], '#d9c08a']); { const e = edges.find(e => e.name === 'Talstraße'), [x, z, tx, tz, y] = along(e, 1, 9, 0), a = Math.atan2(tx, tz); haus(W, 'tor', x, z, a, y - .05); for (const s of [-1, 1]) { const X = x + cos(a) * s * 6.9, Z = z - sin(a) * s * 6.9; W.solidR(X, Z, y - 1, y + 9, 3.1, 5.8, a); } PLACES.tor = { x, z, y }; }
+  const c = [-512, -76]; haus(W, 'kirche', c[0], c[1], 0, 3.2); W.icons.push(['K', c[0], c[1], '#d9c08a']); { const e = edges.find(e => e.name === 'Talstraße'), [x, z, tx, tz, y] = along(e, 1, 9, 0), a = Math.atan2(tx, tz); haus(W, 'tor', x, z, a, y - .05); torMauer(W, x, z, a, y - .05); for (const s of [-1, 1]) { const X = x + cos(a) * s * 6.9, Z = z - sin(a) * s * 6.9; W.solidR(X, Z, y - 1, y + 9, 3.1, 5.8, a); } PLACES.tor = { x, z, y }; }
   // Dorf
   const D = ['hof', 'fach1', 'fach3', 'reihe0', 'reihe2']; const d = [...row(W, r, 'Dorfstraße', -1, 118, 208, D, 4, 5), ...row(W, r, 'Dorfstraße', 1, 110, 208, D, 4, 5), ...row(W, r, 'Talstraße', -1, 120, 226, s => D[floor(s / 17) % 5], 4, 6), ...row(W, r, 'Talstraße', 1, 150, 226, D, 4, 6)]; 
   const b = [[-560, 318, .1, 'scheune'], [-690, 285, .5, 'scheune'], [-705, 158, 1.3, 'hof'], [-812, 118, .3, 'scheune']]; for (const [x, z, a, k] of b) { const y = pad(x, z, 8, 9, a, undefined, 6); haus(W, k, x, z, a, y); W.hs.push([x, z, 16, a, k, y]); } PLACES.scheune = { x: -812 + sin(.3) * 9.5, z: 118 + cos(.3) * 9.5, h: .3 }; PLACES.dorf = { x: RING2.x, z: RING2.z };
   // Villenhuegel
   const V = [...row(W, r, 'Bergstraße', 1, 70, 235, s => ['villa1', 'villa0', 'reihe1'][floor(s / 30) % 3], 6, 14, 6), ...row(W, r, 'Bergstraße', -1, 90, 250, s => ['villa0', 'villa1'][floor(s / 34) % 2], 6, 16, 6)]; const I = inselHaeuser(W, r, row); padsFertig(); for (const h of I) garden(W, r, h, 2); for (const h of d) { door(W, h); garden(W, r, h); } for (const h of V) { door(W, h); garden(W, r, h, 1); }
   villaTop(W, r); tanke(W); W.townHouses = all;
+}
+/* Stadttor: gemauerte Waende mit Bogen, Gewoelbe und Laibung rundum geschlossen */
+function torMauer(W, x, z, a, y) {
+  const S = sin(a), K = cos(a), w = 8.52, R = 5.3, T = 9, D = 3.02, n = 24, pt = (u, h, v) => [x + u * K + v * S, y + h, z - u * S + v * K], bg = t => [cos(t) * R, 1.2 + sin(t) * 4.6];
+  const F = (A, N, uv, c = '#b3a58e') => { const V = A.map(q => pt(...q)), nn = [N[0] * K + N[2] * S, N[1], -N[0] * S + N[2] * K], e = (p, q) => [q[0] - p[0], q[1] - p[1], q[2] - p[2]], [p, q] = [e(V[0], V[1]), e(V[0], V[2])], k = (p[1] * q[2] - p[2] * q[1]) * nn[0] + (p[2] * q[0] - p[0] * q[2]) * nn[1] + (p[0] * q[1] - p[1] * q[0]) * nn[2]; let U = uv.map(t => [t[0] / 3.2, t[1] / 3.2]); if (k < 0) { V.reverse(); U.reverse(); } W.B.quad('sockel', ...V, nn, U.flat(), c); };
+  for (const s of [-1, 1]) { const v = s * D, f = (...p) => F(p.map(q => [q[0], q[1], v]), [0, 0, s], p); for (let i = 0; i < n; i++) { const p = bg(i / n * PI), q = bg((i + 1) / n * PI); f(p, [p[0], T], [q[0], T], q); } f([R, -1.5], [w, -1.5], [w, T], [R, T]); f([-w, -1.5], [-R, -1.5], [-R, T], [-w, T]);
+    F([[s * w, -1.5, -D], [s * w, -1.5, D], [s * w, T, D], [s * w, T, -D]], [s, 0, 0], [[-D, -1.5], [D, -1.5], [D, T], [-D, T]]); F([[s * (R - .02), -1.5, -D], [s * (R - .02), -1.5, D], [s * (R - .02), 1.2, D], [s * (R - .02), 1.2, -D]], [-s, 0, 0], [[-D, -1.5], [D, -1.5], [D, 1.2], [-D, 1.2]], '#8d8170'); }
+  for (let i = 0; i < n; i++) { const p = bg(i / n * PI), q = bg((i + 1) / n * PI), m = (i + .5) / n * PI, l = i / n * 15.5, l2 = (i + 1) / n * 15.5, g = .985; F([[p[0] * g, p[1] - .04, -D], [p[0] * g, p[1] - .04, D], [q[0] * g, q[1] - .04, D], [q[0] * g, q[1] - .04, -D]], [-cos(m), -sin(m), 0], [[-D, l], [D, l], [D, l2], [-D, l2]], '#7f7464'); }
 }
 /* Fundament unter jedem Haus: gemauerter Sockel bis unter das Gelaende, auch am steilen Hang */
 export function hausEcken(h) { const [x, z, , a, k, y] = h, [w, d] = HOUSE[k], P = (u, v) => [x + cos(a) * u + sin(a) * v, z - sin(a) * u + cos(a) * v]; return { x, z, a, k, y, w, d, P }; }

@@ -38,7 +38,7 @@ function bau() {
 export const orte = () => (L || bau(), L);
 /* dazu, was sich bewegt: du, dein Auto, Bruno, die Aufgabe */
 export function liste() {
-  const p = G.player, M = [{ n: 'Du', z: 'ich', c: GR, o: [[p.x, p.z]] }], q = G.jobs.cur ? G.jobs.target() : G.quest.target(); if (q) M.push({ n: G.jobs.cur ? 'Job-Ziel' : 'Aufgabe', z: 'ziel', c: GO, o: [[q.x, q.z]] });
+  const p = G.player, M = [{ n: 'Jamy', z: 'ich', c: GR, o: [[p.x, p.z]] }], q = G.jobs.cur ? G.jobs.target() : G.quest.target(); if (q) M.push({ n: G.jobs.cur ? 'Job-Ziel' : 'Aufgabe', z: 'ziel', c: GO, o: [[q.x, q.z]] });
   if (G.way) M.push({ n: 'Wegpunkt', z: 'ziel', c: PI, o: [[G.way.x, G.way.z]] }); const F = [p.own, ...(p.flotte || [])].filter((c, i, a) => c && a.indexOf(c) === i); if (F.length) M.push({ n: F.length > 1 ? 'Deine Autos' : 'Dein Auto', z: 'auto', c: GR, o: F.map(c => [c.x, c.z]) });
   return [...M, ...orte()];
 }
@@ -55,8 +55,8 @@ export const aktuell = () => { const e = liste()[wahl.i]; return e && { ...e, p:
 function zeig(ui) { const o = document.getElementById('orte'), s = o.scrollTop; o.innerHTML = html(); o.scrollTop = s; const b = o.children[wahl.i]; if (b) { const t = b.offsetTop - o.clientHeight / 2; if (b.offsetTop < s + 8 || b.offsetTop + b.offsetHeight > s + o.clientHeight - 8) o.scrollTop = t; } document.getElementById('wegB').disabled = wahl.i < 0; const a = aktuell(); if (a) { ui.zoom = Math.max(ui.zoom, 2.6); ui.pan = [a.p[0], a.p[1]]; } ui.bigMap(); }
 export const ortAct = {
   ort(i) { i = +i; const e = liste()[i], p = G.player; if (!e) return false; if (wahl.i === i) wahl.j = (wahl.j + 1) % e.o.length; else { wahl.i = i; if (e.n !== 'Dein Auto' && e.o.length > 1) { const s = [...e.o].sort((a, b) => hyp(a[0] - p.x, a[1] - p.z) - hyp(b[0] - p.x, b[1] - p.z))[0]; wahl.j = e.o.indexOf(s); } else wahl.j = 0; } G.audio.play('ui'); zeig(G.ui); return false; },
-  ortWeg() { const a = aktuell(); if (!a) return false; if (a.n === 'Du') return false; G.way = { x: a.p[0], z: a.p[1] }; G.ui.rT = 0; G.audio.play('quest'); G.ui.toast(`Wegpunkt: ${a.p[2] || a.n}`, 'good'); wahl.i = -1; zeig(G.ui); G.ui.zoom = 1; G.ui.bigMap(); return false; },
+  ortWeg() { const a = aktuell(); if (!a) return false; if (a.n === 'Jamy') return false; G.way = { x: a.p[0], z: a.p[1] }; G.ui.rT = 0; G.audio.play('quest'); G.ui.toast(`Wegpunkt: ${a.p[2] || a.n}`, 'good'); wahl.i = -1; zeig(G.ui); G.ui.zoom = 1; G.ui.bigMap(); return false; },
 };
 /* Nah-Auswahl per Antippen der Karte */
-export function treffer(x, z, r) { let b = null, d = r; liste().forEach((e, i) => e.o.forEach((o, j) => { const l = hyp(o[0] - x, o[1] - z); if (l < d && e.n !== 'Du') { d = l; b = [i, j]; } })); if (!b) return false; [wahl.i, wahl.j] = b; G.audio.play('ui'); zeig(G.ui); return true; }
+export function treffer(x, z, r) { let b = null, d = r; liste().forEach((e, i) => e.o.forEach((o, j) => { const l = hyp(o[0] - x, o[1] - z); if (l < d && e.n !== 'Jamy') { d = l; b = [i, j]; } })); if (!b) return false; [wahl.i, wahl.j] = b; G.audio.play('ui'); zeig(G.ui); return true; }
 addEventListener('keydown', e => { if (!G.ui || G.ui.kind !== 'map') return; const n = liste().length, k = e.code; if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Tab') { e.preventDefault(); ortAct.ort(wahl.i < 0 ? (k === 'ArrowUp' ? n - 1 : 0) : clamp((wahl.i + (k === 'ArrowUp' || e.shiftKey ? n - 1 : 1)) % n, 0, n - 1)); } else if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); if (wahl.i >= 0) { const q = liste()[wahl.i].o.length; if (k === 'ArrowLeft') wahl.j = (wahl.j + q - 2 + q) % q; ortAct.ort(wahl.i); } } else if (k === 'Enter') { e.preventDefault(); ortAct.ortWeg(); } });

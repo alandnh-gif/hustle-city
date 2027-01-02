@@ -1,4 +1,5 @@
 /* Spielfigur: laufen, sprinten, klettern, kaempfen, Auto fahren, Dinge benutzen. */
+import { her } from './biegen.js';
 import { waschLaeuft } from './wasche.js';
 import { hupe } from './tuning.js';
 import { G } from './state.js';
@@ -95,7 +96,7 @@ export class Player {
     a.speed = l; a.swim = damp(a.swim || 0, 1, 6, dt); a.crouch = a.block = a.guard = a.air = 0; a.punch = -1; if (m > .1 && !this.dive && Math.random() < dt * 9) G.fx.add(p.x + rnd(-.4, .4), SEA + .06, p.z + rnd(-.4, .4), { vy: .5, v: .3, life: .5, size: .3, grow: .5, a: .4, c: [.85, .92, .95], g: 2 }); h.animate(dt); h.mesh.rotation.z = 0; return true;
   }
   tryClimb(reach, minUp = .5) {
-    const h = this.h, p = h.pos, dx = Math.sin(h.h), dz = Math.cos(h.h), W = G.world; let best = null; for (const d of [.45, .75]) { const x = p.x + dx * d, z = p.z + dz * d; for (const b of W.near(x, z, .3)) if (x > b.x0 - .16 && x < b.x1 + .16 && z > b.z0 - .16 && z < b.z1 + .16 && b.y1 - p.y > minUp && b.y1 - p.y < reach && b.y0 < p.y + 2) if (!best || b.y1 > best.y1) best = b; if (best) break; } if (!best) return false;
+    const h = this.h, p = h.pos, dx = Math.sin(h.h), dz = Math.cos(h.h), W = G.world; let best = null; for (const d of [.45, .75]) { const [x, z] = her(p.x + dx * d, p.z + dz * d); for (const b of W.near(x, z, .3)) if (x > b.x0 - .16 && x < b.x1 + .16 && z > b.z0 - .16 && z < b.z1 + .16 && b.y1 - p.y > minUp && b.y1 - p.y < reach && b.y0 < p.y + 2) if (!best || b.y1 > best.y1) best = b; if (best) break; } if (!best) return false;
     const thin = Math.min(best.x1 - best.x0, best.z1 - best.z0) < .5, d = thin ? 1.25 : .72; let x1 = p.x + dx * d, z1 = p.z + dz * d; const top = best.y1; if (W.push(x1, z1, .26, top + .1, top + (thin ? .6 : 1.2))) return false; if (thin) { const q = W.push(x1, z1, .34, .5, 1.6); if (q) { if (hyp(q[0], q[1]) > .5) return false; x1 += q[0]; z1 += q[1]; } }
     const y1 = thin ? W.ground(x1, z1, p.y + .6) : top; this.climb = { t: 0, T: clamp(.42 + (top - p.y) * .17, .45, .85) * (thin && top - p.y < 1.3 ? .8 : 1), x0: p.x, y0: p.y, z0: p.z, x1, z1, y1, top: top + (thin ? .02 : 0), over: thin, dx, dz }; this.cr = false; this.slideT = 0; h.a.punch = -1; this.fallV = 0; this.st = Math.max(0, this.st - 5); G.audio.play('cloth'); return true;
   }

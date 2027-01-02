@@ -7,7 +7,7 @@ import { SH } from './gfx.js';
 import { canvas, tex, normalFrom, rng, clamp, hyp } from './util.js';
 
 const r = rng(909), TAU = Math.PI * 2;
-Object.assign(SH, { uWet: { value: 0 }, uWear: { value: null }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirO: { value: 0 } });
+Object.assign(SH, { uWet: { value: 0 }, uTun: { value: new THREE.Vector4() }, uWear: { value: null }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirO: { value: 0 } });
 const wrapDraw = (n, R, X, Y, f) => { for (const a of [-n, 0, n]) for (const b of [-n, 0, n]) if (X + a > -R && X + a < n + R && Y + b > -R && Y + b < n + R) f(X + a, Y + b); };
 /* Rot = Risse, Gruen = Flicken und Tonwert, Blau = Oel, Schmutz und Senken */
 function wear() {
@@ -70,8 +70,8 @@ export function boden(m, art) {
   m.defines ||= {}; if (art === 'asphalt' || art === 'mark' || art === 'cobble') m.defines.WEG = 1;
   m.onBeforeCompile = function (s) {
     THREE.Material.prototype.onBeforeCompile.call(this, s); s.vertexShader = 'varying vec3 vBo,vBn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBo=(modelMatrix*vec4(position,1.)).xyz;vBn=normal;');
-    s.fragmentShader = 'varying vec3 vBo,vBn;uniform sampler2D uWear,uMir;uniform float uWet,uMirO;uniform mat4 uMirM;float bWet,bPf;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-{float bd=length(vBo-cameraPosition),up=step(.6,vBn.y);vec2 bp=${wand ? 'up>.5?vBo.xz:vec2(vBo.x+vBo.z,vBo.y)' : 'vBo.xz'};vec3 b1=texture2D(uWear,bp/${art === 'asphalt' ? '27.' : art === 'mark' ? '27.' : '19.'}).rgb,b2=texture2D(uWear,vec2(bp.y*.8+bp.x*.6,bp.x*.8-bp.y*.6)/143.).rgb;float fa=smoothstep(110.,25.,bd);bPf=smoothstep(.34,.62,b1.b*.7+b2.b*.8);bWet=uWet*up;
+    s.fragmentShader = 'varying vec3 vBo,vBn;uniform vec4 uTun;uniform sampler2D uWear,uMir;uniform float uWet,uMirO;uniform mat4 uMirM;float bWet,bPf;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{float bd=length(vBo-cameraPosition),up=step(.6,vBn.y);vec2 bp=${wand ? 'up>.5?vBo.xz:vec2(vBo.x+vBo.z,vBo.y)' : 'vBo.xz'};vec3 b1=texture2D(uWear,bp/${art === 'asphalt' ? '27.' : art === 'mark' ? '27.' : '19.'}).rgb,b2=texture2D(uWear,vec2(bp.y*.8+bp.x*.6,bp.x*.8-bp.y*.6)/143.).rgb;float fa=smoothstep(110.,25.,bd);bPf=smoothstep(.34,.62,b1.b*.7+b2.b*.8);bWet=uWet*up;{vec2 ta=uTun.zw-uTun.xy,tb=vBo.xz-uTun.xy;float tl=length(ta),tu=dot(tb,ta)/tl,tv=abs(tb.x*ta.y-tb.y*ta.x)/tl;if(tv<11.&&vBo.y<13.)bWet*=1.-smoothstep(-2.,9.,tu)*smoothstep(tl+2.,tl-9.,tu);}
 ${art === 'asphalt' ? 'diffuseColor.rgb*=mix(1.,.30,b1.r*fa)*mix(1.,.62+.76*b1.g,mix(.45,1.,fa))*(.80+.40*b2.g)*mix(1.,.80,b1.b);' : art === 'mark' ? 'diffuseColor.rgb*=1.16+.34*b2.g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17),clamp(b1.r*.7+smoothstep(.5,.95,b1.b)*.45,0.,.9)*fa);' : art === 'gras' ? 'diffuseColor.rgb*=mix(vec3(.78,.82,.74),vec3(1.18,1.12,1.08),smoothstep(.3,.7,b1.g*.5+b2.g*.5))*mix(1.,.86,b1.b);' : 'diffuseColor.rgb*=mix(1.,.55,b1.r*fa*' + (wand ? '.8' : '.45') + ')*(.70+.60*mix(b1.g,b2.g,.5))*mix(vec3(1.),vec3(.80,.77,.72),b1.b' + (wand ? '+(1.-up)*.45*(1.-smoothstep(0.,1.2,vBo.y))*step(vBo.y,1.2)' : '') + ');'}
 diffuseColor.rgb*=mix(1.,${art === 'gras' ? '.80' : '.58'},bWet);}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(${art === 'gras' ? '.7,.6' : '.36,.09'},bPf),bWet);`)

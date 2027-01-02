@@ -1,6 +1,7 @@
 /* Zerstoerbare Dinge: Laternen, Ampeln, Schilder, Zaeune, Baenke, Tonnen, Kisten.
    Jedes Ding ist eine Instanz in der Welt. Faehrt ein Auto dagegen, verschwindet die Instanz und ein
    echter Koerper mit Schwung, Drehung und Bodenkontakt fliegt los. Spaeter steht alles wieder. */
+import { her, hin } from './biegen.js';
 import * as THREE from 'three';
 import { G } from './state.js';
 import { model, propMat } from './models.js';
@@ -43,7 +44,7 @@ export class Smash {
   /* Auto gegen Ding: true = nachgegeben */
   car(C) {
     const v = hyp(C.vx, C.vz); if (v < 1 || C.boat || C.y < -1) return; const L = this.near(C.x, C.z); if (L.length) for (const o of L) { if (Math.abs(o.y - C.y) > 2.2) continue; if (v < o.a.ab) continue;
-      for (const [cx, cz] of C.circles()) { const B = o.box, px = B ? clamp(cx, B[0], B[2]) : o.x, pz = B ? clamp(cz, B[1], B[3]) : o.z, d = hyp(cx - px, cz - pz); if (d > C.d.w + .16) continue; const dx = px - C.x, dz = pz - C.z; if (dx * C.vx + dz * C.vz < 0 && d > C.d.w * .7) continue; this.brich(o, C, v, px, pz); break; } }
+      for (const [cx, cz] of C.circles()) { const B = o.box, [hx, hz] = B ? her(cx, cz) : [0, 0], [px, pz] = B ? hin(clamp(hx, B[0], B[2]), clamp(hz, B[1], B[3])) : [o.x, o.z], d = hyp(cx - px, cz - pz); if (d > C.d.w + .16) continue; const dx = px - C.x, dz = pz - C.z; if (dx * C.vx + dz * C.vz < 0 && d > C.d.w * .7) continue; this.brich(o, C, v, px, pz); break; } }
     if (v > 2) for (const l of [this.bodies, this.bits]) for (const B of l) { if (B.m > 70 && B.sleep) { continue; } const dx = B.p.x - C.x, dz = B.p.z - C.z; if (Math.abs(dx) + Math.abs(dz) > 6 || Math.abs(B.p.y - C.y) > 1.4 || B.t < .25) continue; const f = dx * C.fx + dz * C.fz, s = dx * C.fz - dz * C.fx; if (Math.abs(f) < C.d.l + .2 && Math.abs(s) < C.d.w + .15) { const k = B.m * (.75 + Math.random() * .3); if (hyp(B.v.x - C.vx, B.v.z - C.vz) > 1.5) { B.push((C.vx - B.v.x) * k + C.fz * s * B.m, B.m * rnd(.6, 2), (C.vz - B.v.z) * k - C.fx * s * B.m, rnd(-.15, .15), rnd(-.2, .1), rnd(-.15, .15)); } } }
   }
   brich(o, C, v, px, pz) { G.stats.kaputt = (G.stats.kaputt || 0) + 1;

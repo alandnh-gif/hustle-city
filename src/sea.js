@@ -1,4 +1,5 @@
 /* Meer: Wellen, Schaum, Spiegelung, Tiefe; dazu Fussspuren und fahrbare Boote. */
+import { hinP } from './biegen.js';
 import * as THREE from 'three';
 import { clamp, damp, hyp, wrap, canvas, lerp, TAU, rnd, cvTex } from './util.js';
 import { G } from './state.js';
@@ -67,5 +68,5 @@ export class Boat extends Car {
   remove() { G.scene.remove(this.wake); super.remove(); }
 }
 export const DOCK = []; // [Art, x, z, Richtung]
-export function boats() { for (const [t, x, z, h] of DOCK) new Boat(t, x, z, h); }
+export function boats() { for (const [t, x, z, h] of DOCK) new Boat(t, ...hinP(x, z, h)); }
 void lerp;
