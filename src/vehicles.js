@@ -171,7 +171,7 @@ export class Car {
   circles() { const d = this.d, o = d.l - d.w; return [-o, 0, o].map(k => [this.x + this.fx * k, this.z + this.fz * k, k]); }
   /* Karosserie als abgerundetes Rechteck: schiebt einen Kreis (x, z, r) heraus. y = Fuesse; ueber dem Dach passiert nichts */
   raus(x, z, r, y) { const d = this.d; if (this.sunk && this.y < -3 || y !== undefined && (y > this.y + d.h - .12 || y + 1.5 < this.y)) return null; const dx = x - this.x, dz = z - this.z, fx = this.fx, fz = this.fz, l = dx * fx + dz * fz, s = dx * fz - dz * fx, R = .34, A = d.l - R, B = d.w - R, cl = clamp(l, -A, A), cs = clamp(s, -B, B); let a = l - cl, b = s - cs; const q = hyp(a, b), want = R + r; if (q >= want) return null; if (q > 1e-4) { const k = (want - q) / q; a *= k; b *= k; } else { const tl = A - Math.abs(l), ts = B - Math.abs(s); a = b = 0; if (ts < tl + .5) b = (s < 0 ? -1 : 1) * (ts + want); else a = (l < 0 ? -1 : 1) * (tl + want); } return [fx * a + fz * b, fz * a - fx * b]; }
-  hitWall(i) {
+  hitWall(i) { if (this.ohneWand) { if (this.ai?.geist) return; this.ohneWand = false; }
     const w = this.d.w; if (!i || Math.abs(this.vf || 0) > 20) G.smash?.car(this);
     for (const [cx, cz, k] of this.circles()) {
       const p = G.world.push(cx, cz, w, this.y + .38, this.y + 1.3); if (!p) continue;
