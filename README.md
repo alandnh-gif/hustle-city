@@ -1,8 +1,8 @@
-# Rustcrown City – Version 8
+# Rustcrown City – Version 10
 
 (früher „Hustle City“)
 
-Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `rustcrown-city.html`** (etwa 19 MB, läuft ohne Installation und ohne Internet).
+Ein 3D-Open-World-Spiel für PC und iPad. Das ganze Spiel steckt in **einer Datei: `rustcrown-city.html`** (etwa 35 MB, läuft ohne Installation und ohne Internet).
 
 Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft dir mit der Rostlaube, Rico war mal dein Freund, und Bruno ist dein Hund.
 
@@ -10,13 +10,13 @@ Du startest obdachlos mit 5 Euro. Joe zeigt dir, wie man überlebt, Mia hilft di
 
 **PC, im Browser:** `rustcrown-city.html` herunterladen (Datei anklicken, dann „Download raw file“) und doppelklicken. Chrome, Edge, Firefox oder Safari.
 
-**PC, als Programm (Windows):** `Rustcrown-City-Windows.zip` entpacken und `Rustcrown City.exe` starten. Die ZIP-Datei ist mit 161 MB zu groß für das Repository. Sie gehört unter *Releases* (*Releases → Create a new release → Tag `v8.0.0` → ZIP hineinziehen → Publish release*) oder wird mit `bash app/bauen.sh` neu gebaut. Meldet sich Windows mit „Der Computer wurde geschützt“, auf *Weitere Informationen* und *Trotzdem ausführen* klicken. Das kommt, weil das Programm nicht signiert ist. F11 schaltet das Vollbild um.
+**PC, als Programm (Windows):** `Rustcrown-City-Windows.zip` entpacken und `Rustcrown City.exe` starten. Die ZIP-Datei ist mit 161 MB zu groß für das Repository. Sie gehört unter *Releases* (*Releases → Create a new release → Tag `v10.0.0` → ZIP hineinziehen → Publish release*) oder wird mit `bash app/bauen.sh` neu gebaut. Meldet sich Windows mit „Der Computer wurde geschützt“, auf *Weitere Informationen* und *Trotzdem ausführen* klicken. Das kommt, weil das Programm nicht signiert ist. F11 schaltet das Vollbild um.
 
 **iPad:** Am besten über die Webseite (siehe unten). In Safari *Teilen → Zum Home-Bildschirm* legt das Spiel als App ab.
 
 **Webseite mit GitHub Pages einschalten:** *Settings → Pages → Branch `main`, Ordner `/ (root)` → Save*. Nach ein bis zwei Minuten liegt das Spiel unter `https://alandnh-gif.github.io/hustle-city/`. Mit einem kostenlosen GitHub-Konto geht das nur, wenn das Repository öffentlich ist (*Settings → General → Change visibility*).
 
-Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch in den gewählten Spielstand. Spielstände aus Version 2 bis 7 laufen weiter. Browser, Webseite und PC-Programm speichern getrennt: Mit *Mitnehmen* und *Einfügen* auf dem Startbildschirm ziehst du einen Spielstand um.
+Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf einem starken PC lohnt sich „Ultra“. Gespeichert wird automatisch in den gewählten Spielstand. Spielstände aus Version 2 bis 9 laufen weiter. Browser, Webseite und PC-Programm speichern getrennt: Mit *Mitnehmen* und *Einfügen* auf dem Startbildschirm ziehst du einen Spielstand um.
 
 ## Steuerung
 
@@ -44,6 +44,23 @@ Ruckelt es: *Pause → Grafik* auf „Mittel“ oder „Niedrig“ stellen. Auf 
 **Controller** (Xbox, PlayStation und ähnliche, per Bluetooth oder Kabel): einfach verbinden und eine Taste drücken. Linker Stick laufen und lenken, rechter Stick Kamera, A springen, B ducken, X schlagen, Y Aktion, RT Gas oder schlagen, LT Bremse oder blocken, LB Auswahlrad, RB ausweichen oder Sender wechseln, Steuerkreuz Handy, Bruno, Waffe und Maske. Die ganze Liste steht in *Pause → Einstellungen*.
 
 Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspringen“ für alles.
+
+## Neu in Version 10
+
+- **Gebäude ohne Teleport:** In jedes Gebäude läufst du einfach durch die Tür. Kein Ladebildschirm. Die Police kommt dir hinterher, wenn sie dich hineinlaufen sieht.
+- **Banküberfall zu Fuß:** Wachen und Kameras, Personaltür, Tresor mit Bohrer oder Code, Beute selbst einpacken, Flucht zum Versteck.
+- **Story mit 20 Kapiteln:** Kapitel 1 bis 10 sind länger, 11 bis 20 schließen an deine Entscheidungen an. Der Stand wird auch mitten in Missionen gespeichert.
+- **Ultra-Grafik:** indirektes Licht, Zimmer hinter den Fenstern, Tiefenschärfe in Zwischensequenzen, Bewegungsunschärfe beim Fahren. Wird es zu langsam, schaltet das Spiel einzelne Effekte von selbst ab. Die anderen Stufen bleiben, wie sie waren.
+
+## Neu in Version 9
+
+- **Figuren:** alle Menschen neu, mit anderen Gesichtern, Haaren, Bärten, Kleidung und Mimik. Der Held heißt Jamy.
+- **Flughafen:** Kleinflugzeug, Hubschrauber, Fallschirm, großes Flugzeug zum Einsteigen, Terminal, Tower und fester Zaun.
+- **Gym:** Training an Geräten mit sichtbarem Muskelaufbau.
+- **Freizeit:** Bowling, Basketball, Angeln und Jetski.
+- **Villa** einrichten und Partys feiern, **Freundschaften** mit Mia und Joe, **Friseur**, **Nachrichten** in Radio und Handy, Bruno füttern.
+- **Stadt:** geschwungene Straßen, neuer Hafen, bessere Kletterbewegung, kurze Erklärungen am Anfang.
+- **Update News** auf dem Startbildschirm zeigen alle Neuerungen.
 
 ## Neu in Version 8
 
@@ -138,7 +155,10 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 
 - Auf einem echten iPad wurde das Spiel noch nicht getestet, nur mit der Safari-Technik (WebKit) unter Linux und in iPad-Größe mit Touch
 - Spiegelungen der Häuser im Meer gibt es nur auf „Hoch“ und „Ultra“
-- Flughafen und Mehrspieler gibt es nicht
+- Mehrspieler gibt es nicht
+- Wie flüssig „Ultra“ auf echten Geräten läuft, wurde nicht gemessen. Es ist für starke PCs gedacht
+- Die Spieldauer der Kapitel ist geschätzt, kein Mensch hat alle 20 am Stück durchgespielt
+- Bei manchen Häusern in der Stadt ist nur die Fassade da. Begehbar sind die Orte auf der Karte mit offener Tür
 - Das Windows-Programm wurde nur mit der Linux-Ausgabe derselben Hülle getestet, nicht auf einem echten Windows-PC
 - Die neuen Imperium-Texte haben keine Stimmen, nur Schrift
 - Die Bildrate auf echten Geräten wurde nicht gemessen
@@ -150,7 +170,7 @@ Zwischensequenzen: Leertaste oder Tippen für den nächsten Satz, „Überspring
 
 ## Verwendete Quellen
 
-- Körper und Gesichter: MakeHuman (CC0), bearbeitet in Blender
+- Körper, Gesichter, Haare und Kleidung: MakeHuman (CC0), bearbeitet in Blender
 - Bewegungen: CMU Graphics Lab Motion Capture Database
 - Stimmen: Supertonic 3, erzeugt mit sherpa-onnx (künstliche Stimmen, keine echten Personen)
 - Windows-Programm: Electron
