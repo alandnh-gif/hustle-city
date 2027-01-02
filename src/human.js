@@ -11,11 +11,11 @@ const mix = (t, c, u, w) => { const x = (u % 1 + 1) % 1 * c.n, i = x | 0, f = x 
 
 const HIPS = 0, SPINE = 1, CHEST = 2, HEAD = 3, ARM_L = 4, FORE_L = 5, ARM_R = 6, FORE_R = 7, TH_L = 8, SH_L = 9, FT_L = 10, TH_R = 11, SH_R = 12, FT_R = 13, HA_L = 14, F1_L = 15, F2_L = 16, TU_L = 17, HA_R = 18, F1_R = 19, F2_R = 20, TU_R = 21, EY_L = 22, EY_R = 23;
 /* Elternknochen; Ruhelage: Arme haengen, alle Achsen gerade. Q = Zielpunkt, zu dem der Knochen im Grundmodell zeigt */
-const PAR = [-1, 0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12, 5, 14, 15, 14, 7, 18, 19, 18, 3, 3], TO = { 4: 5, 5: 14, 6: 7, 7: 18, 14: 15, 15: 16, 16: 22, 17: 23, 18: 19, 19: 20, 20: 24, 21: 25 }, NB = 24;
+const PAR = [-1, 0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12, 5, 14, 15, 14, 7, 18, 19, 18, 3, 3, 3], TO = { 4: 5, 5: 14, 6: 7, 7: 18, 14: 15, 15: 16, 16: 22, 17: 23, 18: 19, 19: 20, 20: 24, 21: 25 }, NB = 25, HAAR = 24;
 const DOWN = new THREE.Vector3(0, -1, 0), JC = new WeakMap();
 function rig(J) { // Gelenke -> lokale Lage und Bindung
   if (JC.has(J)) return JC.get(J); const at = i => new THREE.Vector3(J[i * 3], J[i * 3 + 1], J[i * 3 + 2]), w = [], pos = [], inv = [];
-  for (let i = 0; i < NB; i++) { const p = i < 22 ? at(i) : at(27).setX(J[81] * (i === 22 ? 1 : -1)); const q = new THREE.Quaternion(); if (TO[i]) q.setFromUnitVectors(DOWN, at(TO[i]).sub(p).normalize()); const P = PAR[i]; pos.push(P < 0 ? p.clone() : p.clone().sub(w[P].p).applyQuaternion(w[P].q.clone().invert())); w.push({ p, q }); inv.push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)).invert()); }
+  for (let i = 0; i < NB; i++) { const p = i < 22 ? at(i) : i === HAAR ? new THREE.Vector3(0, J[82] - .01, J[83] - .10) : at(27).setX(J[81] * (i === 22 ? 1 : -1)); const q = new THREE.Quaternion(); if (TO[i]) q.setFromUnitVectors(DOWN, at(TO[i]).sub(p).normalize()); const P = PAR[i]; pos.push(P < 0 ? p.clone() : p.clone().sub(w[P].p).applyQuaternion(w[P].q.clone().invert())); w.push({ p, q }); inv.push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)).invert()); }
   const L1 = pos[9].length(), L2 = pos[10].length(), r = { pos, inv, L1, L2, hip: w[0].p.y, leg: w[8].p.y, ank: w[10].p.y, k: w[0].p.y / .96 }; JC.set(J, r); return r;
 }
 export function humanGeo(o) { const g = makeBody(o); g.fem = !!o.fem; g.look = o; let f = null; if (!o.hd) g.far = () => f ||= makeBody(o, 1); g.weg = () => { g.dispose(); f?.dispose(); f = null; }; return g; }
@@ -128,7 +128,14 @@ export class Human {
     if (a.fall > .01) { rx = -this.fallDir * Math.PI / 2 * a.fall; lift = .14 * a.fall; }
     if (a.lie > .02) { rx = -Math.PI / 2 * a.lie; lift = .16 * a.lie; } if (a.swim > .02) { this.bones[0].rotation.x = (1.28 + (a.tilt || 0)) * a.swim; this.bones[0].position.y += .2 * a.swim; }
     if (a.roll >= 0) { this.bones[0].rotation.x = a.roll * TAU; this.bones[0].position.y = R.k * lerp(.5, .55, Math.sin(a.roll * Math.PI)); }
-    m.rotation.x = rx; this.lift = lift; this.feucht(dt); this.face(dt);
+    m.rotation.x = rx; this.lift = lift; this.feucht(dt); this.face(dt); if (this.g0.haar) this.haar(dt);
+  }
+  /* Lange Haare schwingen: Feder mit Traegheit, Fahrtwind, Drehung und Schritten */
+  haar(dt) {
+    const B = this.bones, q = this.hq ||= { x: 0, z: 0, vx: 0, vz: 0, h: this.h, y: 0, s: 0 }; if (dt > .12) dt = .12; const sh = Math.sin(this.h), ch = Math.cos(this.h), vf = this.vx * sh + this.vz * ch, vs = this.vx * ch - this.vz * sh, dh = Math.atan2(Math.sin(this.h - q.h), Math.cos(this.h - q.h)) / Math.max(dt, .008), by = B[0].position.y, vy = clamp((by - q.y) / Math.max(dt, .008), -2, 2); q.h = this.h; q.y = by;
+    /* Ruhelage: das Haar liegt am Ruecken an, auch wenn der Kopf nickt oder sich dreht */
+    const K = B[HEAD].rotation, a = this.a, W = .02 * Math.sin(this.hT = (this.hT || Math.random() * 9) + dt * 1.7), lo = -K.x + .02, tx = clamp(lo + Math.max(0, vf) * .05 + Math.max(0, W) + (a.air > .3 ? Math.max(0, -this.vy * .05) : 0), lo, lo + .6), tz = clamp(-K.z * .8 - vs * .05 - dh * .04 + W * .5, -.34, .34);
+    for (let n = Math.ceil(dt / .017), h = dt / n; n > 0; n--) { q.vx += ((tx - q.x) * 95 - q.vx * 7.5 - vy * 7) * h; q.vz += ((tz - q.z) * 95 - q.vz * 7.5) * h; q.x += q.vx * h; q.z += q.vz * h; } if (q.x < lo) { q.x = lo; q.vx = Math.max(0, q.vx * -.25); } if (q.x > lo + .9) { q.x = lo + .9; q.vx = 0; } q.z = clamp(q.z, -.45, .45); B[HAAR].rotation.set(q.x, -K.y * .75, q.z);
   }
   dispose() { this.mesh.parent?.remove(this.mesh); this.mesh.skeleton.dispose(); }
 }
@@ -164,7 +171,7 @@ export const CAST = {
   dex: { hd: true, body: 'dex', skin: '#5a3722', hair: '#171717', eye: '#0a0705', hairStyle: 'iro', hair2: '#28c8bc', beard: 'stoppel', u: 1, l: 2, top: '#1f2a33', pants: '#22252c', shoes: '#ff3d8f', fit: 2, w: .8, kette: 'silber', uhr: 'silber', kordel: '#28c8bc' },
   ali: { hd: true, body: 'ali', skin: '#b07a52', hair: '#4a4642', gray: 1, beard: true, u: 0, l: 1, top: '#d8b040', pants: '#2b3346', shoes: '#222', cap: '#2b2f33', fit: 1, w: .4, uhr: 'silber' },
   lena: { hd: true, body: 'lena', fem: true, skin: '#f0c9ab', hair: '#8f5f30', eye: '#4a7a9a', hairStyle: 'welle', u: 7, l: 0, top: '#1f8fa8', pants: '#c8ccce', shoes: '#e8e4da', fit: 1, w: .6, ohr: 'creole' },
-  brandt: { hd: true, body: 'brandt', fem: true, skin: '#eec4a6', hair: '#6a5a48', eye: '#4f6f8f', hairStyle: 'bob', u: 6, suit: true, l: 3, top: '#3a3f4a', pants: '#23262e', shoes: '#1a1512' },
-  viktor: { hd: true, body: 'viktor', skin: '#e2b494', hair: '#a8a49c', gray: 1, eye: '#4f6f8f', hairStyle: 'seite', beard: 'stoppel', u: 6, suit: true, l: 3, top: '#17191f', pants: '#17191f', shoes: '#120e0b', uhr: 'gold' },
+  brandt: { hd: true, body: 'brandt', fem: true, skin: '#eec4a6', hair: '#6a5a48', eye: '#4f6f8f', hairStyle: 'dutt', u: 6, suit: true, l: 3, top: '#3a3f4a', pants: '#23262e', shoes: '#1a1512' },
+  viktor: { hd: true, body: 'viktor', skin: '#e2b494', hair: '#a8a49c', gray: 1, eye: '#4f6f8f', hairStyle: 'slick', beard: 'stoppel', u: 6, suit: true, l: 3, top: '#17191f', pants: '#17191f', shoes: '#120e0b', uhr: 'gold' },
   kaya: { hd: true, body: 'kaya', fem: true, skin: '#cf9d72', hair: '#15100e', eye: '#0a0705', hairStyle: 'dutt', u: 3, l: 1, top: '#2a3a30', pants: '#23262c', shoes: '#1a1a1c', boots: 1, fit: 1, w: .7, offen: '#17181b', ohr: 'creole', kette: 'silber', kettenL: .12, uhr: 'sport' },
 };

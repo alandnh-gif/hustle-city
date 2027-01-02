@@ -5,7 +5,7 @@ import { canvas, cvTex } from './util.js';
 { const C = THREE.ShaderChunk; C.skinning_vertex = C.skinning_vertex.replace('( bindMatrixInverse * skinned ).xyz', '( bindMatrixInverse * vec4( skinned.xyz, dot( skinWeight, vec4( 1.0 ) ) ) ).xyz'); C.skinnormal_vertex = C.skinnormal_vertex.replace('skinMatrix = bindMatrixInverse', 'skinMatrix[ 0 ].w = skinMatrix[ 1 ].w = skinMatrix[ 2 ].w = 0.0;\n\tskinMatrix = bindMatrixInverse'); }
 const NZ = `float fH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float fN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(fH(i),fH(i+vec3(1,0,0)),f.x),mix(fH(i+vec3(0,1,0)),fH(i+vec3(1,1,0)),f.x),f.y),mix(mix(fH(i+vec3(0,0,1)),fH(i+vec3(1,0,1)),f.x),mix(fH(i+vec3(0,1,1)),fH(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-export const FEIN = { value: 1 };
+export const FEIN = { value: 1 }; export const KARTEN = { haut: { value: null }, stoff: { value: null }, haar: { value: null } };
 /* Aufdrucke (obere Haelfte) und Tattoos (untere Haelfte), selbst gezeichnet */
 const DR = { value: null };
 const TATT = `
@@ -28,62 +28,70 @@ export function druckBauen() {
 }
 export function figurMat(mat) {
   mat.onBeforeCompile = function (s) {
-    THREE.Material.prototype.onBeforeCompile.call(this, s); s.uniforms.uFein = FEIN; s.uniforms.uDr = DR;
-    s.vertexShader = 'varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;varying float vNass;\n' + s.vertexShader.replace('#include <skinbase_vertex>', `#include <skinbase_vertex>
+    THREE.Material.prototype.onBeforeCompile.call(this, s); s.uniforms.uFein = FEIN; s.uniforms.uDr = DR; s.uniforms.uHaut = KARTEN.haut; s.uniforms.uStoff = KARTEN.stoff; s.uniforms.uHaar = KARTEN.haar;
+    s.vertexShader = 'varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;varying float vNass;attribute vec4 hf;varying vec4 vHf;varying vec3 vTintH;varying float vAmb;\n' + s.vertexShader.replace('#include <skinbase_vertex>', `#include <skinbase_vertex>
 vBP=position;vTint=vec3(1.);vBeug=0.;vMus=vec3(0.);vMuc=vec3(0.);vNass=0.;
 #ifdef USE_SKINNING
-{vec2 q=fract(uv)*2048.;int k=-1;if(q.x<512.||q.x>1552.&&q.y>1552.)k=0;else if(q.y<1024.)k=2;else if(q.y<1536.)k=3;else if(q.x<1024.||q.x<1280.&&q.y>1792.&&q.y<1920.)k=1;else if(q.x>1284.&&q.y>1798.&&position.y<1.56&&position.z>-.13&&abs(q.x-1400.)+abs(q.y-1900.)>.8)k=2;
+{vec2 q=fract(uv)*2048.;int k=-1,tg=int(mod(floor(uv.y),8.));float kl=floor(uv.x);vHf=hf;vTintH=vec3(1.);if(kl>5.)k=tg==0?1:-1;else if(kl>3.)k=tg==0?2:tg==1?3:-1;else if(kl>1.){if(!(q.x>1792.&&q.y>1792.||q.y>1920.&&q.x>1536.))k=0;}else if(q.x>1284.&&q.y>1798.&&position.y<1.56&&position.z>-.13&&abs(q.x-1400.)+abs(q.y-1900.)>.8)k=2;else if(q.x>1284.&&q.y>1540.&&q.y<1786.)k=3;
 {int z=textureSize(boneTexture,0).x;vNass=texelFetch(boneTexture,ivec2(24%z,24/z),0).w;}
+{int z=textureSize(boneTexture,0).x,j=4;vTintH+=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);}
 if(k>=0){int z=textureSize(boneTexture,0).x,j=k*4;vTint+=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);
-if(k==2&&q.y<1024.){j=16;vMus=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);j=20;vMuc=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);}}
-if(k>1)vBeug=(1.-dot(normalize(boneMatX[1].xyz),normalize(boneMatY[1].xyz)))*min(1.,min(skinWeight.x,skinWeight.y)*3.);}
+if(k==2&&kl>3.){j=16;vMus=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);j=20;vMuc=vec3(texelFetch(boneTexture,ivec2(j%z,j/z),0).w,texelFetch(boneTexture,ivec2((j+1)%z,(j+1)/z),0).w,texelFetch(boneTexture,ivec2((j+2)%z,(j+2)/z),0).w);}}
+if(kl>3.&&kl<5.)vBeug=(1.-dot(normalize(boneMatX[1].xyz),normalize(boneMatY[1].xyz)))*min(1.,min(skinWeight.x,skinWeight.y)*3.);}
 #endif`);
-    s.fragmentShader = 'varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;varying float vNass;uniform float uFein;uniform sampler2D uDr;\n' + NZ + TATT + '\n' + s.fragmentShader
+    s.fragmentShader = 'varying vec4 vHf;varying vec3 vTintH;uniform sampler2D uHaut;uniform sampler2D uStoff;uniform sampler2D uHaar;varying vec3 vBP;varying vec3 vTint;varying float vBeug;varying vec3 vMus;varying vec3 vMuc;varying float vNass;uniform float uFein;uniform sampler2D uDr;\n' + NZ + TATT + '\n' + s.fragmentShader
+      .replace('#include <map_fragment>', `
+float fKl=floor(vMapUv.x);vec2 fU=fract(vMapUv),fG1=dFdx(vMapUv),fG2=dFdy(vMapUv);vec3 fN3=vec3(0.,0.,1.);float fMk=0.;
+float fHaut=step(1.5,fKl)*step(fKl,3.5),fStoff=step(3.5,fKl)*step(fKl,5.5),fHaar=step(5.5,fKl),fArt=floor(vMapUv.y/8.),fAlt=step(fKl,1.5),fZ=step(2.5,fKl)*fHaut+step(.5,fKl)*fAlt,fAuge=0.,fLed=step(3.5,mod(vMapUv.y,8.));
+if(fHaut>.5){vec3 t=textureGrad(uHaut,fU,fG1,fG2).rgb;vec2 q=fU*2048.;if(q.x>1792.&&q.y>1792.||q.y>1920.&&q.x>1536.){fAuge=1.;fHaut=0.;diffuseColor.rgb*=t*.62;}else{diffuseColor.rgb*=t*1.282;
+if(q.x<1536.&&vHf.a<.998){float w=floor(vHf.a*255.+.5),so=floor(w/16.)/15.,ba=mod(w,16.)/15.;if(so+ba>.01){vec3 m=textureGrad(uHaut,vec2(.75+fract(fU.x*4.)*.25,fract(fU.y*2.)*.5),fG1,fG2).rgb;float a=max((fU.y>.5?m.b:m.r)*so,min(1.,m.g*2.6)*ba*.95);fMk=a;}}}}
+else if(fStoff>.5){vec3 t=textureGrad(uStoff,fU,fG1,fG2).rgb;float q=t.r*1.212,ar=floor(vMapUv.y/8.);diffuseColor.rgb*=ar==1.?q:pow(q,1.5);fN3.xy=(t.gb*2.-1.)*1.5;}
+else if(fHaar>.5){vec4 t=textureGrad(uHaar,fU,fG1,fG2);float l=log2(max(1.,max(length(fG1*vec2(2048.,1024.)),length(fG2*vec2(2048.,1024.)))));t.r=mix(.42,t.r,smoothstep(.12,.6,t.a));diffuseColor.rgb*=min(pow(t.r*2.,1.5),2.2)*mix(.74,.40,smoothstep(.2,.7,vColor.g));diffuseColor.a*=clamp(t.a*(1.+min(l,3.)*.35),0.,1.);}
+else diffuseColor*=textureGrad(map,fU,fG1,fG2);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-vec2 fq=fract(vMapUv)*2048.;float fZ=step(1.,vMapUv.x);{float mw=max(1.,max(length(dFdx(fq)),length(dFdy(fq)))),ml=log2(mw);if(fq.x>1024.&&fq.x<1280.&&fq.y>1792.&&fq.y<1920.){float y=mod(fq.y,64.)/64.,u=(fq.x-1024.)/256.,weib=step(1856.,fq.y),mi=.47-.2*sin(u*2.35)+.1*u*u,di=mix(.17,.115,weib)*smoothstep(-.06,.12,u)*(1.-.72*smoothstep(.45,1.,u)),st=fN(vec3(u*58.-y*16.,y*3.,weib*9.))-.5;diffuseColor.a=clamp(.9-(abs(y-mi)/max(di,.01)-.75)*1.1+st*1.5*(1.-smoothstep(.6,3.2,ml)),0.,1.)*step(u,.95);}else if(fq.y>1536.&&fq.x>=512.&&fq.x<1022.)diffuseColor.a*=1.+min(ml,3.)*.3;}float fD=length(vViewPosition),fNah=uFein*(1.-smoothstep(5.,15.,fD));
-float fMet=0.;float fHaut=float(fq.x<512.||fq.x>1552.&&fq.y>1552.),fHaar=float(fq.y>1536.&&fq.x>=512.&&fq.x<1022.),fAuge=float(fq.x>1024.&&fq.x<1280.&&fq.y>1536.&&fq.y<1792.),fStoff=float(fq.x>=512.&&fq.y<1536.),fRipp=0.;
-float fS=sign(vBP.x+1e-5),fArm=0.,fSch=0.;vec2 fP=vec2(0.);
-{/* gemalte Flecken im Stoff glaetten, Naehte und Knoepfe bleiben scharf */ float am=step(512.,mod(fq.x-512.,768.))*step(fq.y,1024.),lo=dot(mix(texture2D(map,vMapUv,4.6).rgb,texture2D(map,vMapUv,1.6).rgb,am),vec3(.3333));if(fStoff>.5)diffuseColor.rgb*=mix(1.,clamp(.80/max(lo,.2),.7,1.5),.85*(1.-smoothstep(6.,18.,fD)));}
-if(fStoff>.5&&fq.y<1024.){vec2 so=vec2(fS*.175,1.405),dp=vBP.xy-so,ar=vec2(fS*.64,-.77);fArm=step(512.,mod(fq.x-512.,768.));fSch=1.-smoothstep(.085,.185,length(vBP-vec3(so,-.03)));vec2 A=vec2(dot(dp,vec2(-ar.y,ar.x))+vBP.z*.5,1.405-dot(dp,ar)),B=vec2(vBP.x+vBP.z*.5*fS,vBP.y);fP=mix(B,A,fArm*(1.-smoothstep(.0,1.,fSch)));
-diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*.6*vColor.rgb,fSch*.85);}
-if(vMus.x>.5&&fStoff>.5){vec2 g=fP*2.;float w=0.,a=max(fwidth(g.y),1e-4),b=max(fwidth(g.x),1e-4),n=vMus.y;
+vec2 fq=fU*2048.;float fD=length(vViewPosition),fNah=uFein*(1.-smoothstep(5.,15.,fD));
+float fMet=0.,fRipp=0.,fS=sign(vBP.x+1e-5),fArm=0.,fSch=0.;vec2 fP=vec2(0.);
+if(fStoff>.5&&fLed<.5){float fu=dot(vBP,vec3(1.,0.,1.))*900.,fv=vBP.y*900.,av=1.-smoothstep(.5,2.2,max(fwidth(fu),fwidth(fv)));
+if(fArt==1.){float tw=sin(fu*1.1+fv*1.3)*.5+.5,ra=fN(vec3(vBP.x*260.,vBP.y*34.,vBP.z*260.));diffuseColor.rgb*=mix(1.,.82+.30*tw,av*.8)*(.90+.20*ra);}
+else if(fArt==2.){float ra=fN(vec3(vBP.x*430.,vBP.y*210.,vBP.z*430.)),rb=sin(fu*.8)*(.5+.5*sin(fv*.9));diffuseColor.rgb*=(.86+.28*ra)*mix(1.,1.+.07*rb,av);}
+else diffuseColor.rgb*=mix(1.,1.+.07*sin(fu)*sin(fv),av)*(.95+.10*fN(vBP*vec3(160.,40.,160.)));}
+if(fMk>.003){vec3 hc=vHf.rgb*vHf.rgb*vTintH*.60;float am=fMk*.97;diffuseColor.rgb=mix(exp2(mix(log2(diffuseColor.rgb*vTint+.002),log2(hc+.002),am)),hc,am*.5)/max(vTint,vec3(.01));}
+if(fStoff>.5&&vMus.x>.5){vec2 so=vec2(fS*.175,1.405),dp=vBP.xy-so,ar=vec2(fS*.64,-.77);fArm=step(.02,dp.x*fS)*step(.9,vBP.y);fSch=1.-smoothstep(.085,.185,length(vBP-vec3(so,-.03)));vec2 A=vec2(dot(dp,vec2(-ar.y,ar.x))+vBP.z*.5,1.405-dot(dp,ar)),B=vec2(vBP.x+vBP.z*.5*fS,vBP.y);fP=mix(B,A,fArm*(1.-smoothstep(.0,1.,fSch)));
+vec2 g=fP*2.;float w=0.,a=max(fwidth(g.y),1e-4),b=max(fwidth(g.x),1e-4),n=vMus.y;
 if(vMus.x<1.5){float t=abs(fract(g.y*n)-.5)*2.;w=smoothstep(vMus.z-a*n*1.5,vMus.z+a*n*1.5,t);}
 else if(vMus.x<2.5){float t=abs(fract(g.y*n)-.5)*2.,u=abs(fract(g.x*n)-.5)*2.;w=(smoothstep(.45-a*n*1.5,.45+a*n*1.5,t)+smoothstep(.45-b*n*1.5,.45+b*n*1.5,u))*.5;}
 else if(vMus.x<3.5){vec2 c=vec2(vBP.x,vBP.y-1.24)*2.;float r=length(c),h=(1.-smoothstep(.16-a,.16+a,r))*step(0.,vBP.z)*(1.-fArm);w=h*(n>1.?step(.055,abs(r-.075)):n<-1.?step(.0,c.y+sin(c.x*30.)*.03):step(.03,abs(c.x))*step(.03,abs(c.y)));}
 else if(vMus.x<4.5)w=smoothstep(-a,a,g.y-2.56);
 else{vec2 c=vec2(vBP.x,vBP.y-1.20)/mix(.30,.34,step(7.5,n));bool hi=vBP.z<0.;float e=hi?vMus.z:n;if(hi)c.x=-c.x;if(e>=0.&&fArm<.5&&abs(c.x)<.5&&abs(c.y)<.5)w=texture2D(uDr,(vec2(mod(e,4.),floor(e/4.))+vec2(c.x+.5,.5-c.y))/vec2(4.,4.)).r;}
 diffuseColor.rgb*=mix(vec3(1.),1.+vMuc,w);}
-diffuseColor.rgb=min(diffuseColor.rgb*vTint,vec3(.92));if(fq.x>1024.&&fq.x<1280.&&fq.y>1792.&&fq.y<1920.)diffuseColor.rgb=diffuseColor.rgb*.5;
-if(fHaut>.5){float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l)*vec3(1.05,1.,.95),diffuseColor.rgb,.80);if(fZ>.5)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.18+vec3(.008,.011,.016),tatt(vBP)*.86);}else if(fZ>.5&&fq.x>1280.&&fq.x<1535.&&fq.y>1790.){fMet=1.;diffuseColor.rgb=vColor.rgb*1.15;}
-if(fHaut>.5&&fNah>.01){float m=fN(vBP*38.)*.6+fN(vBP*120.)*.4,p=fN(vBP*vec3(900.));diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.94,.86,.84),vec3(1.05,1.06,1.06),m)*(.95+.08*p),fNah);}
+diffuseColor.rgb=min(diffuseColor.rgb*vTint,vec3(.92));
+if(fHaut>.5){if(fZ>.5)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.18+vec3(.008,.011,.016),tatt(vBP)*.86);}else if(fAlt>.5&&fZ>.5&&fq.x>1280.&&fq.x<1535.&&fq.y>1790.){fMet=1.;diffuseColor.rgb=vColor.rgb*1.15;}
+if(fHaut>.5&&fNah>.01){float m=fN(vBP*38.)*.6+fN(vBP*120.)*.4,p=fN(vBP*vec3(900.));diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.97,.93,.92),vec3(1.02,1.02,1.02),m)*(.97+.05*p),fNah);}
 float fNs=0.;if(vNass>.01&&fAuge<.5){float n=fN(vBP*9.)*.6+fN(vBP*26.)*.4,o=smoothstep(-.1,1.7,vBP.y)*.35;fNs=smoothstep(1.-vNass*1.35,1.3-vNass*1.05,n*.65+o+.12);diffuseColor.rgb*=mix(vec3(1.),fHaut>.5?vec3(.93):vec3(.46,.48,.52),fNs);}
-if(fHaar>.5)diffuseColor.rgb*=mix(.8,1.12,fN(vec3(fq.x*.6,fq.y*.05,vBP.x*60.)));
-if(fAuge>.5)diffuseColor.rgb*=vec3(.86,.85,.84);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * 1.25 * texture2D(normalMap, vNormalMapUv).b;if(fAuge>.5)roughnessFactor=.07;if(fHaut>.5)roughnessFactor=clamp(roughnessFactor*mix(1.,.82+.36*fN(vBP*260.),fNah),.3,1.);if(fHaar>.5)roughnessFactor=.62;roughnessFactor*=mix(1.,fHaut>.5?.42:.55,fNs);if(fMet>.5)roughnessFactor=.2;')
+`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fAlt>.5?roughness*1.25*textureGrad(normalMap,fU,fG1,fG2).b:.88;if(fAuge>.5)roughnessFactor=.07;if(fHaut>.5)roughnessFactor=mix(.60,.54+.12*fN(vBP*260.),fNah)+fMk*.25;if(fHaar>.5)roughnessFactor=.60;if(fStoff>.5&&fLed>.5)roughnessFactor=.42;roughnessFactor*=mix(1.,fHaut>.5?.42:.55,fNs);if(fMet>.5)roughnessFactor=.2;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness;if(fMet>.5)metalnessFactor=.8;')
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.xy*=(1.-fSch*.9)*(fStoff>.5&&fq.y<1024.&&mod(fq.x-512.,768.)>512.?.5:1.); mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));') + `
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = fAlt>.5?textureGrad(normalMap,fU,fG1,fG2).xy*2.-1.:fN3.xy; mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));') + `
 if(fNah>.01&&fAuge<.5&&fHaar<.5){float h=0.;float fx=length(fwidth(vBP)),fein=1.-smoothstep(.00025,.0007,fx);
 if(fHaut>.5)h=(fN(vBP*1500.)*.00007+fN(vBP*620.)*.00012)*fein;
-else if(fStoff>.5){vec2 g=vec2(mod(fq.x-512.,768.),mod(fq.y,256.));bool ar=g.x>512.;float x=(ar?(g.x-512.)/256.:g.x/512.)*6.2832,y=g.y/256.;vec3 c=vec3(cos(x)*1.3,sin(x)*1.3,y*(ar?7.:6.));c.z+=fN(c*vec3(1.1,1.1,.6)+7.)*1.6+sin(x)*.5;
-float b=clamp((vBeug-.24)*1.9,0.,1.),n=fN(c)*2.-1.,k=1.-abs(fN(vec3(c.xy*.9,c.z*2.3)+3.)*2.-1.),gr=.0022*n+.0016*k*k+b*.0085*pow(k,2.);
-if(fq.y>1024.&&!ar)gr+=.0034*smoothstep(.72,.98,y)*(1.-abs(fN(vec3(c.xy*.6,y*26.))*2.-1.));
-gr*=(1.-fSch*.8)*(ar?.45:1.);h=gr+(sin(vBP.y*2600.)*sin((vBP.x+vBP.z)*2600.)*.00005+fN(vBP*900.)*.00007)*fein;fRipp=b*k;}
+else if(fStoff>.5){float b=clamp((vBeug-.20)*2.,0.,1.);vec3 c=vBP*vec3(16.,30.,16.);c.y+=fN(c*.5)*3.;float k=1.-abs(fN(c)*2.-1.);h=b*.0050*k*k+(sin(vBP.y*2600.)*sin((vBP.x+vBP.z)*2600.)*.00004+fN(vBP*900.)*.00006)*fein*(1.-fLed);fRipp=b*k;}
 vec2 dh=vec2(dFdx(h),dFdy(h))*fNah;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),R1=cross(sy,normal),R2=cross(normal,sx);float dt=dot(sx,R1)*faceDirection;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*R1+dh.y*R2)+1e-9);}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 {vec3 V=normalize(vViewPosition);float nv=clamp(dot(normal,V),0.,1.);
 #if NUM_DIR_LIGHTS > 0
 vec3 Ld=directionalLights[0].direction,Lc=max(directLight.color,directionalLights[0].color*.22);float nl=dot(normal,Ld);
 if(fHaut>.5){float w=max(0.,(nl+.5)/1.5),sc=max(0.,w*w-max(nl,0.)*.62);reflectedLight.directDiffuse+=Lc*material.diffuseColor*vec3(.55,.19,.1)*sc*.34;}
-if(fHaar>.5){vec3 q0=dFdx(vViewPosition),q1=dFdy(vViewPosition);vec2 s0=dFdx(vMapUv),s1=dFdy(vMapUv);vec3 T=q1*s0.x-q0*s1.x;T=normalize(T+vec3(0.,1e-7,0.));float sh=fN(vec3(fq.x*.9,fq.y*.03,1.))-.5;
+if(fHaar>.5){vec3 dn=(viewMatrix*vec4(0.,-1.,-.25,0.)).xyz;vec3 T=normalize(dn-normal*dot(dn,normal)+vec3(1e-5));float sh=diffuseColor.r/max(vColor.r*1.5,.002)*.8-.5+(fN(vBP*vec3(420.,30.,420.))-.5)*.5;
 vec3 H=normalize(Ld+V),T1=normalize(T+normal*(sh*.5+.06)),T2=normalize(T+normal*(sh*.6-.16));float a=dot(T1,H),b=dot(T2,H),k=smoothstep(-.15,.45,nl);
-reflectedLight.directSpecular+=Lc*k*(pow(sqrt(max(0.,1.-a*a)),90.)*vec3(.03)+pow(sqrt(max(0.,1.-b*b)),22.)*material.diffuseColor*.42);}
+reflectedLight.directSpecular+=Lc*k*(pow(sqrt(max(0.,1.-a*a)),90.)*vec3(.045)+pow(sqrt(max(0.,1.-b*b)),22.)*(material.diffuseColor+.004)*.55)*.8;}
 if(fAuge>.5){float g=pow(max(0.,dot(normal,normalize(Ld+V))),260.);reflectedLight.directSpecular+=Lc*g*.5;}
 #endif
 if(fAuge>.5){float o=1.-.55*smoothstep(-.05,.55,dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz));reflectedLight.directDiffuse*=o;reflectedLight.indirectDiffuse*=o;}
 if(fStoff>.5){float f=pow(1.-nv,3.);reflectedLight.indirectDiffuse*=1.+f*.9;reflectedLight.directDiffuse*=(1.+f*.35)*(1.-.18*fRipp);reflectedLight.indirectDiffuse*=1.-.3*fRipp;}
+if(fMk>.01){float m=1.-.9*fMk;reflectedLight.indirectSpecular*=m;reflectedLight.directSpecular*=m;}
 if(fHaut>.5)reflectedLight.indirectDiffuse*=1.+pow(1.-nv,4.)*.5;
-if(fHaar>.5){vec3 U=normalize((viewMatrix*vec4(.2,1.,.1,0.)).xyz);reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*pow(max(0.,dot(normal,normalize(U+V))),7.)*.75;}}`);
-  }; mat.customProgramCacheKey = () => 'human6'; return mat;
+if(fHaar>.5){reflectedLight.indirectSpecular*=.12;reflectedLight.directSpecular*=.85;vec3 U=normalize((viewMatrix*vec4(.2,1.,.1,0.)).xyz);reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*pow(max(0.,dot(normal,normalize(U+V))),7.)*.75;}}`);
+  }; mat.customProgramCacheKey = () => 'human9'; return mat;
 }
 /* Tint: Werte minus 1 in die w-Felder schreiben (Nullen = unveraendert) */
 export function farbe(human, T) { const sk = human.mesh.skeleton; human.tint = T; if (sk.eigen) return; sk.eigen = true; const f = sk.update; sk.update = function () { f.call(this); const m = this.boneMatrices, t = human.tint; if (t) for (let k = 0; k < 18; k++) m[(k / 3 | 0) * 16 + 3 + k % 3 * 4] = t[k]; m[99] = human.nass || 0; }; }
