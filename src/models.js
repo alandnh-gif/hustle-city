@@ -8,13 +8,14 @@ import { part, schildMat } from './parts.js';
 import { laden, warenMat, bild } from './laden.js';
 
 let C = null, P = null, H = null; const cg = new Map(), pg = new Map();
-export function loadModels() { C = unpack(raw('d-cars')); P = unpack(raw('d-props')); H = unpack(raw('d-houses')); }
+export function loadModels() { C = unpack(raw('d-cars')); P = unpack(raw('d-props')); H = unpack(raw('d-houses')); const L = unpack(raw('d-luft')), m = { ...P.meta, ...L.meta }; Object.assign(P, L); P.meta = m; }
 const mk = (D, k, sc) => { const p = D[k + '.p']; if (!p) return null; const g = new THREE.BufferGeometry(), n = p.length / 3, a = new Float32Array(p.length); for (let i = 0; i < p.length; i++) a[i] = p[i] / sc; g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('normal', new THREE.BufferAttribute(D[k + '.n'], 3, true)); g.setAttribute('color', new THREE.BufferAttribute(D[k + '.c'], 3, true)); g.setIndex(new THREE.BufferAttribute(D[k + '.i'], 1)); void n; return g; };
 /* Autoteile: eine Haelfte gespeichert (Differenzen), die andere gespiegelt; "~" = unsymmetrischer Rest. extra: weitere Teile dazu, tint: Punktfarben umfaerben */
 function mkAuto(names, sc = 8000, fx) { const L = []; let n = 0, m = 0; for (const [k, f] of names) for (const t of ['', '~']) { const p = C[k + t + '.p']; if (!p) continue; const e = { k: k + t, s: t ? 1 : 2, f, n: p.length / 3, m: C[k + t + '.i'].length }; if (/^[rtsb]\D?\w*\.w|^w/.test(k) && 0) e.s = 1; L.push(e); n += e.n * e.s; m += e.m * e.s; } if (!n) return null;
   const P = new Float32Array(n * 3), N = new Int8Array(n * 3), K = new Uint8Array(n * 3), I = new Uint16Array(m); let o = 0, q = 0; for (const e of L) { const p = C[e.k + '.p'], nn = C[e.k + '.n'], c = C[e.k + '.c'], ix = C[e.k + '.i'], a = [0, 0, 0], b = [0, 0, 0], F = e.f || {}, sx = F.x || 1, sr = F.r || 1, cl = F.c; for (let i = 0; i < e.n; i++) { for (let j = 0; j < 3; j++) { a[j] = (a[j] + p[i * 3 + j]) << 16 >> 16; b[j] = (b[j] + c[i * 3 + j]) & 255; } for (let s = 0; s < e.s; s++) { const t = (o + i + s * e.n) * 3; P[t] = a[0] / sc * (s ? -1 : 1) * sx + (F.dx || 0); P[t + 1] = a[1] / sc * sr; P[t + 2] = a[2] / sc * sr; N[t] = s ? -nn[i * 3] : nn[i * 3]; N[t + 1] = nn[i * 3 + 1]; N[t + 2] = nn[i * 3 + 2]; for (let j = 0; j < 3; j++) K[t + j] = cl ? Math.min(255, b[j] * cl[j]) : b[j]; } }
     for (let i = 0; i < e.m; i += 3) { I[q++] = ix[i] + o; I[q++] = ix[i + 1] + o; I[q++] = ix[i + 2] + o; } if (e.s > 1) for (let i = 0; i < e.m; i += 3) { I[q++] = ix[i] + o + e.n; I[q++] = ix[i + 2] + o + e.n; I[q++] = ix[i + 1] + o + e.n; } o += e.n * e.s; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(K, 3, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; }
+export const modelMeta = k => P.meta[k];
 export const carMeta = () => C.meta;
 const LEER = () => new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
 /* seat: Sitzfarbe [r,g,b] linear, sonst Serie */

@@ -44,8 +44,14 @@ export function rote(W, { zc, zr, xr, xh, xc, zm, x3, x7, z2, zh }) {
   // Eckplattform mitten im Wasser
   const e = 9.2; W.p(x7, -.78, zm, e * 2, 1.44, e * 2, '#8f8a7f', null, 'concrete'); W.p(x7, -1.9, zm, e * 2 + .8, .8, e * 2 + .8, '#a9a398', null, 'concrete'); W.flat('asphalt', x7, zm, e * 2, e * 2, -.004, '#b3b3b6', 7); for (const s of [-1, 1]) for (const t of [-1, 1]) W.c(x7 + s * 6, -5, zm + t * 6, 1.5, 6, BETON, null, 14, 1.5, 'concrete');
   const k = e - .5, R = (P, b) => { const Q = []; for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], n = max(1, round(hyp(x1 - x0, z1 - z0) / 2.6)); for (let j = 0; j < n; j++) Q.push([x0 + (x1 - x0) * j / n, 0, z0 + (z1 - z0) * j / n]); W.solid(min(x0, x1) - .07, 0, min(z0, z1) - .07, max(x0, x1) + .07, 1.3, max(z0, z1) + .07, { cam: false, thin: true }); } Q.push([P[P.length - 1][0], 0, P[P.length - 1][1]]); gelaender(W, Q, ROT2); void b; };
-  R([[x7 - e, zm - 7.3], [x7 - 7.3, zm - k], [x7 + k, zm - k], [x7 + k, zm + 7.3], [x7 + 7.3, zm + e]]); R([[x7 - e, zm + 7.3], [x7 - 7.3, zm + 7.3], [x7 - 7.3, zm + e]]);
+  R([[x7 - e, zm - 7.3], [x7 - 7.3, zm - k], [x7 + k, zm - k], [x7 + e, zm - 7.3]]); R([[x7 + e, zm + 7.3], [x7 + 7.3, zm + e]]); R([[x7 - e, zm + 7.3], [x7 - 7.3, zm + 7.3], [x7 - 7.3, zm + e]]);
   W.c(x7 + 6.6, .4, zm - 6.6, 1.1, .8, '#c5beb0', null, 20, 1, 'concrete'); W.c(x7 + 6.6, 3.2, zm - 6.6, .16, 5, ROT, null, 12, .1, 'stahl'); W.s(x7 + 6.6, 5.9, zm - 6.6, .42, .42, .42, LICHT, 'neon'); W.solid(x7 + 5.6, 0, zm - 7.6, x7 + 7.6, 2, zm - 5.6, { cam: false });
+}
+/* Flache Bruecke zum Flughafen: Platte auf Pfeilern, Gelaender, Laternen */
+export function flach(W, x0, x1, z) {
+  const L = x1 - x0, c = (x0 + x1) / 2; W.p(c, -.68, z, L, 1.24, 15.1, '#9a958a', null, 'concrete'); W.p(c, -1.5, z, L, .5, 11, '#8b867c', null, 'concrete');
+  for (const s of [-1, 1]) { W.p(c, -.1, z + s * 7.55, L, 1.3, .3, '#d6d9d6', null, 'stahl'); W.p(c, .09, z + s * 7.15, L, .18, .4, '#bdb6a8', null, 'concrete'); const G = []; for (let x = x0; x <= x1 + .01; x += L / round(L / 2.6)) G.push([x, .17, z + s * 7.2]); gelaender(W, G, '#3f7f9b'); W.solid(x0, 0, z + s * 7.16 - .22, x1, 1.3, z + s * 7.16 + .22, { cam: false, thin: true }); }
+  for (let x = x0 + 8; x < x1 - 4; x += 16) { W.p(x, -1.95, z, 2.2, .8, 13.4, '#a9a398', null, 'concrete'); for (const s of [-1, 1]) W.c(x, -4.5, z + s * 4.6, .75, 5, BETON, null, 16, .75, 'concrete'); } for (const [x, s] of [[x0 + 12, 1], [x0 + 36, -1]]) W.lamp(x, z + s * 7.5, 0, -s); W.flat('mark', x0 + .3, z, .34, 14, .011, '#4a4c50'); W.flat('mark', x1 - .3, z, .34, 14, .011, '#4a4c50');
 }
 /* ---------- Westbruecken: liegen auf einer gebogenen Strasse e ---------- */
 const am = (q, t, y) => [q.x - q.tz * t, q.y + y, q.z + q.tx * t];

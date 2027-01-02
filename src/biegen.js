@@ -2,7 +2,7 @@
    hin: Plan -> Welt, her: Welt -> Plan. Zwei schraege Wellen drehen die Strassen, rechte Winkel bleiben dabei erhalten. */
 const { sin, atan2, hypot, min, max, floor } = Math;
 const S = u => (u = u < 0 ? 0 : u > 1 ? 1 : u, u * u * u * (u * (u * 6 - 15) + 10));
-const huelle = (x, z) => { const w = S((x - 225) / 70); return S((x + 201) / 95) * S((z + 900) / 110) * S((790 - x) / 110) * ((1 - w) * (1 - S((z - 120) / 100)) + w * S((128 - z) / 95)); };
+const huelle = (x, z) => { const w = S((x - 225) / 70); return S((x + 201) / 95) * S((z + 900) / 110) * S((790 - x) / 110) * ((1 - w) * (1 - S((z - 120) / 100)) + w * S((128 - z) / 95)) * (1 - S((x - 345) / 90) * S((-205 - z) / 40)); }; // der Flughafen liegt gerade
 export const gebogen = (x, z) => x > -201 && x < 790 && z > -900 && z < (x < 225 ? 220 : x > 295 ? 128 : 220);
 export function hin(x, z) { if (!gebogen(x, z)) return [x, z]; const e = huelle(x, z), p = x + z, q = x - z, f = 6.1 * sin(.0175096 * p + 5.849175) + 2.3 * sin(.0305458 * p + 4.852632), g = 6.1 * sin(.0175469 * q + .0742413) + 2.3 * sin(.0325837 * q + 3.4599507); return [x + (g - f) * e, z + (g + f) * e]; }
 /* Umkehrung als feines Raster, damit sie im Spiel fast nichts kostet */

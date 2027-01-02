@@ -4,19 +4,19 @@ import { Npc } from './npc.js';
 import { hold } from './combat.js';
 import { tuer, tuerMass } from './tuer.js';
 import { lerp, smooth, hyp, clamp, dampAng, wrap } from './util.js';
-const { sin, cos, PI } = Math, ort = (c, x, z) => [c.x + c.fx * z + c.fz * x, c.z + c.fz * z - c.fx * x], sitz = c => c.d.seat || [.36, .5, -.1];
+const { sin, cos, PI } = Math, lot = null; export const ort = (c, x, z) => [c.x + c.fx * z + c.fz * x, c.z + c.fz * z - c.fx * x]; void lot; const sitz = c => c.d.seat || [.36, .5, -.1];
 /* Platz neben der Tuer: knapp hinter der Tuerkante, damit sie frei aufschwingen kann */
-const steh = c => { const m = tuerMass(c); return m ? m.hinten - .16 : sitz(c)[2] - .12; };
+const steh = c => { if (c.steh !== undefined) return c.steh; const m = tuerMass(c); return m ? m.hinten - .16 : sitz(c)[2] - .12; };
 const ruhig = a => { a.speed = 0; a.block = a.guard = a.crouch = a.air = a.slide = a.pick = a.swim = 0; a.roll = -1; a.punch = -1; };
 /* Schritte nacheinander abspielen */
 export function spiel(P, s) { P.ein = { s, i: 0, t: 0 }; P.cr = false; P.slideT = 0; P.h.vx = P.h.vz = P.h.vy = 0; }
 export function einTick(P, dt) {
-  const E = P.ein, s = E.s[E.i], h = P.h; if (!s || s.c?.dead) return ende(P); ruhig(h.a); E.t += dt / s.T; const u = Math.min(1, E.t); s.f(u, dt); h.animate(dt); h.mesh.rotation.z = s.neig || 0;
+  const E = P.ein, s = E.s[E.i], h = P.h; if (!s || s.c?.dead) return ende(P); ruhig(h.a); E.t += dt / s.T; const u = Math.min(1, E.t); s.f(u, dt); if (s.bild) s.bild(u, dt); else { h.animate(dt); h.mesh.rotation.z = s.neig || 0; s.nach?.(u, dt); }
   if (E.t >= 1) { E.i++; E.t = 0; s.end?.(); if (P.ein === E && E.i >= E.s.length) ende(P); }
 }
 export function ende(P) { if (!P.ein) return; P.ein = null; const h = P.h; if (!P.car) { h.a.sit = h.a.grab = 0; h.mesh.scale.setScalar(1); h.ground = true; } }
 /* zur Tuer laufen, wenn noetig um die Motorhaube herum */
-function hin(P, c, sd) {
+export function hin(P, c, sd) {
   const p = P.h.pos, lx = (p.x - c.x) * c.fz - (p.z - c.z) * c.fx, lz = (p.x - c.x) * c.fx + (p.z - c.z) * c.fz, w = c.d.w + .52, ziel = [sd * w, steh(c)], W = [[lx, lz]]; if (lx * sd < 0) { const v = lz > -c.d.l * .3 ? 1 : -1; if (Math.abs(lz) < c.d.l + .4) W.push([-sd * w, v * (c.d.l + .6)]); W.push([sd * w, v * (c.d.l + .6)]); } W.push(ziel);
   const L = [0]; for (let i = 1; i < W.length; i++) L.push(L[i - 1] + hyp(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1])); const len = L[L.length - 1], v = P.sprinting || len > 3 ? 5.6 : 3.4;
   return { c, T: Math.max(.12, len / v), f: (u, dt) => { const s = u * len; let i = 1; while (i < W.length - 1 && s > L[i]) i++; const k = clamp((s - L[i - 1]) / ((L[i] - L[i - 1]) || 1), 0, 1), [x, z] = ort(c, lerp(W[i - 1][0], W[i][0], k), lerp(W[i - 1][1], W[i][1], k)), h = P.h, mx = x - h.pos.x, mz = z - h.pos.z; if (hyp(mx, mz) > .004) h.h = dampAng(h.h, Math.atan2(mx, mz), 16, dt); h.a.speed = len > .25 ? v : 0; h.pos.x = x; h.pos.z = z; h.pos.y = lerp(h.pos.y, G.world.ground(x, z, h.pos.y + .3), .4); } };

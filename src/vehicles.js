@@ -202,7 +202,7 @@ function kasten(d) { if (!kg.has(d)) { const P = []; for (const sz of [1, -1]) f
 export function carCollisions() {
   const c = G.cars;
   for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) {
-    const a = c[i], b = c[j], dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 34 || Math.abs(a.y - b.y) > 2.2) continue;
+    const a = c[i], b = c[j]; if (a.flug && a.hoehe > 1.2 || b.flug && b.hoehe > 1.2) continue; const dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 34 || Math.abs(a.y - b.y) > 2.2) continue;
     let hit = null; const A = a.circles(), B = b.circles(), R = a.d.w + b.d.w;
     for (const p of A) for (const q of B) { const x = q[0] - p[0], z = q[1] - p[1], l = hyp(x, z); if (l < R && (!hit || R - l > hit[0])) hit = [R - l, x / (l || 1), z / (l || 1), p, q]; }
     if (!hit) continue;

@@ -20,11 +20,12 @@ export const MOTOREN = {
   di: { z: 4, b: [0, 0, 0, 0], lo: 760, ro: 4600, t: 2.6, d1: 7.0, d2: 7.0, fb: .35, v: .18, nz: .7, dr: 1.5, h: .7, g: 5, nagel: 1 },
   d6: { z: 6, b: [0, 1, 0, 1, 0, 1], lo: 680, ro: 4700, t: 2.3, d1: 6.6, d2: 7.4, fb: .4, v: .14, nz: .5, dr: 1.6, h: .7, g: 7, nagel: .7, pf: .3 },
   boot: { z: 8, b: [0, 1, 0, 0, 1, 0, 1, 1], lo: 700, ro: 5200, t: 2.6, d1: 8, d2: 9.6, fb: .42, v: .3, nz: .5, dr: 1.6, h: .6, g: 1 },
+  flz: { z: 6, b: [0, 1, 0, 1, 0, 1], lo: 620, ro: 2750, t: 3.4, d1: 9, d2: 10.5, fb: .46, v: .26, nz: .75, dr: 1.9, h: .6, g: 1 },
   klein: { z: 2, b: [0, 0], lo: 1100, ro: 5400, t: 2, d1: 3.6, d2: 3.6, fb: .5, v: .35, nz: .5, dr: 2, h: .8, g: 1 },
 };
 export const TAUSCH = ['', 'r4t', 'r6', 'b6', 'v8', 'v8k', 'v10', 'ev', 'v12'];
 const SERIE = { rost: 'alt', limo: 'r4', kombi: 'r4', tempo: 'r6', sport: 'b6', retro: 'r6', gt: 'v8', muscle: 'v8', super: 'v10', hyper: 'v12', suv: 'v6', lux: 'v8', gelaende: 'd6', pickup: 'd6', van: 'di' };
-export const artVon = c => c.boat ? c.type === 'ruder' ? 'klein' : 'boot' : c.o.mot || c.d.mo || SERIE[c.type] || 'r4';
+export const artVon = c => c.flug ? 'flz' : c.boat ? c.type === 'ruder' ? 'klein' : 'boot' : c.o.mot || c.d.mo || SERIE[c.type] || 'r4';
 export const motorVon = c => MOTOREN[artVon(c)];
 
 /* ---------- Klang ---------- */

@@ -39,7 +39,7 @@ export const meter = d => d >= 950 ? (d / 1000).toFixed(1).replace('.', ',') + '
 /* Was steht gerade in der Anzeige? null = nichts */
 export function ansage(ziel) {
   const N = F?.N;
-  const p = G.player; if (!ziel || G.room || p.gone || p.swim || p.car?.boat) return null; const D = hyp(ziel.x - p.x, ziel.z - p.z); if (D < 14) return { a: 'z', d: 'Hier', t: 'Ziel erreicht' }; if (!N) return null;
+  const p = G.player; if (!ziel || G.room || p.gone || p.swim || p.car?.boat || p.car?.flug || p.fall) return null; const D = hyp(ziel.x - p.x, ziel.z - p.z); if (D < 14) return { a: 'z', d: 'Hier', t: 'Ziel erreicht' }; if (!N) return null;
   const [s, ab] = stand(N, p.x, p.z, F.s), B = blick(), v = bei(N.P, N.C, s + 1), w = bei(N.P, N.C, s + 14), rest = N.L - s;
   if (ab > 24) { const a = grad(B[0], B[1], v[0] - p.x, v[1] - p.z), q = Math.abs(a) < 28 ? ['g'] : art(a); return { a: q[0], d: meter(ab), t: 'Zur Straße' }; }
   const nx = N.M.find(m => m.s > Math.max(s, F.top) - 3), g = nx ? nx.s - s : rest;

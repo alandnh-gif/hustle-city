@@ -11,6 +11,7 @@ import { rng, mat4, lerp, TAU, cylG, Geo, hyp, noise3 } from './util.js';
 import { CITY, HARBOR, BEACHROW, beach, quay, palm, planter } from './city.js';
 import { makeMaterials } from './textures.js';
 import { G } from './state.js';
+import { flughafen } from './flughafen.js';
 import { B as BIEG, her, hin, hinR } from './biegen.js';
 const PI = Math.PI;
 
@@ -29,7 +30,7 @@ export async function buildWorld(tick) {
   const W = G.world = new World(), M = W.M = await makeMaterials(tick); initInn(W); M.shopfar = M.shop; await tick(1);
   await streets(W, tick);
   for (const [i, j] of CELLS) { const x = blockC(i), z = blockC(j); if (j < 0 && i < 5) CITY[CPLAN[j + 6][i]](W, x, z, i, j); else if (i > 6) HARBOR[HPLAN[j][i - 7]](W, x, z, i, j); else if (j === 5) BEACHROW[BPLAN[i]](W, x, z, i, j); else BLOCK[PLAN[j][i]](W, x, z, i, j); await tick(); }
-  rail(W); await tick(); margins(W); await tick(); bridges(W); initSigns(W); await tick(); await buildWest(W, tick); quay(W); await tick(); beach(W); await tick(); far(W); rooms(W); await tick(1);
+  rail(W); await tick(); margins(W); await tick(); bridges(W); initSigns(W); await tick(); await buildWest(W, tick); quay(W); await tick(); beach(W); await tick(); far(W); rooms(W); await tick(1); flughafen(W); await tick();
   await W.B.build(G.scene, M, W.meshes, tick); W.mod.build(G.scene); await flowInit(W, tick); W.biegen(); return W;
 }
 
@@ -178,10 +179,10 @@ const rail2 = (W, x0, z0, x1, z1, c = '#4d5a5c') => { const hz = Math.abs(x1 - x
 /* Uferstreifen rund um jede Landflaeche, Luecken fuer Bruecken */
 function margins(W) {
   const r = W.r, gaps = { rost: { n: [roadC(3)], e: [roadC(2)], w: [roadC(2)] }, city: { s: [roadC(3)], e: [roadC(-3)], w: [[roadC(-4), 9.75]] }, hafen: { w: [roadC(2)], n: [roadC(7)], s: [[roadC(10), 9.75]] } };
-  for (const l of LAND) for (const sd of 'nsew') { const hz = sd === 'n' || sd === 's', sg = sd === 's' || sd === 'e' ? 1 : -1, edge = hz ? (sg > 0 ? l.z1 : l.z0) : (sg > 0 ? l.x1 : l.x0), a0 = hz ? l.x0 : l.z0, a1 = hz ? l.x1 : l.z1, mid = edge - sg * 4.5, G2 = gaps[l.id][sd] || [], cuts = [a0, ...G2.flatMap(g => g[0] ? [g[0] - g[1], g[0] + g[1]] : [g - RH, g + RH]), a1], open = l.id === 'rost' && sd === 's';
+  for (const l of LAND) if (gaps[l.id]) for (const sd of 'nsew') { const hz = sd === 'n' || sd === 's', sg = sd === 's' || sd === 'e' ? 1 : -1, edge = hz ? (sg > 0 ? l.z1 : l.z0) : (sg > 0 ? l.x1 : l.x0), a0 = hz ? l.x0 : l.z0, a1 = hz ? l.x1 : l.z1, mid = edge - sg * 4.5, G2 = gaps[l.id][sd] || [], cuts = [a0, ...G2.flatMap(g => g[0] ? [g[0] - g[1], g[0] + g[1]] : [g - RH, g + RH]), a1], open = l.id === 'rost' && sd === 's';
     for (let k = 0; k < cuts.length; k += 2) { const A = cuts[k] + (hz || k ? 0 : 9), B = cuts[k + 1] - (hz || k + 2 < cuts.length ? 0 : 9), c = (A + B) / 2, L = B - A, F = (m, y, h, w, o, cl) => hz ? W.box(m, c, y, edge - sg * o, L, h, w, cl, { faces: 'nsewt', uv: [3, 3] }) : W.box(m, edge - sg * o, y, c, w, h, L, cl, { faces: 'nsewt', uv: [3, 3] });
       hz ? W.flat('paving', c, mid, L, 9, .15, l.id === 'hafen' ? '#a39f97' : open ? '#e2d3b8' : '#c2bbb0', 4) : W.flat('paving', mid, c, 9, L, .15, l.id === 'hafen' ? '#a39f97' : '#c2bbb0', 4); F('concrete', 0, .148, .2, 9.1, '#b7b1a6'); if (!open) F('concrete', -6, 6.2, 1, 0, '#8d867b'); if (l.id === 'rost' && !hz && k + 2 >= cuts.length) W.box('concrete', edge, -6, l.z1 - 4.4, 1, 6.2, 9.4, '#8d867b', { faces: 'nsewt', uv: [3, 3] }); const e = edge - sg * .6, dock = l.id === 'hafen';
-      if (!open) hz ? rail2(W, cuts[k], e, cuts[k + 1], e, dock ? '#d9a03c' : undefined) : rail2(W, e, cuts[k], e, cuts[k + 1], dock ? '#d9a03c' : undefined);
+      if (!open) hz ? rail2(W, cuts[k], e, cuts[k + 1], e, dock ? '#d9a03c' : undefined) : l.id === 'rost' && sg > 0 && k ? (rail2(W, e, cuts[k], e, 250), rail2(W, e, 258, e, cuts[k + 1])) : rail2(W, e, cuts[k], e, cuts[k + 1], dock ? '#d9a03c' : undefined);
       for (let q = A + 14; q < B - 6; q += 34) { const X = hz ? q : mid, Z = hz ? mid : q, a = Math.atan2(hz ? 0 : sg, hz ? sg : 0); if (dock) { W.c(hz ? q : edge - sg * 1.8, .4, hz ? edge - sg * 1.8 : q, .28, .5, '#2b2f33', null, 12); W.crate(X, Z, .15, r.r(.7, 1.1)); } else { W.bench(X, Z, a); open || l.id === 'city' ? palm(W, X + (hz ? 9 : 0), .15, Z + (hz ? 0 : 9), r.r(5.5, 7.5), 1) : W.tree(X + (hz ? 9 : 0), Z + (hz ? 0 : 9), 1); W.pois.push({ k: 'watch', x: hz ? q + 4 : edge - sg * 1.4, z: hz ? edge - sg * 1.4 : q + 4, h: a }); } spot(W, X + (hz ? 4 : 0), Z + (hz ? 0 : 4), 1, 2.5); } } }
   for (const [x, z, a, n] of [[roadC(3) + 9.6, LAND[0].z0 + 5, 0, 'INNENSTADT'], [roadC(3) + 9.6, LAND[0].z0 + 5, PI, 'INNENSTADT'], [LAND[0].x1 - 5, roadC(2) - 9.6, -PI / 2, 'HAFEN'], [LAND[1].x1 - 5, roadC(-3) - 9.6, -PI / 2, 'HAFEN'], [roadC(3) - 9.2, LAND[1].z1 - 9, 0, 'GARAGENHOF']]) { if (n === 'GARAGENHOF') continue; W.sign(x, 3.4, z, 4.4, a, n); const qx = Math.abs(Math.sin(a)) > .5; for (const s of [-1.7, 1.7]) { const X = x + (qx ? 0 : s), Z = z + (qx ? s : 0); W.c(X, 1.7, Z, .07, 3.4, '#555b5f', null, 10); W.solid(X - .12, 0, Z - .12, X + .12, 3.9, Z + .12, { cam: false }); } }
 }

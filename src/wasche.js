@@ -23,7 +23,7 @@ export function wascheBauen() {
 }
 /* Hoehe der Karosserie an der Stelle dz (laengs), fuer die Dachbuerste */
 const hoehe = (c, dz) => { const m = c.d.m, R = m.roof, H = m.hood, l = m.l; if (Math.abs(dz) > l) return .3; if (dz > R[0][0]) { const k = H.length - 1; if (dz > H[0][0]) return lerp(H[0][1], H[k][1], clamp((dz - H[0][0]) / (H[k][0] - H[0][0]), 0, 1)); return lerp(R[0][1], H[0][1], (dz - R[0][0]) / (H[0][0] - R[0][0] || 1)); } if (dz > R[3][0]) return m.h; return lerp(m.h, m.deck[0][1], clamp((R[3][0] - dz) / .9, 0, 1)); };
-export const waschAngebot = c => { if (!A || A.t >= 0 || !c || c.boat) return null; const d = Math.hypot(c.x - A.x, c.z - A.z); if (d > 6) { A.fertig = 0; return null; } if (A.fertig || d > 3.2 || Math.abs(c.vf) > 2.5 || G.jobs?.k === 'wash') return null; return { label: `Auto waschen (${PREIS} €)`, f: () => los(c) }; };
+export const waschAngebot = c => { if (!A || A.t >= 0 || !c || c.boat || c.flug) return null; const d = Math.hypot(c.x - A.x, c.z - A.z); if (d > 6) { A.fertig = 0; return null; } if (A.fertig || d > 3.2 || Math.abs(c.vf) > 2.5 || G.jobs?.k === 'wash') return null; return { label: `Auto waschen (${PREIS} €)`, f: () => los(c) }; };
 function los(c) { if (!G.player.pay(PREIS)) return; A.t = 0; A.c = c; A.k0 = c.dreck || 0; A.h0 = c.h; A.x0 = c.x; A.z0 = c.z; A.rum = Math.cos(c.h) < 0 ? Math.PI : 0; A.gross = c.d.l + 1.5; G.audio.play('door'); A.ampel.material.color.set('#ff4b5f'); }
 export const waschLaeuft = () => A && A.t >= 0;
 const DAUER = [[0, 'Vorwäsche'], [3.2, 'Schaum'], [6.2, 'Bürsten'], [11, 'Spülen'], [13.6, 'Trocknen und Wachs'], [16, '']];

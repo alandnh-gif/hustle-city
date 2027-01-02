@@ -16,16 +16,18 @@ export const LAND = [
   { id: 'rost', x0: roadC(0) - M, x1: roadC(5) + M, z0: roadC(0) - M, z1: roadC(6) + M },
   { id: 'city', x0: roadC(0) - M, x1: roadC(5) + M, z0: roadC(-6) - M, z1: roadC(-2) + M },
   { id: 'hafen', x0: roadC(7) - M, x1: roadC(10) + M, z0: roadC(0) - M, z1: roadC(4) + M },
+  { id: 'flug', x0: 392, x1: 692, z0: -718, z1: -246 }, // Flughafen
+  { id: 'pad', x0: 208, x1: 240, z0: 222, z1: 392 }, { id: 'padweg', x0: 200.9, x1: 208.1, z0: 250, z1: 258 }, // eigener Landeplatz
 ];
 export const BEACH = { x0: LAND[0].x0, x1: LAND[0].x1, z0: LAND[0].z1, z1: LAND[0].z1 + 74 };
-export const BOUNDS = { x0: -958, x1: 660, z0: -705, z1: 1040 };
+export const BOUNDS = { x0: -958, x1: 740, z0: -760, z1: 1040 };
 export const beachY = z => { const u = Math.min(1, Math.max(0, (z - BEACH.z0) / 74)); return .15 - u * u * 2.1 - u * 2.6; };
 
 const W = 20, O = 4, OJ = 9, id = (i, j) => (i + O) + (j + OJ) * W, ex = new Uint8Array(W * 24), ez = new Uint8Array(W * 24), nd = new Uint8Array(W * 24), cell = new Uint8Array(W * 24);
 const ok = (i, j) => i > -O && j > -OJ && i < W - O && j < 24 - OJ;
 const addX = (i, j) => { ex[id(i, j)] = 1; nd[id(i, j)] = nd[id(i + 1, j)] = 1; }, addZ = (i, j) => { ez[id(i, j)] = 1; nd[id(i, j)] = nd[id(i, j + 1)] = 1; };
 for (const z of ZONES) for (let i = z.i0; i <= z.i1; i++) for (let j = z.j0; j <= z.j1; j++) { cell[id(i, j)] = 1; addX(i, j); addX(i, j + 1); addZ(i, j); addZ(i + 1, j); }
-export const BRIDGES = [[3, -2, 1], [3, -1, 1], [5, 2, 0], [6, 2, 0], [5, -3, 0], [6, -3, 0], [7, -3, 1], [7, -2, 1], [7, -1, 1]];
+export const BRIDGES = [[3, -2, 1], [3, -1, 1], [5, 2, 0], [6, 2, 0], [5, -3, 0], [6, -3, 0], [7, -3, 1], [7, -2, 1], [7, -1, 1], /* Flughafen: Bruecke und Ringstrasse */ [7, -3, 0], [8, -3, 0], [8, -4, 0], [8, -4, 1], [9, -4, 1]];
 for (const [i, j, a] of BRIDGES) a ? addZ(i, j) : addX(i, j);
 export const isCell = (i, j) => ok(i, j) && !!cell[id(i, j)];
 export const isNode = (i, j) => ok(i, j) && !!nd[id(i, j)];
@@ -64,7 +66,7 @@ export function floorAt(x, z, y) {
   return -6;
 }
 export function zoneAt(x, z) { if (inWest(x, z)) { if (z > 425 || x > 215) { const q = nearSample(x, z, 11); return q && q.e.kind === 'br' ? { id: 'inselbahn', name: 'Kronenbrücke' } : q && q.e.kind === 'mw' && q.br ? { id: 'inselbahn', name: 'Inselautobahn' } : Math.hypot(x + 755, z - 835) < 200 ? { id: 'insel', name: 'Kroneninsel' } : { id: 'wasser', name: 'Wasser' }; } const q = nearSample(x, z, 11); if (q && (q.e.kind === 'mw' || q.e.kind === 'br')) return q.e.kind === 'mw' ? WZ.bahn : { id: 'wasser', name: 'Westbrücke' }; if (x > -318 && floorAt(x, z) < -1) return { id: 'wasser', name: 'Wasser' }; return Math.hypot(x - VILLA.x, z - VILLA.z) < 200 && z < -150 ? WZ.villa : z < -150 ? WZ.wald : z > 95 || x < -620 ? WZ.dorf : WZ.alt; }
-  if (BIEG.an) [x, z] = her(x, z); const l = landP(x, z); if (l) return l.id === 'rost' && z > roadC(5) + 4 ? ZONES[1] : ZONES.find(q => q.id === l.id); if (z >= BEACH.z0 && Math.abs(x) < 215) return ZONES[1]; return { id: 'wasser', name: strasseP(x, z) ? 'Brücke' : 'Wasser' }; }
+  if (BIEG.an) [x, z] = her(x, z); const l = landP(x, z); if (l && l.id === 'flug') return { id: 'flughafen', name: 'Flughafen' }; if (l && l.id[0] === 'p') return { id: 'landeplatz', name: 'Landeplatz' }; if (x > 385 && z < -380 && z > -500 && strasseP(x, z)) return { id: 'flughafen', name: 'Flughafen' }; if (l) return l.id === 'rost' && z > roadC(5) + 4 ? ZONES[1] : ZONES.find(q => q.id === l.id); if (z >= BEACH.z0 && Math.abs(x) < 215) return ZONES[1]; return { id: 'wasser', name: strasseP(x, z) ? 'Brücke' : 'Wasser' }; }
 
 /* ---------- Routen ---------- */
 export function nearEdge(x, z) {
