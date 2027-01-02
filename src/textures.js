@@ -1,4 +1,5 @@
 /* Alle Oberflaechen werden beim Start gemalt, es gibt keine Bilddateien. */
+import { fassade } from './ultra.js';
 import * as THREE from 'three';
 import { nearFade } from './gfx.js';
 import { SKYF } from './sky.js';
@@ -91,7 +92,7 @@ function corrugated() { const [c, x] = canvas(256), [hc, hx] = canvas(256); x.fi
 
 export async function makeMaterials(tick) {
   const M = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, envMapIntensity: .55, ...o }), fac = {};
-  for (const s of ['brick', 'plaster', 'panel']) { const t = facade(s); await tick(1); t.metalnessMap = t.roughnessMap; fac[s] = M({ ...t, emissive: '#fff', emissiveIntensity: 0, roughness: .88, metalness: 1, envMapIntensity: .8, normalScale: new THREE.Vector2(1, 1) }); }
+  for (const s of ['brick', 'plaster', 'panel']) { const t = facade(s); await tick(1); t.metalnessMap = t.roughnessMap; fac[s] = fassade(M({ ...t, emissive: '#fff', emissiveIntensity: 0, roughness: .88, metalness: 1, envMapIntensity: .8, normalScale: new THREE.Vector2(1, 1) }), s === 'panel' ? 3 : 2); }
   const sh = shops(), sg = signs(), ns = neons(); await tick(1); const t0 = tower(0); await tick(1); const t1 = tower(1); await tick(1); const gr = {}; for (const k of ['asphalt', 'paving', 'grass', 'dirt', 'concrete', 'sand', 'vorfeld']) { gr[k] = k === 'asphalt' ? asphaltTex() : ground(k); await tick(1); }
   return {
     ...fac,
@@ -105,7 +106,7 @@ export async function makeMaterials(tick) {
     mark: boden(M({ map: gr.concrete.map, normalMap: gr.asphalt.normalMap, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'mark'),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffcf8f', emissiveIntensity: 0, roughness: .5 }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true }),
-    tower: M({ ...t0, emissive: '#fff', emissiveIntensity: 0, roughness: .16, metalness: .28, envMapIntensity: 1.6 }), grid: M({ ...t1, emissive: '#fff', emissiveIntensity: 0, roughness: .7 }), sand: sandM(M({ ...gr.sand, roughness: 1 })), nsign: new THREE.MeshBasicMaterial({ vertexColors: true, map: ns }),
+    tower: fassade(M({ ...t0, emissive: '#fff', emissiveIntensity: 0, roughness: .16, metalness: .28, envMapIntensity: 1.6 }), 0), grid: fassade(M({ ...t1, emissive: '#fff', emissiveIntensity: 0, roughness: .7 }), 1), sand: sandM(M({ ...gr.sand, roughness: 1 })), nsign: new THREE.MeshBasicMaterial({ vertexColors: true, map: ns }),
     pool: M({ roughness: .06, metalness: .1, envMapIntensity: 1.4, emissive: '#0a8fa8', emissiveIntensity: .55 }),
     glass: new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: .28, roughness: .08, metalness: .4, side: THREE.DoubleSide }),
     far: M({ emissive: '#fff', emissiveIntensity: 0, map: fac.panel.map, emissiveMap: fac.panel.emissiveMap }),

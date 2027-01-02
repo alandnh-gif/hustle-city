@@ -96,8 +96,8 @@ G.save = {
 function initGl() {
   const r = G.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !G.touch, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false; G.post = new Post(); G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(58, 1, .12, 1400); size(); addEventListener('resize', size);
 }
-function size() { const w = innerWidth, h = innerHeight, r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio || 1, [G.spar > 1 ? .8 : G.touch ? 1.1 : .8, 1.35, 1.75, 2.5][G.quality]) * (G.scale || 1)); r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); const d = r.domElement; G.post.size(d.width, d.height); G.env?.puddles.size(d.width, d.height); if (G.fx) G.fx.m.uniforms.h.value = r.domElement.height / 2 / Math.tan(G.camera.fov * Math.PI / 360); }
-G.setQuality = q => { G.quality = q; if (ready && q > 0 && G.spar) { G.spar = 0; st.set(SP, 0); } FEIN.value = q > 0 ? 1 : 0; G.scale = 1; size(); if (G.env) { G.env.fitShadow(); G.env.sun.castShadow = q > 0; G.env.envT = 0; swapPaint(); } };
+function size() { const w = innerWidth, h = innerHeight, r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio || 1, [G.spar > 1 ? .8 : G.touch ? 1.1 : .8, 1.35, 1.75, 2][G.quality]) * (G.scale || 1)); r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); const d = r.domElement; G.post.size(d.width, d.height); G.env?.puddles.size(d.width, d.height); if (G.fx) G.fx.m.uniforms.h.value = r.domElement.height / 2 / Math.tan(G.camera.fov * Math.PI / 360); }
+G.setQuality = q => { G.quality = q; if (ready && q > 0 && G.spar) { G.spar = 0; st.set(SP, 0); } FEIN.value = q > 0 ? 1 : 0; G.scale = 1; G.ulS = 3; size(); if (G.env) { G.env.fitShadow(); G.env.sun.castShadow = q > 0; G.env.envT = 0; swapPaint(); } };
 
 async function build() {
   let ly = performance.now(); const bar = f => { const n = performance.now(); if (!f && n - ly < 16) return; return new Promise(r => setTimeout(() => { raeumen(G.renderer, G.spar ? 2 : G.touch ? 1 : 0); ly = performance.now(); r(); }, 0)); }; await document.fonts.load('60px Anton').catch(() => { }); await document.fonts.load('60px "Sedgwick Ave Display"').catch(() => { }); await document.fonts.load('700 40px "Barlow Condensed"').catch(() => { });
@@ -200,7 +200,7 @@ function loop(t) {
   const sicher = (f, n) => { try { f(); } catch (e) { const L = G.fehler ||= []; if (L.length < 40) L.push(n + ': ' + String(e.stack || e).slice(0, 700)); if (L.length < 6) console.error(n, e); } };
   if (!G.menu) { const n = dt > .026 ? 2 : 1; for (let i = 0; i < n; i++) sicher(() => sim(dt / n), 'Spiel'); } sicher(() => cam(dt), 'Kamera'); sicher(() => view(dt), 'Bild');
   // Aufloesung anpassen, wenn es ruckelt
-  fT += raw; slowF += raw > .03 ? 1 : 0; if (fT > 4) { const s = G.scale || 1; if (slowF > 45 && s > .55) { G.scale = s * .86; size(); } fT = 0; slowF = 0; }
+  fT += raw; slowF += raw > (G.quality > 2 ? .024 : .03) ? 1 : 0; if (fT > 4) { const s = G.scale || 1; if (slowF > 45 && G.quality > 2 && G.ulS > 0 && s < .9) G.ulS--; else if (slowF > 45 && s > .55) { G.scale = s * .86; size(); } fT = 0; slowF = 0; }
 }
 
 /* Ladebildschirm */

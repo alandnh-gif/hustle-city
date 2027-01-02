@@ -20,10 +20,17 @@ export const NEWS = {
   hund: [['Und jetzt etwas fürs Herz: Ein Mann und sein Hund Bruno sind in der ganzen Stadt beliebt.', () => 'Bruno ist Hund des Monats. Sein Mensch heißt Jamy.']],
   k4: [['Ein Werkstattbesitzer namens Viktor Falk investiert in junge Leute aus dem Rostviertel. Klingt fast zu schön.', () => 'Falk sucht junge Fahrer. Fragen stellt er nicht gern.']],
   k7: [['Großeinsatz der Police im Rostviertel. Ein junger Mann hat über Nacht alles verloren.', () => 'Razzia im Rostviertel. Ein junger Mann verliert alles.']],
+  k11: [['Im Rostviertel hat es in der Nacht gebrannt. Die Nachbarn sagen: Das war kein Unfall.', () => 'Brand im Rostviertel. Die Nachbarn glauben nicht an einen Unfall.']],
+  k12: [['Zwölf Bagger für das Rostviertel? Die Bäckerei Krume hat geheime Pläne gedruckt, und alle reden darüber.', () => 'Geheime Pläne: Wer will das Rostviertel abreißen?']],
+  k13: [['Viktor Falk packt aus. Die Police spricht von Briefen, die eine sehr reiche Familie betreffen.', () => 'Falk packt aus: Briefe belasten reiche Familie.']],
+  k14: [['Eine junge Mechanikerin ist wieder zu Hause. Ihre Freunde haben sie selbst gefunden, und zwar aus der Luft.', () => 'Mia ist wieder da! Freunde retten sie mit dem Hubschrauber.']],
+  k15: [['Nach vielen Jahren haben sich in Rustcrown City ein Vater und seine Tochter wiedergefunden. Manchmal sind Nachrichten auch schön.', () => 'Vater und Tochter finden sich nach vielen Jahren wieder.']],
+  k17: [['Ein Rennen quer durch die ganze Stadt! Der Mann in der Rostlaube soll gewonnen haben.', () => 'Jamy schlägt den schnellsten Fahrer der Insel.']],
+  k18: [['Achtung, der Wetterdienst warnt: Heute Nacht kommt der größte Sturm seit vierzig Jahren.', () => 'Sturmwarnung! Bitte bleiben Sie heute Nacht zu Hause.']],
+  sturm: [['Der Strom ist weg, das Wasser steigt. Bleiben Sie zu Hause, und helfen Sie Ihren Nachbarn.', () => 'Stromausfall im Rostviertel. Das Klinikum nimmt alle auf.']],
+  k19: [['Der Sturm ist vorbei, und niemand fehlt. Das Klinikum bedankt sich bei einem Mann mit einem Hund.', () => 'Nach dem Sturm: Niemand fehlt. Danke, Jamy!']],
+  k20: [['Das Rostviertel gehört wieder allen! Helena Kron ist verhaftet, und die Stadt feiert bis zum Morgen.', () => 'Helena Kron verhaftet. Das Rostviertel gehört allen!']],
   k10: [['Viktor Falk ist am Ende. Die Stadt atmet auf, und alle reden über einen Mann: Jamy.', () => 'Falk ist am Ende. Die Stadt spricht über Jamy.']],
-  k15: [['Alte Akten, neue Fragen. Die Police rollt einen Fall auf, der fast dreißig Jahre alt ist.', () => 'Alter Brandfall wird neu untersucht.']],
-  k20: [['Meine Damen und Herren, diese Stadt hat wieder einen König. Und er hat früher Flaschen gesammelt.', () => 'Jamy, König von Rustcrown. Er hat einmal Flaschen gesammelt.']],
-  sturm: [['Der Sturm des Jahres ist vorbei. Viele Menschen verdanken ihr Zuhause einem Mann, der einfach losgefahren ist.', () => 'Nach dem Sturm: Danke an den Mann, der einfach losfuhr.']],
 };
 const WANN = { korb: d => d.rek, bowl: d => d.rek, gym: d => d.neu, fisch: d => d.L > 55 || Math.random() < .12, flucht: d => d.l >= 3 }, RUHE = { fisch: 240, flucht: 90 }, zuletzt = {}; let Q = [], t0 = 0;
 export const radioNews = () => { while (Q.length && G.t - Q[0].t > 420) Q.shift(); return Q.shift() || null; };
@@ -33,5 +40,5 @@ export function meldung(k, d = {}) {
   const s = G.stats.news ||= []; G.later(Math.max(4, t0 - G.t + 4), () => { const x = q[1](d); s.unshift(x); if (s.length > 12) s.pop(); G.ui.message('Rustcrown News', x); }); t0 = Math.max(t0, G.t) + 12;
 }
 /* Kapitel der Geschichte */
-export const kapitelNews = ch => { const k = 'k' + (ch - 1), s = G.stats.nk ||= {}; if (NEWS[k] && !s[k]) { s[k] = 1; meldung(k); } };
+export const kapitelNews = ch => { const k = 'k' + (G.quest.main.id === 'frei' ? 20 : ch - 1), s = G.stats.nk ||= {}; if (NEWS[k] && !s[k]) { s[k] = 1; meldung(k); } };
 G.meldung = meldung;

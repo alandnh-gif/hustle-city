@@ -43,7 +43,12 @@ export const propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roug
 const wind = (m, key) => { m.onBeforeCompile = function (s) { THREE.Material.prototype.onBeforeCompile.call(this, s); s.vertexShader = 'uniform float uSeaT,uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
 {float ph=instanceMatrix[3].x*.23+instanceMatrix[3].z*.17,hy=max(position.y,0.),r=length(position.xz),b=sin(uSeaT*1.1+ph)*.6+sin(uSeaT*2.3+ph*2.1)*.4+.5;transformed.xz+=vec2(.8,.45)*b*hy*hy*.0018*uWind;float w=smoothstep(.5,2.6,r)*smoothstep(2.2,4.,hy);transformed.y+=sin(uSeaT*2.7+ph+r*1.7+atan(position.z,position.x)*3.)*.085*w*uWind;transformed.xz+=vec2(sin(uSeaT*3.3+position.y*3.+ph),cos(uSeaT*2.9+position.x*3.+ph))*.035*w*uWind;}
-#endif`); }; m.customProgramCacheKey = () => key; return m; };
+#endif`); if (key === 'laub') s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uUl;\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+/* Ultra: Sonne scheint durch die Blaetter */
+#ifdef USE_FOG
+if(uUl>.5){vec3 sv=normalize((viewMatrix*vec4(uSunD,0.)).xyz);float tr=pow(max(dot(normalize(-vViewPosition),sv),0.),2.);reflectedLight.directDiffuse+=diffuseColor.rgb*uSunC*vec3(1.05,1.15,.45)*(tr*.75+.06);reflectedLight.indirectDiffuse*=.88;}
+#endif`).replace('#include <color_fragment>', `#include <color_fragment>
+if(uUl>.5){float gl=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(gl),diffuseColor.rgb,.80)*vec3(.92,.95,.90);}`); }; m.customProgramCacheKey = () => key; return m; };
 let palmM; const palmMat = () => palmM ||= wind(propMat.clone(), 'palme');
 export const gunMat = ohne(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .55, envMapIntensity: 1.4 }));
 export const glassMat = new THREE.MeshPhysicalMaterial({ color: '#7f979c', roughness: .03, metalness: 0, transparent: true, opacity: .34, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide });

@@ -62,7 +62,7 @@ export class Cine {
   /* Mundoeffnung aus der echten Lautstaerke */
   loud() { if (!this.src || !this.an) return 0; const d = this.ab ||= new Uint8Array(512); this.an.getByteTimeDomainData(d); let s = 0; for (let i = 0; i < 512; i++) s += (d[i] - 128) ** 2; return Math.sqrt(s / 512) / 128; }
   speak(who, txt) { this.talk = who && txt ? { who, txt, t: 0 } : null; if (!txt) { this.hush(); return 0; } const d = this.voiced(who, txt, 1, !this.a?.[who] && who !== 'me' && who !== 'funk'); if (this.talk) this.talk.d = d; return d; }
-  radio(name, txt) { if (this.on) return 0; const who = Object.keys(NAMES).find(k => NAMES[k] === name) || { Viktor: 'viktor', Fahrgast: 'fahrgast' }[name]; if (!who) return 0; const n = G.folk?.[who], near = n && !n.off && n.D < 16; return this.voiced(who, txt, 1, !near && !['me', 'funk', 'fahrgast'].includes(who)); }
+  radio(name, txt) { if (this.on) return 0; const who = Object.keys(NAMES).find(k => NAMES[k] === name) || { Viktor: 'viktor', Helena: 'helena', Fahrgast: 'fahrgast', Mann: 'pm' }[name]; if (!who) return 0; const n = G.folk?.[who], near = n && !n.off && n.D < 16; return this.voiced(who, txt, 1, !near && !['me', 'funk', 'fahrgast', 'pm'].includes(who)); }
   shout(fem, txt, D) { if (this.on || this.src || D > 22) return; this.voiced(fem ? 'pf' : 'pm', txt, clamp(1.15 - D / 20, .15, 1)); }
   hush() { this.vn = (this.vn || 0) + 1; this.busy = false; const s = this.src; this.src = null; if (s) try { this.sg.gain.setTargetAtTime(0, G.audio.c.currentTime, .03); s.stop(G.audio.c.currentTime + .12); } catch { } }
   update(dt) {
