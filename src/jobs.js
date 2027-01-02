@@ -5,6 +5,7 @@ import { G } from './state.js';
 import { PLACES as P, blockC, roadC, BH, CELLS, EDGES, isBridge, nearEdge, route, pathLen, zoneAt } from './world.js';
 import { Car, TYPES } from './vehicles.js';
 import { Npc } from './npc.js';
+import { jetskiKurs } from './jetski.js';
 import { guitar, prop } from './story.js';
 import { clamp, damp, hyp, rnd, pick, euro, wrap } from './util.js';
 const $ = i => document.getElementById(i);
@@ -16,6 +17,7 @@ export const JOBS = {
   race: { n: 'Straßenrennen', d: 'Dex im Hafen. 20 € Einsatz, die Police schläft nicht', at: () => P.race, pay: 'bis 150 €' },
   nacht: { n: 'Nachtrennen', d: 'Yara in der Innenstadt, 21 bis 5 Uhr. Zwei Runden gegen Supersportwagen', at: () => P.nacht, pay: 'bis 700 €' },
   theft: { n: 'Autoklau', d: 'Nadja im Container-Depot. Bestellte Autos heil liefern', at: () => P.depot, pay: '60–190 €' },
+  jetski: { n: 'Jetski-Parcours', d: 'Am Steg am Strand. Durch alle Tore auf Zeit, mit Schanzen und Salto', at: () => G.jetPlatz, pay: 'bis 160 €', hon: 1, neu: 1, frei: 1 },
 };
 const DIRT = [[1.0, .55], [1.0, -.55], [0, -1], [-1.0, -.55], [-1.0, .55], [0, 1]];
 const near = (o, r) => hyp(G.player.x - o.x, G.player.z - o.z) < r;
@@ -88,6 +90,7 @@ export class Jobs {
       if (p.car !== c && (j.out = (j.out || 0) + dt) > 12 || c.health <= 0 || c.sunk) this.quit('Rennen verloren'); if (p.car === c) j.out = 0; if (j.T > (N ? 420 : 260)) this.quit('Zeit abgelaufen');
     }; j.end = () => { for (const q of j.riv) { q.ai = { mode: 'traffic', v: 9, lost: true }; q.keep = false; delete q._t0; q._t = q._s = null; } c._t = c._s = null; }; return j;
   }
+  jetski() { return jetskiKurs(this); }
   nacht() { return this.race({ nacht: 1 }); }
   /* ----- Strassenmusik ----- */
   music({ s }) {
