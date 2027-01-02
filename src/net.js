@@ -94,7 +94,7 @@ export function fahrY(x, z) {
   return h;
 }
 export function westFloor(x, z, y) { const l = layer(x, z, y); if (l) return l.y + RANK[l.q.e.kind]; if (x >= WEST.x1) return -6; const f = fahrY(x, z); return f === null ? westH(x, z) : f; }
-export const inWest = (x, z) => x < -203 || z > 425 || x > 215 && z > 129;
+export const inWest = (x, z) => x < -203 || z > 425 || x > 215 && z > 129 && !(x < 241 && z > 221 && z < 393); /* ausgenommen: Landeplatz am Strand */
 /* Leitplanken und Tunnelwaende: Kreis r zurueckschieben */
 export function railPush(x, z, r, y) { if (z < 117 && (x > -203 || x < -560)) return null; const l = layer(x, z, y); let q = l?.q; if (!q) { q = nearSample(x, z, 11, q => q.e.kind === 'mw' && !q.br && !q.tu && abs(q.y - y) < 2.5); if (!q) return null; const e = q.e, p = project(q, x, z); if (q.auf && p.lat > 0) return null; if (min(q.s, e.len - q.s) < 26 || abs(p.lat) > e.hw + 1.2) return null; const lim = e.hw - .1 - r, o = abs(p.lat); if (o <= lim || o > e.hw + .3) return mid(q, p, r); return [-q.tz * Math.sign(p.lat) * (lim - o), q.tx * Math.sign(p.lat) * (lim - o)]; }
   if (min(q.s, q.e.len - q.s) < 30) { const nd = q.s < 30 ? q.e.a : q.e.b; if (nd[0] === 'J' && nearSample(x, z, 9, o => o.e.kind === 'ramp')) return null; }
