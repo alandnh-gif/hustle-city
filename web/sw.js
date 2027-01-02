@@ -1,5 +1,5 @@
 /* Merkt sich das Spiel, damit es schneller startet und auch ohne Internet geht. Neue Version: zuerst das Netz, dann der Speicher. */
-const C = 'rustcrown-v8';
+const C = 'rustcrown-v10';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('rustcrown-') && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

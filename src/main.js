@@ -1,4 +1,4 @@
-/* Rustcrown City – Version 8. Start, Ladebildschirm, Spielschleife. */
+/* Rustcrown City – Version 10. Start, Ladebildschirm, Spielschleife. */
 import * as THREE from 'three';
 import { inflateSync } from 'fflate';
 import { raw, vorladen, stimmen } from './pack.js';
@@ -30,7 +30,7 @@ import { route } from './layout.js';
 import * as NAVI from './navi.js';
 import * as LAY from './layout.js';
 import { humanMat as _hm } from './human.js';
-import { NASS } from './lack.js'; import { slots, karten } from './slots.js';
+import { NASS } from './lack.js'; import { slots, karten } from './slots.js'; import { news } from './news.js';
 import { human as bodyD } from './body.js';
 import { verschieden, humanGeo, Human, randomLook, beachLook, CAST, FEIN } from './human.js';
 import { Cine } from './cine.js';
@@ -224,7 +224,7 @@ async function shaderBauen() {
 function melde(t) { const e = $('err'); e.hidden = false; e.textContent = t; const b = document.createElement('button'); b.textContent = 'Neu laden'; b.onclick = ev => { ev.stopPropagation(); location.reload(); }; e.append(b); $('boot').style.display = 'block'; document.body.classList.add('kaputt'); }
 if (G.spar) $('boot').insertAdjacentHTML('beforeend', `<p id="sparT">${store ? 'Sparmodus ist an, weil der letzte Start nicht geklappt hat.' : 'Sparmodus ist an.'} In der Pause kannst du die Grafik wieder höher stellen.</p>`);
 else if (G.touch) { const b = document.createElement('button'); b.id = 'sparB'; b.textContent = 'Startet nicht? Sparmodus'; for (const k of ['click', 'touchend']) b.addEventListener(k, e => { e.stopPropagation(); e.preventDefault(); st.set(SP, 1); st.set(ST, 0); location.reload(); }); $('boot').append(b); }
-karten($('slots'), { kapitel, los: start }); if (!slots.geht) $('tapT').textContent = 'Dieser Browser erlaubt kein Speichern. Du kannst trotzdem spielen.'; if (window.HCSLOT) waehle(window.HCSLOT);
+karten($('slots'), { kapitel, los: start }); news(); if (!slots.geht) $('tapT').textContent = 'Dieser Browser erlaubt kein Speichern. Du kannst trotzdem spielen.'; if (window.HCSLOT) waehle(window.HCSLOT);
 $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (G.running) G.save.write(); } catch { } G.running = false; st.set(SP, Math.min(2, G.spar + 1)); melde('Die Grafik wurde angehalten, weil der Speicher voll war. ' + (store ? 'Lade neu, dann startet das Spiel im Sparmodus.' : 'Bitte schließe andere Tabs und lade neu.')); });
  addEventListener('pagehide', () => G.save.write()); document.addEventListener('visibilitychange', () => { if (document.hidden && G.running) { G.save.write(); if (!G.menu && !G.cine.on && !G.player.music && !G.sicht) G.ui.open('pause'); } });
 initInput(); knInit(); G.pad = new Pad(); { const t = setInterval(() => { if (started) return clearInterval(t); try { G.pad.poll(.06); } catch (e) { console.warn('Controller', e); } }, 60); } G.foto = new Foto(); G.fri = new Friseur(); build().then(() => requestAnimationFrame(loop)).catch(e => { console.error(e); melde(/webgl/i.test(e.message) ? 'Dieser Browser kann kein 3D (WebGL) darstellen. Bitte öffne das Spiel in Safari oder Chrome.' : 'Beim Aufbau der Stadt ging etwas schief: ' + e.message); });
