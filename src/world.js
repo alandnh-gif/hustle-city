@@ -48,6 +48,8 @@ export class World {
   /* Kaesten und Abfragen hier stehen im Plan; push, ground, ray, sees rechnen aus der Welt um */
   near(x, z, r) { const o = [], S = ++this.stamp; for (let i = Math.floor((x - r) / 8); i <= Math.floor((x + r) / 8); i++) for (let j = Math.floor((z - r) / 8); j <= Math.floor((z + r) / 8); j++) { const c = this.cells.get(i * 1000 + j); if (c) for (const b of c) if (b.on && b.st !== S) { b.st = S; o.push(b); } } return o; }
   floor(x, z) { return floorAt(x, z); }
+  zuP(x, z) { return her(x, z); }
+  steg(x, z) { if (BIEG.an) [x, z] = her(x, z); return this.stege?.find(s => x > s[0] - .32 && x < s[1] + .32 && z > s[2] - .32 && z < s[3] + .32); }
   deck(x, z, y) { if (BIEG.an) [x, z] = her(x, z); let g = -99; for (const d of this.decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) { const h = d.y0 + (d.y1 - d.y0) * (x - d.x0) / (d.x1 - d.x0); if (h <= y + .55 && h > g) g = h; } return g; }
   height(x, z, y) { return Math.max(floorAt(x, z, y), this.deck(x, z, y)); }
   ground(x, z, y, r = .2) { let g = this.height(x, z, y); if (BIEG.an) [x, z] = her(x, z); for (const b of this.near(x, z, r)) if (b.y1 <= y + .42 && b.y1 > g && !b.ghost && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) g = b.y1; return g; }

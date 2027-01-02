@@ -26,7 +26,7 @@ export const MOTOREN = {
 };
 export const TAUSCH = ['', 'r4t', 'r6', 'b6', 'v8', 'v8k', 'v10', 'ev', 'v12'];
 const SERIE = { rost: 'alt', limo: 'r4', kombi: 'r4', tempo: 'r6', sport: 'b6', retro: 'r6', gt: 'v8', muscle: 'v8', super: 'v10', hyper: 'v12', suv: 'v6', lux: 'v8', gelaende: 'd6', pickup: 'd6', van: 'di' };
-export const artVon = c => c.flug ? 'flz' : c.boat ? c.type === 'ruder' ? 'klein' : c.type === 'jetski' ? 'jet' : 'boot' : c.o.mot || c.d.mo || SERIE[c.type] || 'r4';
+export const artVon = c => c.flug ? 'flz' : c.boat ? c.type === 'ruder' || c.type === 'segel' ? 'klein' : c.type === 'jetski' ? 'jet' : 'boot' : c.o.mot || c.d.mo || SERIE[c.type] || 'r4';
 export const motorVon = c => MOTOREN[artVon(c)];
 
 /* ---------- Klang ---------- */
