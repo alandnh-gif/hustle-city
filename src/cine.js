@@ -6,8 +6,8 @@ import { Npc } from './npc.js';
 import { humanGeo, CAST } from './human.js';
 import { clamp, damp, dampAng, hyp, lerp, smooth, wrap, rnd } from './util.js';
 const $ = i => document.getElementById(i), V = () => new THREE.Vector3();
-export const NAMES = { me: 'Jamy', joe: 'Joe', mia: 'Mia', rico: 'Rico', emre: 'Emre', nadja: 'Nadja', dex: 'Dex', ali: 'Ali', lena: 'Lena', brandt: 'Brandt', viktor: 'Viktor Falk', kaya: 'Kaya', funk: 'Funk', tel: 'Rico' };
-export const COLS = { me: '#f4efe6', joe: '#ffc53d', mia: '#28e6d8', rico: '#ff5a7a', tel: '#ff5a7a', emre: '#8fd06a', nadja: '#c58bff', dex: '#28e6d8', ali: '#e8c34a', lena: '#7fd0ff', brandt: '#9fb4ff', viktor: '#e0b46a', kaya: '#ff8ad8', funk: '#8fb8ff' };
+export const NAMES = { me: 'Jamy', joe: 'Joe', mia: 'Mia', rico: 'Rico', emre: 'Emre', nadja: 'Nadja', dex: 'Dex', ali: 'Ali', lena: 'Lena', brandt: 'Brandt', viktor: 'Viktor Falk', kaya: 'Kaya', helena: 'Helena Kron', sander: 'Sander', anna: 'Anna', wirt: 'Wirt', funk: 'Funk', tel: 'Rico' };
+export const COLS = { me: '#f4efe6', joe: '#ffc53d', mia: '#28e6d8', rico: '#ff5a7a', tel: '#ff5a7a', emre: '#8fd06a', nadja: '#c58bff', dex: '#28e6d8', ali: '#e8c34a', lena: '#7fd0ff', brandt: '#9fb4ff', viktor: '#e0b46a', kaya: '#ff8ad8', helena: '#5fe0a8', sander: '#d7dbe2', anna: '#ffd27a', wirt: '#8fd0c8', funk: '#8fb8ff' };
 const MOOD = { ruhig: {}, froh: { smile: .9, brow: -.3 }, lachen: { smile: 1.2, brow: -.4, lid: .35 }, wut: { brow: 1, smile: -.6 }, trauer: { sad: 1, smile: -.55, lid: .25 }, sorge: { sad: .7, brow: .1, smile: -.2 }, frech: { smile: .75, brow: .35, lid: .2 }, staunen: { brow: -1.1, smile: .1, lid: -.3 }, muede: { lid: .5, sad: .3 }, schlaf: { lid: 1 }, ernst: { brow: .5, smile: -.15 } };
 const head = (h, o = V()) => h.bones[3].getWorldPosition(o).setY(o.y + .12);
 

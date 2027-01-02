@@ -8,8 +8,11 @@ import { nah, ueber, zwei, fahrt, kreis, auto } from './cine.js';
 import { euro, hyp, Geo } from './util.js';
 import { goTo, deliver, tour, fight, collect, spot } from './mission.js';
 import { SCENES2, STEPS2, SIDE } from './plot.js';
+import { SCENES3, STEPS3 } from './plot3.js';
+import { SCENES4, STEPS4 } from './plot4.js';
+import { SCENES5, MEHR, einbauen } from './plot5.js';
 const PI = Math.PI, at = k => () => P[k], ph = () => G.player.h.pos;
-export const CH = ['', 'Ganz unten', 'Das Schrottauto', 'Die Garage', 'Erstes großes Geld', 'Ricos Angebot', 'Verrat', 'Alles verloren', 'Die neue Crew', 'Der große Coup oder das große Geschäft', 'Die Villa'];
+export const CH = ['', 'Ganz unten', 'Das Schrottauto', 'Die Garage', 'Erstes großes Geld', 'Ricos Angebot', 'Verrat', 'Alles verloren', 'Die neue Crew', 'Der große Coup oder das große Geschäft', 'Die Villa', 'Neider', 'Die reiche Insel', 'Falks Geheimnis', 'Mia in Gefahr', 'Joes Vergangenheit', 'Ricos Rückkehr', 'Alles auf eine Karte', 'Der große Plan', 'Die Nacht des Sturms', 'König von Rustcrown'];
 let bagM, walletM; const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
 export const prop = { bag: () => bagM ||= (() => { const g = new Geo(); g.box(0, -.16, .03, .2, .24, .1, '#e9e2d2'); g.box(0, -.12, .082, .12, .08, .005, '#ff5a3c'); return new THREE.Mesh(g.build(), mat); })(), wallet: () => walletM ||= (() => { const g = new Geo(); g.box(0, -.09, .04, .11, .02, .085, '#6b3a20'); g.box(0, -.078, .04, .1, .006, .075, '#7fae7a'); return new THREE.Mesh(g.build(), mat); })() };
 let guiM; export const guitar = () => guiM ||= (() => { const g = new Geo(); g.loft([{ p: [0, -.02, -.05], a: .19, b: .045, col: '#8a4a22' }, { p: [0, -.02, .05], a: .19, b: .045, col: '#c9843f' }], { seg: 20, axis: 'z' }); g.loft([{ p: [.24, .06, -.045], a: .14, b: .14, col: '#8a4a22' }, { p: [.24, .06, .05], a: .14, b: .14, col: '#c9843f' }], { seg: 20, axis: 'z' }); g.cyl(.06, .02, .053, .05, .004, '#1a0f08', 0, [PI / 2, 0, 0], 18); g.box(.56, .15, .045, .55, .045, .025, '#3a2416', 0, [0, 0, .26]); g.box(.86, .235, .04, .11, .07, .02, '#1a120c', 0, [0, 0, .26]); return new THREE.Mesh(g.build(), mat); })();
@@ -183,9 +186,9 @@ export const SCENES = {
     ], end(k) { k.rc?.remove(); G.hour = 20.2; G.player.tp(s.x, s.z - 2, PI); if (G.dog) G.dog.wantSit = false; } }; },
 };
 
-Object.assign(SCENES, SCENES2);
+Object.assign(SCENES, SCENES2, SCENES3, SCENES4, SCENES5);
 /* Aufgaben: ok() oder Ereignis ev beendet sie, nach = Zwischensequenz danach */
-export const STEPS = [
+export const STEPS = einbauen([
   { id: 'pfand', ch: 1, t: 'Sammle 6 Pfandflaschen', d: 'Schau an Mülleimern, in Höfen und im Park', p: () => `${Math.min(6, G.player.bottles)} / 6`, ok: () => G.player.bottles >= 6 },
   { id: 'automat', ch: 1, t: 'Bring das Pfand zum Automaten', d: 'Er steht am SPÄTI 24. Folge der Linie auf der Karte', at: at('pfand'), ev: 'pfand', pay: 5, say: 'Joe: Sauber! Der Automat steht am Späti, gleich gegenüber.' },
   { id: 'essen', ch: 1, t: 'Kauf dir im Späti etwas zu essen', d: 'Hunger kostet Ausdauer', at: at('shop'), ev: 'eat', cut: 'bruno' },
@@ -212,8 +215,8 @@ export const STEPS = [
   { id: 'rennen', ch: 3, t: 'Stell dich Rico beim Rennen', d: 'Treffpunkt der Straßenrennen im Hafen. Komm mit deinem Auto', at: at('race'), ev: 'duell', cut: 'duell', after() { G.jobs.start('race', { duel: true }); }, enter() { G.ui.message('Rico', 'Hab gehört, deine Rostlaube fährt wieder. Hafen, heute Nacht. Oder traust du dich nicht?'); } },
   { id: 'ziel', ch: 3, t: 'Fahr das Rennen gegen Rico zu Ende', d: 'Eine Runde. Gewinnen ist schön, aber kein Muss', at: () => G.jobs.cur ? null : P.race, ev: 'duellfertig', cut: 'duell2', after() { if (G.quest.f.rennen === 1) G.player.gain(120, 'Renngewinn'); } },
   { id: 'strand', ch: 3, t: 'Triff Mia am Strand', d: 'Sie wartet am Wasser', at: at('sunset'), ev: 'sunset', cut: 'ende2', enter() { G.ui.message('Mia', 'Komm zum Strand. Bring Bruno mit. Und Pommes!'); } },
-  ...STEPS2,
-];
+  ...STEPS2, ...STEPS3, ...STEPS4,
+], MEHR);
 export class Story {
   constructor() { this.i = 0; this.f = {}; this.hon = 0; this.crim = 0; this.age = 0; this.task = null; this.side = null; this.tries = 0; }
   get main() { return STEPS[this.i]; }
@@ -222,9 +225,12 @@ export class Story {
   prog() { const q = this.q; return this.task?.p?.() ?? q.p?.(); }
   show(first) { const q = this.q; G.ui.quest(q.t, q.d, this.prog(), this.side ? `Nebenmission: ${this.side.S.n}` : `Kapitel ${q.ch}`); if (first && q.say) this.say(q.say, 7); const c = this.main.ch; if (first && !this.side && this.kn !== c) { if (this.kn && c > this.kn) kapitelNews(c); this.kn = c; } }
   say(t, s) { G.ui.say(t, s ?? Math.max(3.4, t.length * .065 + 1.2)); }
-  begin(neu) { if (neu) { G.cine.play(SCENES.intro(), () => { this.show(true); G.save.write(); }); } else { if (this.q.id === 'ziel') this.i--; this.show(); const q = this.q; if (['flucht', 'tasche'].includes(q.id) || q.run) this.enter(); } }
+  begin(neu) { if (neu) { G.cine.play(SCENES.intro(), () => { this.show(true); G.save.write(); }); } else { if (this.q.id === 'ziel') this.i--; this.show(); const q = this.q; if (['flucht', 'tasche'].includes(q.id) || q.run || q.ch > 10 && q.enter) this.enter(); } }
   enter() { this.stop(false); const q = this.q; q.enter?.(); if (q.run) this.task = q.run(); this.ls = null; }
   stop(ok) { const t = this.task; this.task = null; t?.end?.(ok); }
+  /* Zwischenstand mitten in einer Mission: bleibt beim Laden und beim naechsten Versuch erhalten */
+  cpGet() { const c = this.f.cp; return !this.side && c && c.id === this.main.id ? c.n : null; }
+  cpSet(n) { if (this.side || this.busy) return; this.f.cp = { id: this.main.id, n }; G.later(.3, () => G.save.write()); G.ui.zwischen?.(); }
   may(k) { return !!(this.q.open?.includes(k) || this.main.open?.includes(k) || this.f.open?.[k]); }
   open(k) { (this.f.open ||= {})[k] = 1; }
   joe() { if (this.q.ev === 'joe') return this.on('joe'); G.audio.play('ui'); this.say(this.main.ch > 4 ? 'Joe: Garage, Partnerin, Hund. Und ich hab dich beim Pfand gesehen, weißt du noch?' : this.q.say?.startsWith('Joe') ? this.q.say : ['Joe: Mach weiter so, Jamy.', 'Joe: Wer nachts schläft, spart Energie.', 'Joe: Nie zweimal in dieselbe Tonne. Glaub mir.'][Math.floor(Math.random() * 3)], 6); }
@@ -234,16 +240,16 @@ export class Story {
     if (q.ok?.()) return this.next(); if (this.task && !G.player.gone) { const r = this.task.up(dt); if (typeof r === 'string') return this.fail(r); if (r) { this.stop(true); return this.next(); } } const s = this.prog(); if (s !== this.ls) { this.ls = s; this.show(); }
   }
   /* nicht geschafft: die Aufgabe beginnt von vorn */
-  fail(why) { if (this.busy || !this.q.run || this.wait > 0) return; this.stop(false); this.tries++; this.wait = ['ko', 'busted'].includes(why) ? 2.5 : 4; if (!['ko', 'busted'].includes(why)) { G.audio.play('no'); G.ui.big('Nicht geschafft', why); } G.ui.quest(this.q.t, 'Gleich geht es noch einmal los', '', null); }
+  fail(why) { if (this.busy || !this.q.run || this.wait > 0) return; this.stop(false); this.tries++; if (this.f.cp?.n?.t !== undefined) this.f.cp = null; this.wait = ['ko', 'busted'].includes(why) ? 2.5 : 4; if (!['ko', 'busted'].includes(why)) { G.audio.play('no'); G.ui.big('Nicht geschafft', why); } G.ui.quest(this.q.t, 'Gleich geht es noch einmal los', '', null); }
   next() {
-    const q = this.q; if (this.busy || !this.side && this.i >= STEPS.length - 1) return; this.busy = true; this.stop(true); this.tries = 0; const sd = this.side; const fin = pick => { this.busy = false; q.after?.(pick); this.age = 0; this.ls = null; if (sd) { if (++sd.i >= sd.S.steps.length) return this.sideEnd(); } else do this.i++; while (STEPS[this.i].if && !STEPS[this.i].if()); this.show(true); this.enter(); G.save.write(); };
+    const q = this.q; if (this.busy || !this.side && this.i >= STEPS.length - 1) return; this.busy = true; this.stop(true); this.tries = 0; if (!this.side) this.f.cp = null; const sd = this.side; const fin = pick => { this.busy = false; q.after?.(pick); this.age = 0; this.ls = null; if (sd) { if (++sd.i >= sd.S.steps.length) return this.sideEnd(); } else do this.i++; while (STEPS[this.i].if && !STEPS[this.i].if()); this.show(true); this.enter(); G.save.write(); };
     if (q.pay) G.later(1.2, () => G.player.gain(q.pay, 'Belohnung')); const cut = typeof q.cut === 'function' ? q.cut() : q.cut; if (cut) { this.play(cut, pick => q.then ? this.play(q.then, () => fin(pick)) : fin(pick)); } else { G.audio.play('quest'); G.ui.big('Geschafft', q.t); G.later(1.8, () => fin()); }
   }
   play(id, done) { const go = () => { if (G.player.gone || G.fadeBusy || G.cine.on) return G.later(.5, go); G.cine.play(SCENES[id](), done); }; go(); }
   target() { if (this.busy || this.wait > 0) return null; const a = this.task?.at?.() || this.q.at?.(); if (!a) return null; if (G.room && !G.room.innen(a.x, G.room.y + .5, a.z, .3)) return { x: G.room.out.x, z: G.room.out.z, y: G.room.y }; return { x: a.x, z: a.z, y: a.y }; }
   ending() { return this.hon > this.crim + 1 ? 'ehrlich' : this.crim > this.hon + 1 ? 'kriminell' : 'dazwischen'; }
   /* Nebenmissionen */
-  sides() { const c = this.main.ch, hot = ['k6_4', 'k6_5', 'k7_1', 'k9_3a', 'k9_4a', 'k9_4c', 'k9_4d', 'k9_5a', 'k10_4', 'k10_5'].includes(this.main.id); return Object.entries(SIDE).map(([k, S]) => ({ k, S, done: !!this.f.side?.[k], open: c >= S.ch && !hot })); }
+  sides() { const c = this.main.ch, hot = ['k6_4', 'k6_5', 'k7_1', 'k9_3a', 'k9_4a', 'k9_4c', 'k9_4d', 'k9_5a', 'k10_4', 'k10_5', 'k14_8', 'k14_11', 'k16_4', 'k17_10', 'k18_8', 'k18_9', 'k20_7', 'k20_9', 'k20_11', 'k20_13'].includes(this.main.id); return Object.entries(SIDE).map(([k, S]) => ({ k, S, done: !!this.f.side?.[k], open: c >= S.ch && !hot })); }
   sideGo(k) { if (this.busy || this.side || G.jobs.cur || G.wanted.level) return; const S = SIDE[k]; this.stop(false); this.busy = true; this.play(S.start, () => { this.busy = false; this.side = { k, S, i: 0 }; this.show(true); this.enter(); }); }
   sideEnd() { const { k, S } = this.side; this.side = null; const neu = !this.f.side?.[k]; (this.f.side ||= {})[k] = 1; if (neu) { this.hon += S.hon || 0; this.crim += S.crim || 0; } G.player.gain(S.pay, S.n); G.ui.big('Nebenmission geschafft', S.n); this.show(); this.enter(); G.save.write(); }
   sideQuit() { if (!this.side || this.busy) return; this.stop(false); this.wait = 0; this.side = null; this.show(); this.enter(); }

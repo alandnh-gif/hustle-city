@@ -213,5 +213,8 @@ export const CAST = {
   lena: { hd: true, body: 'lena', fem: true, skin: '#f0c9ab', hair: '#8f5f30', eye: '#4a7a9a', hairStyle: 'welle', u: 7, l: 0, top: '#1f8fa8', pants: '#c8ccce', shoes: '#e8e4da', fit: 1, w: .6, ohr: 'creole' },
   brandt: { hd: true, body: 'brandt', fem: true, skin: '#eec4a6', hair: '#6a5a48', eye: '#4f6f8f', hairStyle: 'dutt', u: 6, suit: true, l: 3, top: '#3a3f4a', pants: '#23262e', shoes: '#1a1512' },
   viktor: { hd: true, body: 'viktor', skin: '#e2b494', hair: '#a8a49c', gray: 1, eye: '#4f6f8f', hairStyle: 'slick', beard: 'stoppel', u: 6, suit: true, l: 3, top: '#17191f', pants: '#17191f', shoes: '#120e0b', uhr: 'gold' },
+  helena: { hd: true, body: 'brandt', mix: ['nadja', .45], fem: true, skin: '#e9c2a6', hair: '#d9d4c8', gray: 1, eye: '#4a7a5f', hairStyle: 'lang', u: 6, suit: true, l: 3, top: '#123c2f', pants: '#123c2f', shoes: '#14110e', ohr: 'creole', uhr: 'gold' },
+  sander: { hd: true, body: 'rico', mix: ['viktor', .5], skin: '#dcb090', hair: '#8a6a3c', eye: '#5f7f9f', hairStyle: 'fade', beard: false, u: 6, suit: true, l: 3, top: '#8d939b', pants: '#2a2d33', shoes: '#16120f', gloves: '#eceae4', uhr: 'silber' },
+  anna: { hd: true, body: 'lena', mix: ['mia', .5], fem: true, skin: '#d9a585', hair: '#7a5232', eye: '#4f6f8f', hairStyle: 'dutt', u: 1, l: 1, top: '#b0562f', pants: '#3a4658', shoes: '#4a3526', boots: 1, fit: 1, w: .6 },
   kaya: { hd: true, body: 'kaya', fem: true, skin: '#cf9d72', hair: '#15100e', eye: '#0a0705', hairStyle: 'dutt', u: 3, l: 1, top: '#2a3a30', pants: '#23262c', shoes: '#1a1a1c', boots: 1, fit: 1, w: .7, offen: '#17181b', ohr: 'creole', kette: 'silber', kettenL: .12, uhr: 'sport' },
 };
